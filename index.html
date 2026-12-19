@@ -430,16 +430,48 @@
 
   <!-- Minimal Floating Collapsible Audio Player -->
   <section class="audio-player" id="audioPlayer" aria-label="Kur'an tilavet çaları">
+    <!-- Upward Collapsible Reciter Switcher Popover -->
+    <div class="player-reciter-popover hidden" id="playerReciterPopover" role="dialog" aria-label="Kari değiştir">
+      <div class="player-reciter-head">
+        <span class="player-reciter-title">Kari Seçin</span>
+        <span class="player-reciter-count" id="playerReciterCount">14 Kari</span>
+      </div>
+      <div class="player-reciter-search-wrap">
+        <input
+          type="search"
+          id="playerReciterSearch"
+          class="player-reciter-search"
+          placeholder="Kari ara (Mehmet Çevik, Afasi, Husari...)"
+          autocomplete="off"
+          aria-label="Kari ara"
+        />
+      </div>
+      <div class="player-reciter-list" id="playerReciterList" role="listbox" aria-label="Kariler"></div>
+    </div>
+
     <div class="player-progress-wrap" id="playerProgressWrap" title="İlerleme çubuğu">
       <input type="range" id="playerSeekBar" class="player-seek" min="0" max="100" value="0" step="0.1" aria-label="Ses konumu" />
     </div>
 
     <div class="player-inner">
-      <div class="player-track">
-        <button type="button" class="reciter-pill" id="playerReciterBtn" title="Kari değiştir">
+      <div class="player-track" id="playerReciterWrap">
+        <button
+          type="button"
+          class="reciter-pill"
+          id="playerReciterBtn"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="playerReciterPopover"
+          title="Kari değiştir"
+        >
           <span class="reciter-avatar" id="playerReciterAvatar">MA</span>
           <span class="reciter-info">
-            <span class="reciter-name" id="playerReciterName">Mişari Raşid el-Afasi</span>
+            <span class="reciter-name-row">
+              <span class="reciter-name" id="playerReciterName">Mişari Raşid el-Afasi</span>
+              <svg class="reciter-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="18 15 12 9 6 15" />
+              </svg>
+            </span>
             <span class="track-ayah" id="playerAyahInfo">Sayfa 1 · Fâtiha · Ayet 1</span>
           </span>
         </button>

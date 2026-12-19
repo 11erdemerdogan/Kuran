@@ -224,6 +224,10 @@ const dom = {
 
   // Minimal Collapsible Audio Player
   audioPlayer: document.getElementById('audioPlayer'),
+  playerReciterPopover: document.getElementById('playerReciterPopover'),
+  playerReciterCount: document.getElementById('playerReciterCount'),
+  playerReciterSearch: document.getElementById('playerReciterSearch'),
+  playerReciterList: document.getElementById('playerReciterList'),
   playerSeekBar: document.getElementById('playerSeekBar'),
   playerReciterBtn: document.getElementById('playerReciterBtn'),
   playerReciterAvatar: document.getElementById('playerReciterAvatar'),
@@ -355,6 +359,10 @@ function applyPlayerCollapsed(collapsed) {
   state.prefs.playerCollapsed = Boolean(collapsed);
   savePrefs(state.prefs);
 
+  if (state.prefs.playerCollapsed) {
+    closePlayerReciterPopover();
+  }
+
   dom.audioPlayer.classList.toggle('collapsed', state.prefs.playerCollapsed);
   dom.playerMiniPill.classList.toggle('hidden', !state.prefs.playerCollapsed);
   dom.body.classList.toggle('player-collapsed', state.prefs.playerCollapsed);
@@ -460,6 +468,7 @@ function applyReciter(reciterId, notify = false) {
   player.setReciter(reciter, true);
   updateTrackSummaryLabel();
   renderReciterGrid(dom.reciterSearchInput.value);
+  renderPlayerReciterList(dom.playerReciterSearch.value);
 
   if (notify) {
     showToast(`Kari seçildi: ${reciter.name}`);
@@ -1389,6 +1398,72 @@ function closeReciterModal() {
   dom.reciterModal.classList.add('hidden');
 }
 
+function renderPlayerReciterList(filter = '') {
+  const q = normalizeTurkish(filter);
+  const filtered = RECITERS.filter((r) => {
+    if (!q) return true;
+    return (
+      normalizeTurkish(r.name).includes(q) ||
+      normalizeTurkish(r.style).includes(q) ||
+      r.ar.includes(filter.trim())
+    );
+  });
+
+  if (dom.playerReciterCount) {
+    dom.playerReciterCount.textContent = `${filtered.length} Kari`;
+  }
+
+  if (!filtered.length) {
+    dom.playerReciterList.innerHTML = `<div class="search-empty">Eşleşen kari bulunamadı.</div>`;
+    return;
+  }
+
+  dom.playerReciterList.innerHTML = filtered
+    .map((r) => {
+      const isActive = r.id === state.prefs.reciterId;
+      const featured = r.id === 'mehmet_cevik' ? ' featured' : '';
+      return `
+        <button
+          type="button"
+          class="player-reciter-item${isActive ? ' active' : ''}${featured}"
+          data-reciter-id="${r.id}"
+          role="option"
+          aria-selected="${isActive ? 'true' : 'false'}"
+        >
+          <span class="player-reciter-item-avatar">${escapeHtml(r.initials)}</span>
+          <span class="player-reciter-item-meta">
+            <span class="player-reciter-item-name">${escapeHtml(r.name)}</span>
+            <span class="player-reciter-item-sub">${escapeHtml(r.style)}</span>
+          </span>
+          ${isActive ? '<span class="player-reciter-item-check" aria-hidden="true">✓</span>' : ''}
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function openPlayerReciterPopover() {
+  closeSurahPopover();
+  dom.playerReciterSearch.value = '';
+  renderPlayerReciterList('');
+  dom.playerReciterPopover.classList.remove('hidden');
+  dom.playerReciterBtn.setAttribute('aria-expanded', 'true');
+  const activeEl = dom.playerReciterList.querySelector('.player-reciter-item.active');
+  if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  setTimeout(() => dom.playerReciterSearch.focus(), 30);
+}
+
+function closePlayerReciterPopover() {
+  if (!dom.playerReciterPopover) return;
+  dom.playerReciterPopover.classList.add('hidden');
+  dom.playerReciterBtn.setAttribute('aria-expanded', 'false');
+}
+
+function togglePlayerReciterPopover() {
+  if (dom.playerReciterPopover.classList.contains('hidden')) openPlayerReciterPopover();
+  else closePlayerReciterPopover();
+}
+
 // ============================================================================
 // Unified Search
 // ============================================================================
@@ -1804,8 +1879,19 @@ function bindEvents() {
     savePrefs(state.prefs);
   });
 
-  // Reciter Modal
-  dom.playerReciterBtn.addEventListener('click', openReciterModal);
+  // Bottom Bar Reciter Popover & Settings Reciter Modal
+  dom.playerReciterBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePlayerReciterPopover();
+  });
+  dom.playerReciterSearch.addEventListener('input', (e) => renderPlayerReciterList(e.target.value));
+  dom.playerReciterList.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-reciter-id]');
+    if (!item) return;
+    applyReciter(item.dataset.reciterId, true);
+    closePlayerReciterPopover();
+  });
+
   dom.settingsOpenRecitersBtn.addEventListener('click', () => {
     closeSettingsDrawer();
     openReciterModal();
@@ -1944,6 +2030,9 @@ function bindEvents() {
     if (!dom.surahMenuWrap.contains(e.target)) {
       closeSurahPopover();
     }
+    if (!dom.playerReciterPopover.contains(e.target) && !dom.playerReciterBtn.contains(e.target)) {
+      closePlayerReciterPopover();
+    }
   });
 
   // Minimal Audio Player & Collapse/Expand
@@ -1987,6 +2076,7 @@ function bindEvents() {
 
     if (e.key === 'Escape') {
       closeReciterModal();
+      closePlayerReciterPopover();
       closeSettingsDrawer();
       closeSurahPopover();
       closeMushafInspector();
