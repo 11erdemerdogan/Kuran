@@ -3429,3 +3429,11 @@ input[type="range"] {
   from { filter: brightness(0.9); }
   to { filter: brightness(1); }
 }
+
+/* ===== Kıvrılan sayfa (sürükle & bırak) ===== */
+.curl-root { position: absolute; z-index: 60; overflow: hidden; pointer-events: none; }
+.curl-page { position: absolute; top: 0; left: 0; margin: 0; background: var(--bg, #fbf6e9); }
+.curl-flap { position: absolute; top: 0; bottom: 0; }
+.curl-under-shadow { position: absolute; top: 0; bottom: 0; }
+#versesContent { touch-action: pan-y; }
+body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }

@@ -7,6 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
+import { createCurl } from './pageflip.js';
 import {
   SURAHS,
   JUZ_LIST,
@@ -1137,37 +1138,78 @@ function hideStatusBanner() {
 function startPageTurn(fromPage, toPage) {
   try {
     const host = dom.versesContent;
+    if (state.suppressTurn || state.curl) return;
     if (!host || !fromPage || fromPage === toPage) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!host.firstElementChild || host.querySelector('.skeleton')) return;
-    const parent = host.parentElement;
-    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-    parent.querySelectorAll('.page-turn-leaf').forEach((n) => n.remove());
-    const forward = toPage > fromPage;
-    const leaf = document.createElement('div');
-    leaf.className = `page-turn-leaf ${forward ? 'turn-next' : 'turn-prev'}`;
-    leaf.style.top = `${host.offsetTop}px`;
-    leaf.style.left = `${host.offsetLeft}px`;
-    leaf.style.width = `${host.offsetWidth}px`;
-    leaf.style.height = `${Math.min(host.offsetHeight, 1400)}px`;
-    const clone = host.cloneNode(true);
-    clone.removeAttribute('id');
-    clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-    leaf.appendChild(clone);
-    const shade = document.createElement('div');
-    shade.className = 'page-turn-shade';
-    leaf.appendChild(shade);
-    parent.appendChild(leaf);
-    host.classList.add('page-turn-under');
-    const done = () => {
-      leaf.remove();
-      host.classList.remove('page-turn-under');
-    };
-    leaf.addEventListener('animationend', done, { once: true });
-    setTimeout(done, 1100);
+    if (!host.firstElementChild || host.querySelector('.skeleton-list')) return;
+    const curl = createCurl(host, toPage > fromPage);
+    state.curl = curl;
+    curl.animateTo(1, 750, () => {
+      curl.destroy();
+      if (state.curl === curl) state.curl = null;
+    });
   } catch {
-    // animasyon opsiyonel
+    state.curl = null;
   }
+}
+
+function initPageDrag() {
+  const host = dom.versesContent;
+  let ds = null;
+  host.addEventListener('pointerdown', (e) => {
+    if (!isPageBasedMode(state.prefs.viewMode) || state.curl || e.button > 0) return;
+    const rect = host.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const zone = Math.max(60, rect.width * 0.2);
+    let forward = null;
+    if (x <= zone) forward = true;
+    else if (x >= rect.width - zone) forward = false;
+    if (forward === null) return;
+    ds = { x0: e.clientX, y0: e.clientY, forward, rect, started: false, id: e.pointerId, origPage: state.currentPageNumber };
+  });
+  host.addEventListener('pointermove', (e) => {
+    if (!ds || e.pointerId !== ds.id) return;
+    const dx = e.clientX - ds.x0;
+    const dy = e.clientY - ds.y0;
+    if (!ds.started) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      const rightWay = ds.forward ? dx > 0 : dx < 0;
+      if (!rightWay || Math.abs(dy) > Math.abs(dx)) { ds = null; return; }
+      const maxPage = isDoublePageMode(state.prefs.viewMode) ? 603 : 604;
+      if (ds.forward ? state.currentPageNumber >= maxPage : state.currentPageNumber <= 1) { ds = null; return; }
+      ds.started = true;
+      try { host.setPointerCapture(e.pointerId); } catch { /* yok say */ }
+      document.body.classList.add('page-dragging');
+      state.curl = createCurl(host, ds.forward);
+      state.suppressTurn = true;
+      if (ds.forward) goNextUnit(); else goPrevUnit();
+      state.suppressTurn = false;
+    }
+    const dist = ds.forward ? e.clientX - ds.rect.left : ds.rect.right - e.clientX;
+    state.curl?.set((Math.max(0, dist) * 1.8) / (2 * ds.rect.width));
+    e.preventDefault();
+  });
+  const end = (e) => {
+    if (!ds || e.pointerId !== ds.id) return;
+    const cur = ds;
+    ds = null;
+    document.body.classList.remove('page-dragging');
+    if (!cur.started || !state.curl) return;
+    const curl = state.curl;
+    const finish = () => { curl.destroy(); if (state.curl === curl) state.curl = null; };
+    if (curl.progress > 0.25) {
+      curl.animateTo(1, 350, finish);
+    } else {
+      curl.animateTo(0, 250, () => {
+        finish();
+        state.suppressTurn = true;
+        loadPage(cur.origPage);
+        state.suppressTurn = false;
+      });
+    }
+  };
+  host.addEventListener('pointerup', end);
+  host.addEventListener('pointercancel', end);
 }
 
 async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null, updateHash = true, options = {}) {
@@ -2644,6 +2686,7 @@ function init() {
   updateLastReadBanner();
   renderJuzStrip();
   bindEvents();
+  initPageDrag();
 
   const route = parseRouteFromHash();
   if (route.type === 'page') {
