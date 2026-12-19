@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kur'ân-ı Kerîm — Mushaf, Suat Yıldırım Meali ve Ok Takipli Tilavet</title>
-  <meta name="description" content="Gerçek Kur'ân-ı Kerîm sayfa düzeni (tek ve 2 sayfa açık Mushaf), Suat Yıldırım meali, ok takibi, Kurra Hafız Mehmet Çevik Hoca ve dünyaca ünlü karilerden tilavet." />
+  <meta name="description" content="Kur'ân-ı Kerîm 604 sayfa Mushaf, Suat Yıldırım meali, ok takibi, tek ve 2 sayfa düzeni, Kurra Hafız Mehmet Çevik Hoca ve dünyaca ünlü karilerden tilavet." />
   <meta name="theme-color" content="#145A47" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23145A47'/%3E%3Cg fill='none' stroke='%23E5C57B' stroke-width='2.5'%3E%3Crect x='18' y='18' width='28' height='28' rx='2'/%3E%3Crect x='18' y='18' width='28' height='28' rx='2' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23E5C57B'/%3E%3C/g%3E%3C/svg%3E" />
 
@@ -15,42 +15,84 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- Top Navigation Bar -->
+  <!-- Compact Top Navigation & Mushaf Toolbar -->
   <header class="topbar" id="topbar">
     <div class="topbar-left">
-      <button type="button" class="icon-btn" id="sidebarToggleBtn" aria-label="Fihristi aç/kapat" title="Sure ve Cüz Fihristi">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <line x1="3" y1="12" x2="21" y2="12" />
-          <line x1="3" y1="18" x2="21" y2="18" />
-        </svg>
-      </button>
-      <a href="#page/1" class="brand" id="brandHomeLink">
+      <a href="#page/1" class="brand" id="brandHomeLink" title="Kur'ân-ı Kerîm Ana Sayfa">
         <span class="brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="28" height="28">
-            <rect x="8" y="8" width="20" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" />
-            <rect x="8" y="8" width="20" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(45 18 18)" />
-            <circle cx="18" cy="18" r="3.5" fill="currentColor" />
+          <svg viewBox="0 0 36 36" width="24" height="24">
+            <rect x="8" y="8" width="20" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" />
+            <rect x="8" y="8" width="20" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" transform="rotate(45 18 18)" />
+            <circle cx="18" cy="18" r="3.4" fill="currentColor" />
           </svg>
         </span>
-        <span class="brand-text">
-          <span class="brand-title">Kur'ân-ı Kerîm</span>
-          <span class="brand-sub">Mushaf &amp; Ok Takipli Tilavet</span>
-        </span>
+        <span class="brand-title">Kur'ân-ı Kerîm</span>
       </a>
+
+      <!-- Minimal Collapsible Surah / Juz / Bookmarks Dropdown right in Topbar -->
+      <div class="surah-menu-wrap" id="surahMenuWrap">
+        <button type="button" class="surah-trigger-btn" id="surahMenuBtn" aria-expanded="false" aria-haspopup="true" title="Sure, Cüz ve Yer İmleri">
+          <span class="surah-trigger-name" id="surahTriggerName">1. Fâtiha</span>
+          <span class="surah-trigger-meta" id="surahTriggerMeta">1. Cüz</span>
+          <svg class="trigger-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        <div class="surah-popover hidden" id="surahPopover" role="dialog" aria-label="Sureler, Cüzler ve Yer İmleri">
+          <div class="popover-head">
+            <div class="sidebar-tabs" role="tablist">
+              <button type="button" class="sidebar-tab active" id="tabSurahs" role="tab" aria-selected="true" data-tab="surahs">Sureler</button>
+              <button type="button" class="sidebar-tab" id="tabJuz" role="tab" aria-selected="false" data-tab="juz">Cüzler</button>
+              <button type="button" class="sidebar-tab" id="tabBookmarks" role="tab" aria-selected="false" data-tab="bookmarks">
+                Yer İmleri
+                <span class="tab-badge hidden" id="bookmarkCountBadge">0</span>
+              </button>
+            </div>
+            <div class="sidebar-filter" id="sidebarFilterWrap">
+              <input
+                type="search"
+                id="surahFilterInput"
+                placeholder="Sure ara (ör. Bakara, Yasin, 36)..."
+                autocomplete="off"
+                aria-label="Sure listesinde filtrele"
+              />
+            </div>
+          </div>
+
+          <div class="last-read-bar hidden" id="lastReadBar">
+            <button type="button" class="last-read-btn" id="lastReadBtn">
+              <span class="last-read-label">Kaldığın Yer</span>
+              <span class="last-read-val" id="lastReadVal">Sayfa 1 · Fâtiha</span>
+            </button>
+          </div>
+
+          <div class="popover-list" id="sidebarList" role="region" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Compact Inline Page Stepper (Herkülnağme style) -->
+      <div class="top-page-stepper" id="topPageStepper" aria-label="Sayfa geçişi">
+        <button type="button" class="stepper-btn" id="topNextPageBtn" title="Sonraki sayfa (Mushaf yönü ←)" aria-label="Sonraki sayfa">‹</button>
+        <div class="stepper-input-wrap">
+          <input type="number" id="topPageInput" min="1" max="604" value="1" aria-label="Sayfa numarası" />
+          <span class="stepper-total">/ 604</span>
+        </div>
+        <button type="button" class="stepper-btn" id="topPrevPageBtn" title="Önceki sayfa (Mushaf yönü →)" aria-label="Önceki sayfa">›</button>
+      </div>
     </div>
 
-    <!-- Unified Quick Search -->
+    <!-- Compact Search -->
     <div class="topbar-search" id="globalSearchWrap">
       <div class="search-input-box">
-        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
         <input
           type="search"
           id="globalSearchInput"
-          placeholder="Sure, sayfa (s.255), ayet (2:255) veya meal ara..."
+          placeholder="Sure, 2:255, s.440 veya meal..."
           autocomplete="off"
           aria-label="Sure, sayfa, ayet veya mealde arama yap"
         />
@@ -62,21 +104,32 @@
     <!-- Right Controls -->
     <div class="topbar-actions">
       <div class="segmented-control" role="group" aria-label="Sayfa düzeni">
-        <button type="button" class="seg-btn active" id="viewMushafBtn" data-view="mushaf" title="Tek Mushaf Sayfası (1–604)">Tek Sayfa</button>
+        <button type="button" class="seg-btn active" id="viewMushafMealBtn" data-view="mushaf-meal" title="Herkülnağme düzeni: Mushaf sayfası ve Suat Yıldırım meali yan yana">Mushaf + Meal</button>
+        <button type="button" class="seg-btn" id="viewMushafBtn" data-view="mushaf" title="Tek Mushaf Sayfası (1–604)">Tek Sayfa</button>
         <button type="button" class="seg-btn" id="viewDoubleBtn" data-view="mushaf-double" title="2 Sayfa Yan Yana (Açık Mushaf)">2 Sayfa</button>
-        <button type="button" class="seg-btn" id="viewMushafMealBtn" data-view="mushaf-meal" title="Kur'an sayfası ve altında Suat Yıldırım meali">Mushaf + Meal</button>
         <button type="button" class="seg-btn" id="viewAyahBtn" data-view="ayah" title="Ayet ayet liste görünümü">Ayetler</button>
       </div>
 
+      <button type="button" class="top-listen-btn" id="topPlayBtn" title="Tilaveti başlat / duraklat">
+        <svg class="top-play-icon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+          <polygon points="6,4 20,12 6,20" />
+        </svg>
+        <svg class="top-pause-icon hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16" rx="1" />
+          <rect x="14" y="4" width="4" height="16" rx="1" />
+        </svg>
+        <span id="topPlayLabel">Dinle</span>
+      </button>
+
       <button type="button" class="pill-toggle-btn active" id="okTakibiToggleBtn" aria-pressed="true" title="Ok Takibini aç/kapat">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
           <path d="M12 3l8 15-8-3.8L4 18 12 3z" />
         </svg>
-        <span class="pill-toggle-label">Ok Takibi</span>
+        <span class="pill-toggle-label">Ok</span>
       </button>
 
       <button type="button" class="icon-btn" id="themeCycleBtn" aria-label="Temayı değiştir" title="Tema: Gündüz / Sepya / Gece">
-        <svg class="theme-icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="5" />
           <line x1="12" y1="1" x2="12" y2="3" />
           <line x1="12" y1="21" x2="12" y2="23" />
@@ -87,158 +140,84 @@
           <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
           <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
         </svg>
-        <svg class="theme-icon-moon hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="theme-icon-moon hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       </button>
 
-      <button type="button" class="icon-btn" id="settingsToggleBtn" aria-label="Okuma ve sayfa ayarları" aria-expanded="false" title="Sayfa ve Okuma Ayarları">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
+      <button type="button" class="aa-settings-btn" id="settingsToggleBtn" aria-label="Okuma ve sayfa ayarları" aria-expanded="false" title="Görünüm, Meal ve Kari Ayarları">
+        <span>Aa</span>
       </button>
     </div>
   </header>
 
-  <!-- Main Workspace Shell -->
-  <div class="app-shell">
-    <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
 
-    <!-- Left Navigation Sidebar -->
-    <aside class="sidebar" id="sidebar" aria-label="Kur'an fihristi">
-      <div class="sidebar-header">
-        <div class="sidebar-tabs" role="tablist">
-          <button type="button" class="sidebar-tab active" id="tabSurahs" role="tab" aria-selected="true" data-tab="surahs">Sureler</button>
-          <button type="button" class="sidebar-tab" id="tabJuz" role="tab" aria-selected="false" data-tab="juz">Cüzler</button>
-          <button type="button" class="sidebar-tab" id="tabBookmarks" role="tab" aria-selected="false" data-tab="bookmarks">
-            Yer İmleri
-            <span class="tab-badge hidden" id="bookmarkCountBadge">0</span>
-          </button>
+  <!-- Full-Width Serene Reading Canvas (No Permanent Sidebar, No Giant Hero!) -->
+  <main class="reader-main" id="readerMain">
+    <div class="reader-container" id="readerContainer">
+      <!-- Slim Optional Surah Banner (only shown in Ayah List / Arabic-Only modes) -->
+      <div class="surah-slim-header hidden" id="surahSlimHeader">
+        <div class="surah-slim-left">
+          <h1 class="surah-slim-title" id="surahSlimTitle">Fâtiha Suresi</h1>
+          <span class="surah-slim-meta" id="surahSlimMeta">Mekkî · 7 Ayet · Suat Yıldırım Meali</span>
         </div>
-        <div class="sidebar-filter" id="sidebarFilterWrap">
-          <input
-            type="search"
-            id="surahFilterInput"
-            placeholder="Sure filtrele (ör. Yasin, 36)..."
-            autocomplete="off"
-            aria-label="Sure listesinde filtrele"
-          />
-        </div>
+        <span class="surah-slim-ar" id="surahSlimAr" dir="rtl" lang="ar">سورة الفاتحة</span>
       </div>
 
-      <!-- Last Read Sticky Card -->
-      <div class="last-read-bar hidden" id="lastReadBar">
-        <button type="button" class="last-read-btn" id="lastReadBtn">
-          <span class="last-read-label">Kaldığın Yerden Devam Et</span>
-          <span class="last-read-val" id="lastReadVal">Sayfa 1 · Fâtiha</span>
-        </button>
+      <!-- Besmele Banner (only in Ayah List mode when applicable) -->
+      <div class="bismillah-banner hidden" id="bismillahBanner" dir="rtl" lang="ar">
+        بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
       </div>
 
-      <div class="sidebar-list" id="sidebarList" role="region" aria-live="polite"></div>
-    </aside>
+      <!-- Inline Status / Offline Banner -->
+      <div class="status-banner hidden" id="statusBanner" role="status"></div>
 
-    <!-- Main Reading Canvas -->
-    <main class="reader-main" id="readerMain">
-      <div class="reader-container" id="readerContainer">
-        <!-- Compact Top Context / Action Strip -->
-        <section class="surah-hero" id="surahHero" aria-label="Seçili sayfa ve sure bilgileri">
-          <div class="hero-ornament hero-ornament-tl" aria-hidden="true"></div>
-          <div class="hero-ornament hero-ornament-br" aria-hidden="true"></div>
-
-          <div class="surah-hero-top">
-            <div class="surah-hero-meta" id="surahMetaLine">1. Cüz · Sayfa 1 / 604 · Suat Yıldırım Meali</div>
-            <div class="surah-arabic-name" id="surahArabicName" dir="rtl" lang="ar">سُورَةُ الفَاتِحَةِ</div>
-            <h1 class="surah-turkish-name" id="surahTurkishName">Fâtiha Suresi</h1>
-            <p class="surah-meaning" id="surahMeaning">Açılış · Mekkî · 7 Ayet</p>
-          </div>
-
-          <div class="surah-hero-actions">
-            <button type="button" class="btn-primary" id="heroPlaySurahBtn">
-              <svg class="btn-icon-play" viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
-                <polygon points="6,4 20,12 6,20" />
-              </svg>
-              <svg class="btn-icon-pause hidden" viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
-                <rect x="6" y="4" width="4" height="16" rx="1" />
-                <rect x="14" y="4" width="4" height="16" rx="1" />
-              </svg>
-              <span id="heroPlaySurahLabel">Sayfayı Dinle</span>
-            </button>
-
-            <button type="button" class="btn-secondary" id="heroReciterBtn" title="Kari (okuyucu) değiştir">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <line x1="12" y1="19" x2="12" y2="23" />
-                <line x1="8" y1="23" x2="16" y2="23" />
-              </svg>
-              <span id="heroReciterName">Mişari Raşid el-Afasi</span>
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-
-            <button type="button" class="btn-secondary" id="heroLayoutBtn" title="Sayfa görünümünü özelleştir">
-              Görünümü Ayarla
-            </button>
-          </div>
-        </section>
-
-        <!-- Besmele Banner (Shown in Surah List view when applicable) -->
-        <div class="bismillah-banner hidden" id="bismillahBanner" dir="rtl" lang="ar">
-          بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+      <!-- Verses / Herkülnağme Mushaf Render Surface -->
+      <section class="verses-surface" id="versesSurface" aria-label="Kur'an sayfası ve meali">
+        <div class="ok-pointer hidden" id="okPointer" data-color="red" aria-hidden="true">
+          <svg viewBox="0 0 28 24" width="22" height="19" fill="currentColor">
+            <path d="M14 1L26 19.5c.6.9-.1 2.1-1.2 2.1L14 17.4 3.2 21.6c-1.1 0-1.8-1.2-1.2-2.1L14 1z" />
+          </svg>
         </div>
-
-        <!-- Inline Status / Offline Banner -->
-        <div class="status-banner hidden" id="statusBanner" role="status"></div>
-
-        <!-- Verses / Authentic Mushaf Page Render Surface -->
-        <section class="verses-surface" id="versesSurface" aria-label="Kur'an sayfası ve ayetleri">
-          <!-- Floating Ok Takibi Arrow Pointer (glides word-by-word RTL) -->
-          <div class="ok-pointer hidden" id="okPointer" data-color="red" aria-hidden="true">
-            <svg viewBox="0 0 28 24" width="24" height="20" fill="currentColor">
-              <path d="M14 1L26 19.5c.6.9-.1 2.1-1.2 2.1L14 17.4 3.2 21.6c-1.1 0-1.8-1.2-1.2-2.1L14 1z" />
-            </svg>
+        <div id="versesContent">
+          <div class="skeleton-list">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
           </div>
-          <div id="versesContent">
-            <div class="skeleton-list">
-              <div class="skeleton-card"></div>
-              <div class="skeleton-card"></div>
-              <div class="skeleton-card"></div>
-            </div>
+        </div>
+      </section>
+
+      <!-- Herkülnağme-style Mushaf Position & 30-Juz Quick Jump Bar -->
+      <section class="mushaf-position-card" id="mushafPositionCard" aria-label="Mushaf konumu ve 30 cüz fihristi">
+        <div class="position-top-row">
+          <div class="position-summary">
+            <span class="position-label">Mushafta konum</span>
+            <strong id="positionPageVal">1 / 604</strong>
+            <span class="position-pct" id="positionPctVal">· %0</span>
           </div>
-        </section>
-
-        <!-- Bottom Navigation: Mushaf Page Turning (1–604) OR Surah Turning -->
-        <nav class="surah-footer-nav" id="footerNav" aria-label="Sayfa ve sure geçişi">
-          <button type="button" class="nav-surah-btn" id="prevNavBtn">
-            <span class="nav-dir" id="prevNavDir">← Önceki Sayfa</span>
-            <span class="nav-name" id="prevNavName">—</span>
-          </button>
-
-          <div class="page-jump-box" id="pageJumpBox">
-            <label for="pageJumpInput" class="page-jump-label">Sayfa</label>
-            <input type="number" id="pageJumpInput" min="1" max="604" value="1" aria-label="Sayfa numarasına git" />
-            <span class="page-jump-total">/ 604</span>
+          <div class="position-nav-btns">
+            <button type="button" class="pos-nav-btn" id="prevNavBtn">← <span id="prevNavName">Önceki</span></button>
+            <button type="button" class="pos-nav-btn" id="nextNavBtn"><span id="nextNavName">Sonraki</span> →</button>
           </div>
+        </div>
+        <div class="position-progress-track" aria-hidden="true">
+          <div class="position-progress-fill" id="positionProgressFill" style="width: 0.2%"></div>
+        </div>
+        <div class="juz-strip-label">Cüz başlarına tıklayarak atlayabilirsiniz</div>
+        <div class="juz-strip" id="juzStrip" role="navigation" aria-label="30 Cüz hızlı geçiş"></div>
+      </section>
 
-          <button type="button" class="nav-surah-btn nav-surah-next" id="nextNavBtn">
-            <span class="nav-dir" id="nextNavDir">Sonraki Sayfa →</span>
-            <span class="nav-name" id="nextNavName">Sayfa 2</span>
-          </button>
-        </nav>
-
-        <footer class="site-credit">
-          <p>Varsayılan Meal: Prof. Dr. Suat Yıldırım · Metin: AlQuran Cloud (Osmanî Hat) · Tilavet: EveryAyah, Islamic Network &amp; Kurra Hafız Mehmet Çevik.</p>
-        </footer>
-      </div>
-    </main>
-  </div>
+      <footer class="site-credit">
+        <p>Varsayılan Meal: Prof. Dr. Suat Yıldırım · Metin: AlQuran Cloud (Osmanî Hat) · Tilavet: EveryAyah, Islamic Network &amp; Kurra Hafız Mehmet Çevik.</p>
+      </footer>
+    </div>
+  </main>
 
   <!-- Reading & Layout Settings Drawer -->
   <aside class="settings-drawer hidden" id="settingsDrawer" aria-label="Okuma ve sayfa görünüm ayarları">
     <div class="drawer-head">
-      <h2>Sayfa &amp; Okuma Ayarları</h2>
+      <h2>Görünüm &amp; Okuma Ayarları</h2>
       <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Ayarları kapat">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18" />
@@ -248,21 +227,21 @@
     </div>
 
     <div class="drawer-body">
-      <!-- Sayfa Düzeni (Customizable Layout including 2-Page Spread) -->
+      <!-- Sayfa Düzeni -->
       <div class="setting-group">
         <label class="setting-label">Sayfa Düzeni</label>
         <div class="layout-grid">
-          <button type="button" class="layout-chip active" data-set-layout="mushaf">
-            <strong>Tek Sayfa (Mushaf)</strong>
-            <span>Normal Kur'an sayfası (1–604)</span>
+          <button type="button" class="layout-chip active" data-set-layout="mushaf-meal">
+            <strong>Mushaf + Meal</strong>
+            <span>Yan yana Mushaf ve Suat Yıldırım meali</span>
+          </button>
+          <button type="button" class="layout-chip" data-set-layout="mushaf">
+            <strong>Tek Sayfa Mushaf</strong>
+            <span>Sade tek Kur'an sayfası (1–604)</span>
           </button>
           <button type="button" class="layout-chip" data-set-layout="mushaf-double">
             <strong>2 Sayfa (Açık Mushaf)</strong>
             <span>Yan yana çift sayfa kitap düzeni</span>
-          </button>
-          <button type="button" class="layout-chip" data-set-layout="mushaf-meal">
-            <strong>Mushaf + Meal</strong>
-            <span>Sayfa ve altında Suat Yıldırım meali</span>
           </button>
           <button type="button" class="layout-chip" data-set-layout="ayah">
             <strong>Ayet Ayet Liste</strong>
@@ -285,7 +264,7 @@
         </div>
       </div>
 
-      <!-- Ok Takibi Options -->
+      <!-- Ok Takibi -->
       <div class="setting-group">
         <label class="setting-label">Ok Takibi (Mukabele İşaretçisi)</label>
         <label class="toggle-row">
@@ -309,7 +288,7 @@
         </div>
       </div>
 
-      <!-- Theme Picker -->
+      <!-- Theme -->
       <div class="setting-group">
         <label class="setting-label">Tema</label>
         <div class="theme-grid">
@@ -328,13 +307,13 @@
         </div>
       </div>
 
-      <!-- Content Toggles -->
+      <!-- Display Toggles -->
       <div class="setting-group">
         <label class="setting-label">Gösterim Seçenekleri</label>
         <div class="toggle-list">
           <label class="toggle-row">
             <span>Mushaf Satır Çizgileri</span>
-            <input type="checkbox" id="toggleMushafLines" checked />
+            <input type="checkbox" id="toggleMushafLines" />
             <span class="toggle-switch"></span>
           </label>
           <label class="toggle-row">
@@ -344,7 +323,7 @@
           </label>
           <label class="toggle-row">
             <span>Türkçe Okunuş (Transliterasyon)</span>
-            <input type="checkbox" id="toggleTransliteration" checked />
+            <input type="checkbox" id="toggleTransliteration" />
             <span class="toggle-switch"></span>
           </label>
           <label class="toggle-row">
@@ -365,9 +344,9 @@
       <div class="setting-group">
         <div class="setting-row-between">
           <label class="setting-label" for="arabicSizeRange">Arapça Yazı Boyutu</label>
-          <span class="setting-value" id="arabicSizeValue">34px</span>
+          <span class="setting-value" id="arabicSizeValue">32px</span>
         </div>
-        <input type="range" id="arabicSizeRange" min="22" max="52" step="2" value="34" />
+        <input type="range" id="arabicSizeRange" min="22" max="52" step="2" value="32" />
       </div>
 
       <div class="setting-group">
@@ -381,9 +360,9 @@
       <div class="setting-group">
         <div class="setting-row-between">
           <label class="setting-label" for="mealSizeRange">Meal Yazı Boyutu</label>
-          <span class="setting-value" id="mealSizeValue">16px</span>
+          <span class="setting-value" id="mealSizeValue">15px</span>
         </div>
-        <input type="range" id="mealSizeRange" min="13" max="24" step="1" value="16" />
+        <input type="range" id="mealSizeRange" min="13" max="24" step="1" value="15" />
       </div>
 
       <!-- Reciter & Optional Local MP3 -->
@@ -434,7 +413,7 @@
     </div>
   </div>
 
-  <!-- Mushaf Ayah Quick Inspector Popover -->
+  <!-- Mushaf Ayah Quick Inspector Popover (for Pure Tek Sayfa / 2 Sayfa modes) -->
   <div class="mushaf-inspector hidden" id="mushafInspector" role="region" aria-label="Seçili ayet meali">
     <div class="inspector-head">
       <span class="inspector-ref" id="inspectorRef">Fâtiha · 1. Ayet</span>
@@ -539,7 +518,7 @@
       </svg>
     </button>
     <button type="button" class="mini-expand-btn" id="playerExpandBtn" aria-label="Tilavet çalarını aç" title="Tilavet çalarını genişlet">
-      <span class="mini-label" id="miniPlayerLabel">Mişari · S.1</span>
+      <span class="mini-label" id="miniPlayerLabel">Fâtiha · S.1</span>
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="18 15 12 9 6 15" />
       </svg>

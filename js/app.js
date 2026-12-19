@@ -1,9 +1,10 @@
 /**
  * Kur'ân-ı Kerîm — Main Application Controller
- * - Authentic Single & 2-Page Open Mushaf Spread (1–604) + Customizable Layouts
- * - Default Meal: Prof. Dr. Suat Yıldırım (tr.yildirim)
- * - Word-by-word RTL Ok Takibi (Mukabele pointer)
- * - Minimal Collapsible Bottom Player (all reciters including Mehmet Çevik Hoca)
+ * - Minimal Collapsible Topbar Surah/Juz/Bookmarks Dropdown (zero permanent sidebar)
+ * - Herkülnağme-Inspired Split Mushaf + Suat Yıldırım Meal View, plus Single Mushaf,
+ *   2-Page Open Mushaf Spread, Ayah List, and Arabic-Only layouts
+ * - 30-Juz Quick Jump & Hatim Position Bar beneath Mushaf
+ * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
 import {
@@ -20,24 +21,24 @@ import {
 import { fetchSurah, fetchMushafPage, searchMealText } from './api.js';
 import { RecitationPlayer } from './player.js';
 
-const PREFS_KEY = 'kuran_prefs_v2';
+const PREFS_KEY = 'kuran_prefs_v3';
 
 const DEFAULT_PREFS = {
   theme: 'light', // 'light' | 'sepia' | 'dark'
-  viewMode: 'mushaf', // 'mushaf' | 'mushaf-double' | 'mushaf-meal' | 'ayah' | 'arabic-only'
+  viewMode: 'mushaf-meal', // Herkülnağme default: Mushaf + Suat Yıldırım Meal side-by-side
   mushafAlign: 'justify',
-  mushafLines: true,
+  mushafLines: false, // Clean Herkülnağme editorial parchment by default (toggleable!)
   mushafLineHeight: 2.45,
   okTakibi: true,
   okColor: 'red',
   playerCollapsed: false,
   reciterId: 'alafasy',
-  translationId: 'tr.yildirim', // Default: Suat Yıldırım
+  translationId: 'tr.yildirim', // Default: Prof. Dr. Suat Yıldırım
   showTranslation: true,
-  showTransliteration: true,
+  showTransliteration: false,
   autoScroll: true,
-  arabicSize: 34,
-  mealSize: 16,
+  arabicSize: 32,
+  mealSize: 15,
   bookmarks: [],
   lastRead: { page: 1, surah: 1, ayah: 1 }
 };
@@ -71,9 +72,7 @@ function formatTime(sec) {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (h > 0) {
-    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
@@ -93,10 +92,6 @@ function isDoublePageMode(mode) {
   return mode === 'mushaf-double';
 }
 
-/**
- * Normalize spread starting page so 2-page spreads align naturally:
- * 1-2, 3-4, 5-6 ... 603-604 (Right page = odd, Left page = even in RTL open Mushaf).
- */
 function normalizeSpreadStart(page) {
   const p = Math.max(1, Math.min(604, Number(page) || 1));
   if (p === 604) return 603;
@@ -104,15 +99,15 @@ function normalizeSpreadStart(page) {
 }
 
 // ============================================================================
-// Application State & DOM References
+// State & DOM
 // ============================================================================
 const state = {
   prefs: loadPrefs(),
   currentPageNumber: 1,
-  currentPages: [], // Array of 1 or 2 Mushaf page objects when in page-based mode
+  currentPages: [],
   currentSurahNumber: 1,
   currentJuzNumber: 1,
-  currentData: null, // Unified { pageNumber?, surahNumber, juz?, ayahs: [...] }
+  currentData: null,
   wordWeightsByAyah: [],
   okPosition: { ayahIdx: 0, wordIdx: 0 },
   activeSidebarTab: 'surahs',
@@ -127,13 +122,15 @@ const state = {
 const dom = {
   html: document.documentElement,
   body: document.body,
-  sidebar: document.getElementById('sidebar'),
-  sidebarToggleBtn: document.getElementById('sidebarToggleBtn'),
   drawerBackdrop: document.getElementById('drawerBackdrop'),
-  readerMain: document.getElementById('readerMain'),
   readerContainer: document.getElementById('readerContainer'),
 
-  // Sidebar
+  // Topbar Surah Dropdown & Page Stepper
+  surahMenuWrap: document.getElementById('surahMenuWrap'),
+  surahMenuBtn: document.getElementById('surahMenuBtn'),
+  surahTriggerName: document.getElementById('surahTriggerName'),
+  surahTriggerMeta: document.getElementById('surahTriggerMeta'),
+  surahPopover: document.getElementById('surahPopover'),
   sidebarTabs: document.querySelectorAll('.sidebar-tab'),
   sidebarFilterWrap: document.getElementById('sidebarFilterWrap'),
   surahFilterInput: document.getElementById('surahFilterInput'),
@@ -143,47 +140,48 @@ const dom = {
   lastReadBtn: document.getElementById('lastReadBtn'),
   lastReadVal: document.getElementById('lastReadVal'),
 
-  // Topbar controls
+  topPageStepper: document.getElementById('topPageStepper'),
+  topNextPageBtn: document.getElementById('topNextPageBtn'),
+  topPrevPageBtn: document.getElementById('topPrevPageBtn'),
+  topPageInput: document.getElementById('topPageInput'),
+
+  // Topbar Search & Actions
   globalSearchWrap: document.getElementById('globalSearchWrap'),
   globalSearchInput: document.getElementById('globalSearchInput'),
   globalSearchDropdown: document.getElementById('globalSearchDropdown'),
+  viewMushafMealBtn: document.getElementById('viewMushafMealBtn'),
   viewMushafBtn: document.getElementById('viewMushafBtn'),
   viewDoubleBtn: document.getElementById('viewDoubleBtn'),
-  viewMushafMealBtn: document.getElementById('viewMushafMealBtn'),
   viewAyahBtn: document.getElementById('viewAyahBtn'),
+  topPlayBtn: document.getElementById('topPlayBtn'),
+  topPlayLabel: document.getElementById('topPlayLabel'),
   okTakibiToggleBtn: document.getElementById('okTakibiToggleBtn'),
   themeCycleBtn: document.getElementById('themeCycleBtn'),
   themeIconSun: document.querySelector('.theme-icon-sun'),
   themeIconMoon: document.querySelector('.theme-icon-moon'),
   settingsToggleBtn: document.getElementById('settingsToggleBtn'),
 
-  // Hero
-  surahMetaLine: document.getElementById('surahMetaLine'),
-  surahArabicName: document.getElementById('surahArabicName'),
-  surahTurkishName: document.getElementById('surahTurkishName'),
-  surahMeaning: document.getElementById('surahMeaning'),
-  heroPlaySurahBtn: document.getElementById('heroPlaySurahBtn'),
-  heroPlaySurahLabel: document.getElementById('heroPlaySurahLabel'),
-  heroReciterBtn: document.getElementById('heroReciterBtn'),
-  heroReciterName: document.getElementById('heroReciterName'),
-  heroLayoutBtn: document.getElementById('heroLayoutBtn'),
-
-  // Surface & Ok Pointer
+  // Reader Surface & Slim Header
+  surahSlimHeader: document.getElementById('surahSlimHeader'),
+  surahSlimTitle: document.getElementById('surahSlimTitle'),
+  surahSlimMeta: document.getElementById('surahSlimMeta'),
+  surahSlimAr: document.getElementById('surahSlimAr'),
   bismillahBanner: document.getElementById('bismillahBanner'),
   statusBanner: document.getElementById('statusBanner'),
   versesSurface: document.getElementById('versesSurface'),
   versesContent: document.getElementById('versesContent'),
   okPointer: document.getElementById('okPointer'),
 
-  // Bottom Page / Surah Nav
+  // Herkülnağme Bottom Position & 30-Juz Card
+  mushafPositionCard: document.getElementById('mushafPositionCard'),
+  positionPageVal: document.getElementById('positionPageVal'),
+  positionPctVal: document.getElementById('positionPctVal'),
+  positionProgressFill: document.getElementById('positionProgressFill'),
   prevNavBtn: document.getElementById('prevNavBtn'),
-  prevNavDir: document.getElementById('prevNavDir'),
   prevNavName: document.getElementById('prevNavName'),
   nextNavBtn: document.getElementById('nextNavBtn'),
-  nextNavDir: document.getElementById('nextNavDir'),
   nextNavName: document.getElementById('nextNavName'),
-  pageJumpBox: document.getElementById('pageJumpBox'),
-  pageJumpInput: document.getElementById('pageJumpInput'),
+  juzStrip: document.getElementById('juzStrip'),
 
   // Settings Drawer
   settingsDrawer: document.getElementById('settingsDrawer'),
@@ -242,7 +240,6 @@ const dom = {
   playerMuteBtn: document.getElementById('playerMuteBtn'),
   playerCollapseBtn: document.getElementById('playerCollapseBtn'),
 
-  // Collapsed Mini Pill
   playerMiniPill: document.getElementById('playerMiniPill'),
   miniPlayPauseBtn: document.getElementById('miniPlayPauseBtn'),
   playerExpandBtn: document.getElementById('playerExpandBtn'),
@@ -251,9 +248,6 @@ const dom = {
   toastContainer: document.getElementById('toastContainer')
 };
 
-// ============================================================================
-// Toast Notifications
-// ============================================================================
 function showToast(message) {
   const el = document.createElement('div');
   el.className = 'toast';
@@ -263,7 +257,7 @@ function showToast(message) {
     el.style.opacity = '0';
     el.style.transition = 'opacity 200ms ease';
     setTimeout(() => el.remove(), 220);
-  }, 2700);
+  }, 2600);
 }
 
 // ============================================================================
@@ -328,7 +322,7 @@ function positionOkPointer(ayahIdx, wordIdx = 0) {
 
   const surfaceRect = dom.versesSurface.getBoundingClientRect();
   const wordRect = wordEl.getBoundingClientRect();
-  const x = wordRect.left - surfaceRect.left + wordRect.width / 2 - 12;
+  const x = wordRect.left - surfaceRect.left + wordRect.width / 2 - 11;
   const y = wordRect.bottom - surfaceRect.top - 4;
 
   dom.okPointer.classList.remove('hidden');
@@ -357,9 +351,6 @@ function applyOkTakibiSettings() {
   }
 }
 
-// ============================================================================
-// Collapsible Player State
-// ============================================================================
 function applyPlayerCollapsed(collapsed) {
   state.prefs.playerCollapsed = Boolean(collapsed);
   savePrefs(state.prefs);
@@ -370,7 +361,7 @@ function applyPlayerCollapsed(collapsed) {
 }
 
 // ============================================================================
-// Audio Player Instance (Unified for ALL reciters incl. Mehmet Çevik Hoca)
+// Audio Player Instance
 // ============================================================================
 const player = new RecitationPlayer({
   onStateChange: (pState) => updatePlayerUI(pState),
@@ -397,7 +388,6 @@ const player = new RecitationPlayer({
     if (isDoublePageMode(state.prefs.viewMode)) {
       const nextStart = state.currentPageNumber + 2;
       if (nextStart <= 604) {
-        showToast(`Sayfa ${nextStart}–${Math.min(604, nextStart + 1)}'ye geçiliyor...`);
         state.pendingAutoPlay = true;
         loadPage(nextStart);
       } else {
@@ -405,15 +395,12 @@ const player = new RecitationPlayer({
       }
     } else if (isPageBasedMode(state.prefs.viewMode)) {
       if (state.currentPageNumber < 604) {
-        showToast(`Sayfa ${state.currentPageNumber + 1}'e geçiliyor...`);
         state.pendingAutoPlay = true;
         loadPage(state.currentPageNumber + 1);
       } else {
         showToast('Hatim tamamlandı. Sadakallahülazîm.');
       }
     } else if (state.currentSurahNumber < 114) {
-      const nextMeta = getSurahMeta(state.currentSurahNumber + 1);
-      showToast(`${nextMeta.tr} Suresi'ne geçiliyor...`);
       state.pendingAutoPlay = true;
       loadSurah(state.currentSurahNumber + 1, 1);
     } else {
@@ -466,7 +453,6 @@ function applyReciter(reciterId, notify = false) {
   state.prefs.reciterId = reciter.id;
   savePrefs(state.prefs);
 
-  dom.heroReciterName.textContent = reciter.name;
   dom.settingsReciterLabel.textContent = reciter.name;
   dom.playerReciterName.textContent = reciter.name;
   dom.playerReciterAvatar.textContent = reciter.initials;
@@ -508,31 +494,30 @@ function applyViewMode(mode, reloadData = true) {
   state.prefs.viewMode = mode;
   savePrefs(state.prefs);
 
+  dom.viewMushafMealBtn.classList.toggle('active', mode === 'mushaf-meal');
   dom.viewMushafBtn.classList.toggle('active', mode === 'mushaf');
   dom.viewDoubleBtn.classList.toggle('active', mode === 'mushaf-double');
-  dom.viewMushafMealBtn.classList.toggle('active', mode === 'mushaf-meal');
   dom.viewAyahBtn.classList.toggle('active', mode === 'ayah');
 
   dom.layoutChips.forEach((chip) => {
     chip.classList.toggle('active', chip.dataset.setLayout === mode);
   });
 
-  dom.readerContainer.classList.toggle('mushaf-width', mode === 'mushaf' || mode === 'mushaf-meal');
+  dom.readerContainer.classList.toggle('mushaf-width', mode === 'mushaf');
   dom.readerContainer.classList.toggle('double-width', mode === 'mushaf-double');
-  dom.pageJumpBox.classList.toggle('hidden', !nextIsPage);
+  dom.readerContainer.classList.toggle('ayah-width', mode === 'ayah' || mode === 'arabic-only');
+
+  dom.topPageStepper.classList.toggle('hidden', !nextIsPage);
 
   if (mode !== 'mushaf' && mode !== 'mushaf-double') {
     closeMushafInspector();
   }
 
   if (reloadData && (prevWasPage !== nextIsPage || spreadChanged)) {
-    if (nextIsPage) {
-      loadPage(state.currentPageNumber);
-    } else {
-      loadSurah(state.currentSurahNumber);
-    }
+    if (nextIsPage) loadPage(state.currentPageNumber);
+    else loadSurah(state.currentSurahNumber);
   } else {
-    updateHeaderAndNav();
+    updateHeaderAndPositionBar();
     renderVerses();
   }
 }
@@ -545,8 +530,27 @@ function populateTranslationSelect() {
 }
 
 // ============================================================================
-// Sidebar Rendering (Surahs / Juz / Bookmarks)
+// Topbar Collapsible Surah / Juz / Bookmarks Dropdown
 // ============================================================================
+function openSurahPopover() {
+  dom.surahPopover.classList.remove('hidden');
+  dom.surahMenuBtn.setAttribute('aria-expanded', 'true');
+  renderSidebar();
+  if (state.activeSidebarTab === 'surahs') {
+    setTimeout(() => dom.surahFilterInput.focus(), 30);
+  }
+}
+
+function closeSurahPopover() {
+  dom.surahPopover.classList.add('hidden');
+  dom.surahMenuBtn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleSurahPopover() {
+  if (dom.surahPopover.classList.contains('hidden')) openSurahPopover();
+  else closeSurahPopover();
+}
+
 function updateBookmarkBadge() {
   const count = state.prefs.bookmarks.length;
   dom.bookmarkCountBadge.textContent = String(count);
@@ -560,7 +564,7 @@ function updateLastReadBanner() {
     return;
   }
   const meta = getSurahMeta(lr.surah);
-  dom.lastReadVal.textContent = `Sayfa ${lr.page || meta.page} · ${meta.tr} (${lr.ayah}. Ayet)`;
+  dom.lastReadVal.textContent = `S.${lr.page || meta.page} · ${meta.tr} (${lr.ayah})`;
   dom.lastReadBar.classList.remove('hidden');
 }
 
@@ -597,7 +601,7 @@ function renderSidebar() {
     });
 
     if (!filtered.length) {
-      dom.sidebarList.innerHTML = `<div class="sidebar-empty">Aramanızla eşleşen sure bulunamadı.</div>`;
+      dom.sidebarList.innerHTML = `<div class="sidebar-empty">Eşleşen sure bulunamadı.</div>`;
       return;
     }
 
@@ -606,7 +610,7 @@ function renderSidebar() {
         const activeClass = s.number === state.currentSurahNumber ? ' active' : '';
         return `
           <button type="button" class="surah-item${activeClass}" data-surah="${s.number}">
-            <span class="surah-num-badge"><span>${s.number}</span></span>
+            <span class="surah-num-badge">${s.number}</span>
             <span class="surah-item-info">
               <div class="surah-item-name">${escapeHtml(s.tr)}</div>
               <div class="surah-item-sub">Sayfa ${s.page} · ${s.ayahs} ayet</div>
@@ -624,7 +628,7 @@ function renderSidebar() {
       const activeClass = j.juz === state.currentJuzNumber ? ' active' : '';
       return `
         <button type="button" class="surah-item${activeClass}" data-juz-page="${j.page}" data-juz-surah="${j.surah}" data-juz-ayah="${j.ayah}">
-          <span class="surah-num-badge"><span>${j.juz}</span></span>
+          <span class="surah-num-badge">${j.juz}</span>
           <span class="surah-item-info">
             <div class="surah-item-name">${j.juz}. Cüz · Sayfa ${j.page}</div>
             <div class="surah-item-sub">${escapeHtml(j.label)}</div>
@@ -640,7 +644,7 @@ function renderSidebar() {
     dom.sidebarList.innerHTML = `
       <div class="sidebar-empty">
         Henüz yer imi eklemediniz.<br />
-        Bir ayete tıklayıp <strong>Yer İmi</strong> düğmesiyle kaydedebilirsiniz.
+        Bir ayete tıklayıp <strong>Yer İmi</strong> ile kaydedebilirsiniz.
       </div>
     `;
     return;
@@ -652,10 +656,10 @@ function renderSidebar() {
       return `
         <div class="bookmark-row">
           <button type="button" class="surah-item" data-bm-page="${bm.page || meta.page}" data-bm-surah="${bm.surah}" data-bm-ayah="${bm.ayah}">
-            <span class="surah-num-badge"><span>${bm.surah}</span></span>
+            <span class="surah-num-badge">${bm.surah}</span>
             <span class="surah-item-info">
               <div class="surah-item-name">${escapeHtml(meta.tr)} · ${bm.ayah}. Ayet</div>
-              <div class="surah-item-sub">Sayfa ${bm.page || meta.page} · ${meta.number}:${bm.ayah}</div>
+              <div class="surah-item-sub">Sayfa ${bm.page || meta.page}</div>
             </span>
           </button>
           <button type="button" class="bookmark-del-btn" data-del-bm="${bm.key}" title="Yer imini kaldır" aria-label="Yer imini kaldır">✕</button>
@@ -666,7 +670,17 @@ function renderSidebar() {
 }
 
 // ============================================================================
-// Bookmarks Management
+// 30-Juz Bottom Strip (Herkülnağme Style)
+// ============================================================================
+function renderJuzStrip() {
+  dom.juzStrip.innerHTML = JUZ_LIST.map((j) => {
+    const active = j.juz === state.currentJuzNumber ? ' active' : '';
+    return `<button type="button" class="juz-pill${active}" data-strip-juz="${j.juz}" data-strip-page="${j.page}" data-strip-surah="${j.surah}" data-strip-ayah="${j.ayah}" title="${j.juz}. Cüz — ${escapeHtml(j.label)} (Sayfa ${j.page})">${j.juz}</button>`;
+  }).join('');
+}
+
+// ============================================================================
+// Bookmarks
 // ============================================================================
 function isBookmarked(surahNumber, ayahInSurah) {
   const key = `${surahNumber}:${ayahInSurah}`;
@@ -717,90 +731,72 @@ function updateBookmarkButtonsInView() {
 }
 
 // ============================================================================
-// Header, Footer Nav & Loading Helpers
+// Header, Topbar Trigger & Bottom Position Bar Sync
 // ============================================================================
-function updateHeaderAndNav() {
+function updateHeaderAndPositionBar() {
   const meta = getSurahMeta(state.currentSurahNumber);
   const mealName = getTranslationName(state.prefs.translationId).replace(' (Varsayılan)', '');
   const inPageMode = isPageBasedMode(state.prefs.viewMode);
   const inDoubleMode = isDoublePageMode(state.prefs.viewMode);
 
-  if (inPageMode) {
-    const surahsOnView = state.currentData
-      ? [...new Set(state.currentData.ayahs.map((a) => a.surahNumber))]
-      : [meta.number];
-    const surahNamesTitle = surahsOnView.map((n) => getSurahMeta(n).tr).join(' · ');
+  // Topbar minimal Surah trigger pill
+  dom.surahTriggerName.textContent = `${meta.number}. ${meta.tr}`;
+  dom.surahTriggerMeta.textContent = `${state.currentJuzNumber}. Cüz`;
 
-    const pageLabel =
-      inDoubleMode && state.currentPages.length === 2
-        ? `Sayfa ${state.currentPages[0].pageNumber}–${state.currentPages[1].pageNumber} / 604`
-        : `Sayfa ${state.currentPageNumber} / 604`;
+  // Topbar page stepper
+  dom.topPageInput.value = String(state.currentPageNumber);
+  dom.topPrevPageBtn.disabled = state.currentPageNumber <= 1;
+  dom.topNextPageBtn.disabled = inDoubleMode ? state.currentPageNumber >= 603 : state.currentPageNumber >= 604;
 
-    dom.surahMetaLine.textContent = `${state.currentJuzNumber}. Cüz · ${pageLabel} · ${mealName} Meali`;
-    dom.surahArabicName.textContent = `سُورَةُ ${meta.ar}`;
-    dom.surahTurkishName.textContent =
-      surahsOnView.length > 1 ? `${surahNamesTitle} Sureleri` : `${meta.tr} Suresi`;
-    dom.surahMeaning.textContent = inDoubleMode
-      ? `Açık Mushaf Çift Sayfa · ${pageLabel}`
-      : surahsOnView.length > 1
-        ? `Kur'ân-ı Kerîm · Sayfa ${state.currentPageNumber}`
-        : `${meta.meaning} · ${meta.revelation} · ${meta.ayahs} Ayet`;
-    document.title = `${pageLabel} (${meta.tr}) — Kur'ân-ı Kerîm`;
-
+  // Slim header only for non-page modes (Ayah List / Arabic-Only)
+  dom.surahSlimHeader.classList.toggle('hidden', inPageMode);
+  if (!inPageMode) {
+    dom.surahSlimTitle.textContent = `${meta.tr} Suresi`;
+    dom.surahSlimMeta.textContent = `${meta.revelation} · ${meta.ayahs} Ayet · ${meta.juz}. Cüz · ${mealName} Meali`;
+    dom.surahSlimAr.textContent = `سُورَةُ ${meta.ar}`;
+    const showBismillah = meta.number !== 1 && meta.number !== 9 && state.prefs.viewMode === 'ayah';
+    dom.bismillahBanner.classList.toggle('hidden', !showBismillah);
+  } else {
     dom.bismillahBanner.classList.add('hidden');
-    dom.pageJumpBox.classList.remove('hidden');
-    dom.pageJumpInput.value = String(state.currentPageNumber);
+  }
 
+  // Page / Hatim progress bar (Herkülnağme style)
+  const pct = Math.round(((state.currentPageNumber - 1) / 603) * 100);
+  const pageLabel =
+    inDoubleMode && state.currentPages.length === 2
+      ? `${state.currentPages[0].pageNumber}–${state.currentPages[1].pageNumber} / 604`
+      : `${state.currentPageNumber} / 604`;
+
+  dom.positionPageVal.textContent = pageLabel;
+  dom.positionPctVal.textContent = `· %${pct}`;
+  dom.positionProgressFill.style.width = `${Math.max(0.5, (state.currentPageNumber / 604) * 100)}%`;
+
+  if (inPageMode) {
     const step = inDoubleMode ? 2 : 1;
-    dom.prevNavDir.textContent = inDoubleMode ? '← Önceki 2 Sayfa' : '← Önceki Sayfa';
-    dom.nextNavDir.textContent = inDoubleMode ? 'Sonraki 2 Sayfa →' : 'Sonraki Sayfa →';
-
-    const prevPage = state.currentPageNumber - step;
-    const nextPage = state.currentPageNumber + step;
-
     dom.prevNavBtn.disabled = state.currentPageNumber <= 1;
     dom.nextNavBtn.disabled = inDoubleMode ? state.currentPageNumber >= 603 : state.currentPageNumber >= 604;
-
-    dom.prevNavName.textContent =
-      state.currentPageNumber > 1
-        ? inDoubleMode
-          ? `Sayfa ${Math.max(1, prevPage)}–${Math.max(2, prevPage + 1)}`
-          : `Sayfa ${prevPage}`
-        : 'İlk Sayfa';
-
-    dom.nextNavName.textContent =
-      !dom.nextNavBtn.disabled
-        ? inDoubleMode
-          ? `Sayfa ${nextPage}–${Math.min(604, nextPage + 1)}`
-          : `Sayfa ${nextPage}`
-        : 'Son Sayfa';
+    dom.prevNavName.textContent = inDoubleMode
+      ? `Sayfa ${Math.max(1, state.currentPageNumber - step)}–${Math.max(2, state.currentPageNumber - 1)}`
+      : `Sayfa ${Math.max(1, state.currentPageNumber - 1)}`;
+    dom.nextNavName.textContent = inDoubleMode
+      ? `Sayfa ${Math.min(603, state.currentPageNumber + step)}–${Math.min(604, state.currentPageNumber + step + 1)}`
+      : `Sayfa ${Math.min(604, state.currentPageNumber + 1)}`;
+    document.title = `Sayfa ${pageLabel} (${meta.tr}) — Kur'ân-ı Kerîm`;
   } else {
-    dom.surahMetaLine.textContent = `${meta.revelation} · ${meta.ayahs} Ayet · ${meta.juz}. Cüz · Sayfa ${meta.page} · ${mealName} Meali`;
-    dom.surahArabicName.textContent = `سُورَةُ ${meta.ar}`;
-    dom.surahTurkishName.textContent = `${meta.tr} Suresi`;
-    dom.surahMeaning.textContent = meta.meaning;
-    document.title = `${meta.tr} Suresi — Kur'ân-ı Kerîm`;
-
-    const showBismillah = meta.number !== 1 && meta.number !== 9;
-    dom.bismillahBanner.classList.toggle('hidden', !showBismillah);
-    dom.pageJumpBox.classList.add('hidden');
-
-    dom.prevNavDir.textContent = '← Önceki Sure';
-    dom.nextNavDir.textContent = 'Sonraki Sure →';
     dom.prevNavBtn.disabled = meta.number <= 1;
     dom.nextNavBtn.disabled = meta.number >= 114;
-    dom.prevNavName.textContent =
-      meta.number > 1 ? `${meta.number - 1}. ${getSurahMeta(meta.number - 1).tr}` : 'İlk Sure';
-    dom.nextNavName.textContent =
-      meta.number < 114 ? `${meta.number + 1}. ${getSurahMeta(meta.number + 1).tr}` : 'Son Sure';
+    dom.prevNavName.textContent = meta.number > 1 ? getSurahMeta(meta.number - 1).tr : 'İlk Sure';
+    dom.nextNavName.textContent = meta.number < 114 ? getSurahMeta(meta.number + 1).tr : 'Son Sure';
+    document.title = `${meta.tr} Suresi — Kur'ân-ı Kerîm`;
   }
+
+  renderJuzStrip();
 }
 
 function renderSkeleton() {
   hideOkPointer();
   dom.versesContent.innerHTML = `
     <div class="skeleton-list">
-      <div class="skeleton-card"></div>
       <div class="skeleton-card"></div>
       <div class="skeleton-card"></div>
     </div>
@@ -841,7 +837,7 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
   }
 
   closeMushafInspector();
-  closeMobileSidebar();
+  closeSurahPopover();
   hideStatusBanner();
   renderSkeleton();
 
@@ -891,8 +887,7 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
     player.setPlaylist(combinedAyahs, startIdx);
     const firstAyah = combinedAyahs[startIdx] || combinedAyahs[0];
     updateTrackSummaryLabel();
-    updateHeaderAndNav();
-    renderSidebar();
+    updateHeaderAndPositionBar();
     renderVerses();
     saveLastRead(startPage, firstAyah.surahNumber, firstAyah.numberInSurah);
 
@@ -936,7 +931,7 @@ async function loadSurah(surahNumber, targetAyah = null, updateHash = true) {
   }
 
   closeMushafInspector();
-  closeMobileSidebar();
+  closeSurahPopover();
   hideStatusBanner();
   renderSkeleton();
 
@@ -963,8 +958,7 @@ async function loadSurah(surahNumber, targetAyah = null, updateHash = true) {
     const startIdx = targetAyah ? Math.max(0, Math.min(data.ayahs.length - 1, targetAyah - 1)) : 0;
     player.setPlaylist(data.ayahs, startIdx);
     updateTrackSummaryLabel();
-    updateHeaderAndNav();
-    renderSidebar();
+    updateHeaderAndPositionBar();
     renderVerses();
     saveLastRead(state.currentPageNumber, num, startIdx + 1);
 
@@ -990,7 +984,7 @@ async function loadSurah(surahNumber, targetAyah = null, updateHash = true) {
 }
 
 // ============================================================================
-// Rendering Modes: Single Mushaf, 2-Page Open Mushaf, Mushaf + Meal, Ayah List
+// Rendering Modes: Herkülnağme Split Mushaf+Meal, Tek Sayfa, 2 Sayfa, Ayetler
 // ============================================================================
 function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
   const pageNum = pageData.pageNumber;
@@ -1036,7 +1030,7 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
     const wordsHtml = buildWordSpansHtml(ayah.arabic, globalIdx);
     const marker = `﴿${toArabicDigits(ayah.numberInSurah)}﴾`;
     currentFlow.push(
-      `<span class="mushaf-ayah-span" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${globalIdx}" title="${escapeHtml(sMeta.tr)} ${ayah.numberInSurah}. Ayet — Tıkla: Meal · Çift tıkla: Dinle">${wordsHtml} <span class="ayah-end-mark">${marker}</span> </span>`
+      `<span class="mushaf-ayah-span" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${globalIdx}" title="${escapeHtml(sMeta.tr)} ${ayah.numberInSurah}. Ayet">${wordsHtml} <span class="ayah-end-mark">${marker}</span> </span>`
     );
   });
   flushFlow();
@@ -1055,12 +1049,49 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
 
           <div class="mushaf-page-footer">
             <span>${escapeHtml(firstMeta.tr)}</span>
-            <span class="mushaf-page-num-medallion">${toArabicDigits(pageNum)} · ${pageNum}</span>
+            <span class="mushaf-page-num-medallion" title="Sayfa ${pageNum}">${toArabicDigits(pageNum)}</span>
             <span>${juzNum}. Cüz</span>
           </div>
         </div>
       </div>
     </article>
+  `;
+}
+
+function buildHerkulMealColumnHtml(pageObj) {
+  const mealName = getTranslationName(state.prefs.translationId).replace(' (Varsayılan)', '');
+  const showTranslit = state.prefs.showTransliteration;
+  let lastSurah = null;
+
+  const items = pageObj.ayahs
+    .map((ayah, idx) => {
+      const sMeta = getSurahMeta(ayah.surahNumber);
+      let heading = '';
+      if (ayah.surahNumber !== lastSurah) {
+        lastSurah = ayah.surahNumber;
+        heading = `<div class="herkul-meal-surah-sep">${escapeHtml(sMeta.tr)} Suresi</div>`;
+      }
+      return `
+        ${heading}
+        <div class="herkul-meal-verse" data-meal-row-index="${idx}" id="meal-row-${ayah.surahNumber}-${ayah.numberInSurah}">
+          <div>
+            <span class="herkul-verse-num">${ayah.numberInSurah}</span>
+            <span class="herkul-meal-text">${escapeHtml(ayah.translation)}</span>
+          </div>
+          ${showTranslit && ayah.transliteration ? `<p class="herkul-meal-translit">${escapeHtml(ayah.transliteration)}</p>` : ''}
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <section class="herkul-meal-col" aria-label="Sayfa ${pageObj.pageNumber} Türkçe Meali">
+      <div class="herkul-meal-header">
+        <h1 class="herkul-meal-title">Meal · Sayfa ${pageObj.pageNumber}</h1>
+        <span class="herkul-meal-badge">${escapeHtml(mealName)}</span>
+      </div>
+      ${items}
+    </section>
   `;
 }
 
@@ -1071,52 +1102,33 @@ function renderVerses() {
 
   const mode = state.prefs.viewMode;
 
-  if (mode === 'mushaf-double' && state.currentPages.length > 0) {
-    // Authentic Arabic RTL open book: Left column = Next page (page2), Right column = Earlier page (page1)!
+  if (mode === 'mushaf-meal') {
+    const pageObj = state.currentPages[0] || {
+      pageNumber: state.currentPageNumber,
+      juz: state.currentJuzNumber,
+      ayahs: data.ayahs
+    };
+    // Herkülnağme split layout: Left = Suat Yıldırım Meal, Right = Mushaf Sayfası
+    const mealHtml = buildHerkulMealColumnHtml(pageObj);
+    const mushafHtml = `<div class="herkul-mushaf-col">${buildSingleMushafPageHtml(pageObj, 0)}</div>`;
+    dom.versesContent.innerHTML = `<div class="herkul-split">${mealHtml}${mushafHtml}</div>`;
+  } else if (mode === 'mushaf-double' && state.currentPages.length > 0) {
     if (state.currentPages.length === 2) {
-      const rightPage = state.currentPages[0]; // e.g., Sayfa 1
-      const leftPage = state.currentPages[1]; // e.g., Sayfa 2
+      const rightPage = state.currentPages[0];
+      const leftPage = state.currentPages[1];
       const rightHtml = buildSingleMushafPageHtml(rightPage, 0);
       const leftHtml = buildSingleMushafPageHtml(leftPage, rightPage.ayahs.length);
       dom.versesContent.innerHTML = `<div class="mushaf-spread">${leftHtml}${rightHtml}</div>`;
     } else {
       dom.versesContent.innerHTML = buildSingleMushafPageHtml(state.currentPages[0], 0);
     }
-  } else if (mode === 'mushaf' || mode === 'mushaf-meal') {
+  } else if (mode === 'mushaf') {
     const pageObj = state.currentPages[0] || {
       pageNumber: state.currentPageNumber,
       juz: state.currentJuzNumber,
       ayahs: data.ayahs
     };
-    let html = buildSingleMushafPageHtml(pageObj, 0);
-
-    if (mode === 'mushaf-meal') {
-      const mealName = getTranslationName(state.prefs.translationId).replace(' (Varsayılan)', '');
-      const showTranslit = state.prefs.showTransliteration;
-      const rows = pageObj.ayahs
-        .map((ayah, idx) => {
-          const sMeta = getSurahMeta(ayah.surahNumber);
-          return `
-            <div class="mushaf-meal-row" data-meal-row-index="${idx}" id="meal-row-${ayah.surahNumber}-${ayah.numberInSurah}">
-              <div><span class="mushaf-meal-row-key">${escapeHtml(sMeta.tr)} ${ayah.surahNumber}:${ayah.numberInSurah}</span></div>
-              ${showTranslit && ayah.transliteration ? `<p class="mushaf-meal-row-translit">${escapeHtml(ayah.transliteration)}</p>` : ''}
-              <p class="mushaf-meal-row-text">${escapeHtml(ayah.translation)}</p>
-            </div>
-          `;
-        })
-        .join('');
-
-      html += `
-        <section class="mushaf-meal-sheet" aria-label="Sayfa ${pageObj.pageNumber} Türkçe Meali">
-          <div class="mushaf-meal-sheet-head">
-            <h2>Sayfa ${pageObj.pageNumber} Meali</h2>
-            <span class="mushaf-meal-sheet-src">${escapeHtml(mealName)}</span>
-          </div>
-          ${rows}
-        </section>
-      `;
-    }
-    dom.versesContent.innerHTML = html;
+    dom.versesContent.innerHTML = buildSingleMushafPageHtml(pageObj, 0);
   } else if (mode === 'arabic-only') {
     renderArabicOnlySurah(data);
   } else {
@@ -1210,7 +1222,7 @@ function renderAyahListView(data) {
 }
 
 // ============================================================================
-// Mushaf Inspector Popover
+// Mushaf Inspector Popover (Single / 2-Page Pure Mushaf)
 // ============================================================================
 function openMushafInspector(index) {
   if (!state.currentData) return;
@@ -1248,7 +1260,7 @@ function closeMushafInspector() {
 }
 
 // ============================================================================
-// Active Ayah Highlighting & Minimal Player UI Sync
+// Active Ayah Highlighting & Player Sync
 // ============================================================================
 function scrollToAyahKey(surahNumber, ayahInSurah, block = 'center') {
   const el = document.getElementById(`ayah-${surahNumber}-${ayahInSurah}`);
@@ -1269,7 +1281,7 @@ function handleActiveAyahChange(item, idx) {
 
 function highlightPlayingAyah() {
   document
-    .querySelectorAll('.ayah-card.playing, .mushaf-ayah-span.playing, .mushaf-meal-row.playing')
+    .querySelectorAll('.ayah-card.playing, .mushaf-ayah-span.playing, .herkul-meal-verse.playing')
     .forEach((el) => el.classList.remove('playing'));
 
   document.querySelectorAll('[data-play-index]').forEach((btn) => {
@@ -1298,38 +1310,27 @@ function highlightPlayingAyah() {
 }
 
 function updatePlayerUI(pState) {
-  // Bottom minimal bar Play/Pause/Spinner
   const playIcon = dom.playerPlayPauseBtn.querySelector('.icon-play');
   const pauseIcon = dom.playerPlayPauseBtn.querySelector('.icon-pause');
   playIcon.classList.toggle('hidden', pState.isPlaying || pState.isLoading);
   pauseIcon.classList.toggle('hidden', !pState.isPlaying || pState.isLoading);
   dom.playerSpinner.classList.toggle('hidden', !pState.isLoading);
 
-  // Collapsed Mini Pill Play/Pause sync
   const miniPlay = dom.miniPlayPauseBtn.querySelector('.mini-icon-play');
   const miniPause = dom.miniPlayPauseBtn.querySelector('.mini-icon-pause');
   miniPlay.classList.toggle('hidden', pState.isPlaying);
   miniPause.classList.toggle('hidden', !pState.isPlaying);
 
-  // Hero button sync
-  const heroPlayIcon = dom.heroPlaySurahBtn.querySelector('.btn-icon-play');
-  const heroPauseIcon = dom.heroPlaySurahBtn.querySelector('.btn-icon-pause');
-  heroPlayIcon.classList.toggle('hidden', pState.isPlaying);
-  heroPauseIcon.classList.toggle('hidden', !pState.isPlaying);
-  const defaultPlayText = isPageBasedMode(state.prefs.viewMode) ? 'Sayfayı Dinle' : 'Sureyi Dinle';
-  dom.heroPlaySurahLabel.textContent = pState.isPlaying ? 'Tilaveti Duraklat' : defaultPlayText;
+  const topPlay = dom.topPlayBtn.querySelector('.top-play-icon');
+  const topPause = dom.topPlayBtn.querySelector('.top-pause-icon');
+  topPlay.classList.toggle('hidden', pState.isPlaying);
+  topPause.classList.toggle('hidden', !pState.isPlaying);
+  dom.topPlayLabel.textContent = pState.isPlaying ? 'Duraklat' : 'Dinle';
 
   updateTrackSummaryLabel();
 
   dom.playerRepeatBtn.classList.toggle('active', pState.repeatMode !== 'none');
   dom.repeatBadge.classList.toggle('hidden', pState.repeatMode !== 'ayah');
-  const repeatLabels = {
-    none: 'Tekrar: Kapalı',
-    ayah: 'Tekrar: Ayeti Tekrarla',
-    surah: 'Tekrar: Sayfayı / Sureyi Tekrarla'
-  };
-  dom.playerRepeatBtn.title = repeatLabels[pState.repeatMode];
-
   dom.playerSpeedBtn.textContent = `${pState.playbackRate}x`;
 
   const volOn = dom.playerMuteBtn.querySelector('.icon-vol-on');
@@ -1341,7 +1342,7 @@ function updatePlayerUI(pState) {
 }
 
 // ============================================================================
-// Reciter Modal Rendering
+// Reciter Modal
 // ============================================================================
 function renderReciterGrid(filter = '') {
   const q = normalizeTurkish(filter);
@@ -1447,7 +1448,7 @@ function renderSearchDropdown(query, mealMatches = null, isSearchingApi = false)
     parts.push(`
       <button type="button" class="search-item" data-jump-surah="${direct.surah}" data-jump-ayah="${direct.ayah}">
         <div class="search-item-row">
-          <span class="search-item-title">${escapeHtml(direct.meta.tr)} Suresi · ${direct.ayah}. Ayet (${direct.surah}:${direct.ayah})</span>
+          <span class="search-item-title">${escapeHtml(direct.meta.tr)} · ${direct.ayah}. Ayet (${direct.surah}:${direct.ayah})</span>
           <span class="search-item-ar" dir="rtl">${escapeHtml(direct.meta.ar)}</span>
         </div>
       </button>
@@ -1502,7 +1503,7 @@ function renderSearchDropdown(query, mealMatches = null, isSearchingApi = false)
 
   dom.globalSearchDropdown.innerHTML = parts.length
     ? parts.join('')
-    : `<div class="search-empty">Sonuç bulunamadı. Örnek: "s.440", "Yasin", "2:255" veya "sabır"</div>`;
+    : `<div class="search-empty">Sonuç bulunamadı. Örnek: "s.440", "Yasin", "2:255"</div>`;
   dom.globalSearchDropdown.classList.remove('hidden');
 }
 
@@ -1537,34 +1538,10 @@ function handleGlobalSearchInput() {
 }
 
 // ============================================================================
-// Drawers, Responsive Sidebar & Routing
+// Settings Drawer & Routing
 // ============================================================================
-function isMobileViewport() {
-  return window.innerWidth <= 960;
-}
-
-function toggleSidebar() {
-  if (isMobileViewport()) {
-    const opening = !dom.sidebar.classList.contains('mobile-open');
-    dom.sidebar.classList.toggle('mobile-open', opening);
-    dom.drawerBackdrop.classList.toggle('hidden', !opening);
-  } else {
-    const collapsed = dom.sidebar.classList.toggle('collapsed');
-    dom.readerMain.classList.toggle('sidebar-collapsed', collapsed);
-    setTimeout(() => {
-      if (state.prefs.okTakibi) positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
-    }, 260);
-  }
-}
-
-function closeMobileSidebar() {
-  dom.sidebar.classList.remove('mobile-open');
-  if (dom.settingsDrawer.classList.contains('hidden')) {
-    dom.drawerBackdrop.classList.add('hidden');
-  }
-}
-
 function openSettingsDrawer() {
+  closeSurahPopover();
   dom.settingsDrawer.classList.remove('hidden');
   dom.drawerBackdrop.classList.remove('hidden');
   dom.settingsToggleBtn.setAttribute('aria-expanded', 'true');
@@ -1573,9 +1550,7 @@ function openSettingsDrawer() {
 
 function closeSettingsDrawer() {
   dom.settingsDrawer.classList.add('hidden');
-  if (!dom.sidebar.classList.contains('mobile-open')) {
-    dom.drawerBackdrop.classList.add('hidden');
-  }
+  dom.drawerBackdrop.classList.add('hidden');
   dom.settingsToggleBtn.setAttribute('aria-expanded', 'false');
   dom.settingsToggleBtn.classList.remove('active');
 }
@@ -1599,15 +1574,32 @@ function parseRouteFromHash() {
   return { type: 'surah', surah: state.prefs.lastRead?.surah || 1, ayah: null };
 }
 
+function goPrevUnit() {
+  if (isDoublePageMode(state.prefs.viewMode)) {
+    if (state.currentPageNumber > 1) loadPage(Math.max(1, state.currentPageNumber - 2));
+  } else if (isPageBasedMode(state.prefs.viewMode)) {
+    if (state.currentPageNumber > 1) loadPage(state.currentPageNumber - 1);
+  } else if (state.currentSurahNumber > 1) {
+    loadSurah(state.currentSurahNumber - 1);
+  }
+}
+
+function goNextUnit() {
+  if (isDoublePageMode(state.prefs.viewMode)) {
+    if (state.currentPageNumber < 603) loadPage(state.currentPageNumber + 2);
+  } else if (isPageBasedMode(state.prefs.viewMode)) {
+    if (state.currentPageNumber < 604) loadPage(state.currentPageNumber + 1);
+  } else if (state.currentSurahNumber < 114) {
+    loadSurah(state.currentSurahNumber + 1);
+  }
+}
+
 // ============================================================================
 // Event Wiring
 // ============================================================================
 function bindEvents() {
-  dom.sidebarToggleBtn.addEventListener('click', toggleSidebar);
-  dom.drawerBackdrop.addEventListener('click', () => {
-    closeMobileSidebar();
-    closeSettingsDrawer();
-  });
+  // Topbar collapsible Surah dropdown
+  dom.surahMenuBtn.addEventListener('click', toggleSurahPopover);
 
   dom.sidebarTabs.forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => {
@@ -1673,11 +1665,39 @@ function bindEvents() {
     }
   });
 
-  // Topbar layout switcher (including 2 Sayfa)
+  // Topbar inline page stepper (Herkülnağme RTL direction: ‹ = Sonraki, › = Önceki)
+  dom.topNextPageBtn.addEventListener('click', goNextUnit);
+  dom.topPrevPageBtn.addEventListener('click', goPrevUnit);
+  dom.topPageInput.addEventListener('change', () => {
+    const p = Math.max(1, Math.min(604, Number(dom.topPageInput.value) || 1));
+    loadPage(p);
+  });
+
+  // Bottom position card navigation & 30-Juz strip
+  dom.prevNavBtn.addEventListener('click', goPrevUnit);
+  dom.nextNavBtn.addEventListener('click', goNextUnit);
+  dom.juzStrip.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-strip-juz]');
+    if (!btn) return;
+    if (isPageBasedMode(state.prefs.viewMode)) {
+      loadPage(
+        Number(btn.dataset.stripPage),
+        Number(btn.dataset.stripSurah),
+        Number(btn.dataset.stripAyah)
+      );
+    } else {
+      loadSurah(Number(btn.dataset.stripSurah), Number(btn.dataset.stripAyah));
+    }
+  });
+
+  // Topbar layout switcher
+  dom.viewMushafMealBtn.addEventListener('click', () => applyViewMode('mushaf-meal'));
   dom.viewMushafBtn.addEventListener('click', () => applyViewMode('mushaf'));
   dom.viewDoubleBtn.addEventListener('click', () => applyViewMode('mushaf-double'));
-  dom.viewMushafMealBtn.addEventListener('click', () => applyViewMode('mushaf-meal'));
   dom.viewAyahBtn.addEventListener('click', () => applyViewMode('ayah'));
+
+  // Topbar Dinle button
+  dom.topPlayBtn.addEventListener('click', () => player.togglePlayPause());
 
   // Ok Takibi quick toggle
   dom.okTakibiToggleBtn.addEventListener('click', () => {
@@ -1696,13 +1716,13 @@ function bindEvents() {
     showToast(`Tema: ${labels[next]}`);
   });
 
-  // Settings Drawer
+  // Settings drawer
   dom.settingsToggleBtn.addEventListener('click', () => {
     if (dom.settingsDrawer.classList.contains('hidden')) openSettingsDrawer();
     else closeSettingsDrawer();
   });
-  dom.heroLayoutBtn.addEventListener('click', openSettingsDrawer);
   dom.closeSettingsBtn.addEventListener('click', closeSettingsDrawer);
+  dom.drawerBackdrop.addEventListener('click', closeSettingsDrawer);
 
   dom.layoutChips.forEach((chip) => {
     chip.addEventListener('click', () => applyViewMode(chip.dataset.setLayout));
@@ -1785,7 +1805,6 @@ function bindEvents() {
   });
 
   // Reciter Modal
-  dom.heroReciterBtn.addEventListener('click', openReciterModal);
   dom.playerReciterBtn.addEventListener('click', openReciterModal);
   dom.settingsOpenRecitersBtn.addEventListener('click', () => {
     closeSettingsDrawer();
@@ -1803,7 +1822,6 @@ function bindEvents() {
     closeReciterModal();
   });
 
-  // Optional local MP3 binding inside Settings
   dom.customMp3Input.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1813,36 +1831,7 @@ function bindEvents() {
     showToast(`Özel MP3 oynatılıyor: ${file.name}`);
   });
 
-  // Hero play button
-  dom.heroPlaySurahBtn.addEventListener('click', () => player.togglePlayPause());
-
-  // Footer Prev / Next & Page Jump
-  dom.prevNavBtn.addEventListener('click', () => {
-    if (isDoublePageMode(state.prefs.viewMode)) {
-      if (state.currentPageNumber > 1) loadPage(Math.max(1, state.currentPageNumber - 2));
-    } else if (isPageBasedMode(state.prefs.viewMode)) {
-      if (state.currentPageNumber > 1) loadPage(state.currentPageNumber - 1);
-    } else if (state.currentSurahNumber > 1) {
-      loadSurah(state.currentSurahNumber - 1);
-    }
-  });
-
-  dom.nextNavBtn.addEventListener('click', () => {
-    if (isDoublePageMode(state.prefs.viewMode)) {
-      if (state.currentPageNumber < 603) loadPage(state.currentPageNumber + 2);
-    } else if (isPageBasedMode(state.prefs.viewMode)) {
-      if (state.currentPageNumber < 604) loadPage(state.currentPageNumber + 1);
-    } else if (state.currentSurahNumber < 114) {
-      loadSurah(state.currentSurahNumber + 1);
-    }
-  });
-
-  dom.pageJumpInput.addEventListener('change', () => {
-    const p = Math.max(1, Math.min(604, Number(dom.pageJumpInput.value) || 1));
-    loadPage(p);
-  });
-
-  // Verses Surface Click & Double-Click Delegation
+  // Verses Surface delegation
   dom.versesContent.addEventListener('click', (e) => {
     const playBtn = e.target.closest('[data-play-index]');
     if (playBtn) {
@@ -1911,9 +1900,7 @@ function bindEvents() {
   // Mushaf Inspector buttons
   dom.inspectorCloseBtn.addEventListener('click', closeMushafInspector);
   dom.inspectorPlayBtn.addEventListener('click', () => {
-    if (state.selectedMushafAyah) {
-      player.loadIndex(state.selectedMushafAyah.index, true);
-    }
+    if (state.selectedMushafAyah) player.loadIndex(state.selectedMushafAyah.index, true);
   });
   dom.inspectorBookmarkBtn.addEventListener('click', () => {
     if (state.selectedMushafAyah) {
@@ -1935,7 +1922,7 @@ function bindEvents() {
     if (pageItem) {
       dom.globalSearchDropdown.classList.add('hidden');
       dom.globalSearchInput.value = '';
-      if (!isPageBasedMode(state.prefs.viewMode)) applyViewMode('mushaf', false);
+      if (!isPageBasedMode(state.prefs.viewMode)) applyViewMode('mushaf-meal', false);
       loadPage(Number(pageItem.dataset.jumpPage));
       return;
     }
@@ -1949,13 +1936,17 @@ function bindEvents() {
     loadSurah(surah, ayah);
   });
 
+  // Close popovers on outside click
   document.addEventListener('click', (e) => {
     if (!dom.globalSearchWrap.contains(e.target)) {
       dom.globalSearchDropdown.classList.add('hidden');
     }
+    if (!dom.surahMenuWrap.contains(e.target)) {
+      closeSurahPopover();
+    }
   });
 
-  // Minimal Audio Player & Collapse/Expand Controls
+  // Minimal Audio Player & Collapse/Expand
   dom.playerPlayPauseBtn.addEventListener('click', () => player.togglePlayPause());
   dom.miniPlayPauseBtn.addEventListener('click', () => player.togglePlayPause());
   dom.playerPrevBtn.addEventListener('click', () => player.prev());
@@ -1983,7 +1974,7 @@ function bindEvents() {
   window.addEventListener('hashchange', () => {
     const route = parseRouteFromHash();
     if (route.type === 'page' && route.page !== state.currentPageNumber) {
-      if (!isPageBasedMode(state.prefs.viewMode)) applyViewMode('mushaf', false);
+      if (!isPageBasedMode(state.prefs.viewMode)) applyViewMode('mushaf-meal', false);
       loadPage(route.page, null, null, false);
     } else if (route.type === 'surah') {
       loadSurah(route.surah, route.ayah, false);
@@ -1997,6 +1988,7 @@ function bindEvents() {
     if (e.key === 'Escape') {
       closeReciterModal();
       closeSettingsDrawer();
+      closeSurahPopover();
       closeMushafInspector();
       dom.globalSearchDropdown.classList.add('hidden');
       return;
@@ -2021,12 +2013,10 @@ function bindEvents() {
       player.prev();
     } else if (e.key === 'PageDown' && isPageBasedMode(state.prefs.viewMode)) {
       e.preventDefault();
-      const step = isDoublePageMode(state.prefs.viewMode) ? 2 : 1;
-      if (state.currentPageNumber + step <= 604) loadPage(state.currentPageNumber + step);
+      goNextUnit();
     } else if (e.key === 'PageUp' && isPageBasedMode(state.prefs.viewMode)) {
       e.preventDefault();
-      const step = isDoublePageMode(state.prefs.viewMode) ? 2 : 1;
-      if (state.currentPageNumber > 1) loadPage(Math.max(1, state.currentPageNumber - step));
+      goPrevUnit();
     }
   });
 }
@@ -2050,7 +2040,7 @@ function init() {
   applyReciter(state.prefs.reciterId, false);
   updateBookmarkBadge();
   updateLastReadBanner();
-  renderSidebar();
+  renderJuzStrip();
   bindEvents();
 
   const route = parseRouteFromHash();
