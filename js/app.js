@@ -1142,7 +1142,7 @@ function startPageTurn(fromPage, toPage) {
     if (!host || !fromPage || fromPage === toPage) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!host.firstElementChild || host.querySelector('.skeleton-list')) return;
-    const curl = createCurl(host, toPage > fromPage);
+    const curl = createCurl(host, toPage > fromPage, window.innerHeight * 0.75 - host.getBoundingClientRect().top);
     state.curl = curl;
     curl.animateTo(1, 750, () => {
       curl.destroy();
@@ -1180,13 +1180,13 @@ function initPageDrag() {
       ds.started = true;
       try { host.setPointerCapture(e.pointerId); } catch { /* yok say */ }
       document.body.classList.add('page-dragging');
-      state.curl = createCurl(host, ds.forward);
+      state.curl = createCurl(host, ds.forward, ds.y0 - ds.rect.top);
       state.suppressTurn = true;
       if (ds.forward) goNextUnit(); else goPrevUnit();
       state.suppressTurn = false;
     }
     const dist = ds.forward ? e.clientX - ds.rect.left : ds.rect.right - e.clientX;
-    state.curl?.set((Math.max(0, dist) * 1.8) / (2 * ds.rect.width));
+    state.curl?.set((Math.max(0, dist) * 1.8) / (2.15 * ds.rect.width), (e.clientY - ds.y0) * 0.8);
     e.preventDefault();
   });
   const end = (e) => {
@@ -1286,6 +1286,7 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
     updateTrackSummaryLabel();
     updateHeaderAndPositionBar();
     renderVerses();
+    state.curl?.refreshBack();
     saveLastRead(startPage, firstAyah.surahNumber, firstAyah.numberInSurah);
 
     requestAnimationFrame(() => {

@@ -3430,10 +3430,16 @@ input[type="range"] {
   to { filter: brightness(1); }
 }
 
-/* ===== Kıvrılan sayfa (sürükle & bırak) ===== */
+/* ===== Kıvrılan sayfa (sürükle & bırak, gerçekçi fizik) ===== */
 .curl-root { position: absolute; z-index: 60; overflow: hidden; pointer-events: none; }
-.curl-page { position: absolute; top: 0; left: 0; margin: 0; background: var(--bg, #fbf6e9); }
-.curl-flap { position: absolute; top: 0; bottom: 0; }
-.curl-under-shadow { position: absolute; top: 0; bottom: 0; }
+.curl-clone { background: var(--bg, #fbf6e9); }
+.curl-front { position: absolute; inset: 0; }
+.curl-flap { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+.curl-flap-back { position: absolute; top: 0; left: 0; background: #f4ecd6; overflow: hidden; }
+.curl-flap-back::after { content: ''; position: absolute; inset: 0; background: rgba(214, 196, 150, 0.22); }
+.curl-strip-wrap { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; }
+.curl-strip { position: absolute; top: -6000px; height: 12000px; }
+.curl-strip-flap { left: -110px; width: 110px; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 55%, rgba(0,0,0,0.38) 100%); }
+.curl-strip-under { left: 0; width: 90px; background: linear-gradient(to right, rgba(0,0,0,0.42), rgba(0,0,0,0)); }
 #versesContent { touch-action: pan-y; }
 body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
