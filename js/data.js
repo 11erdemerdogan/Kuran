@@ -178,34 +178,35 @@ export const MEHMET_CEVIK_ARCHIVE = {
   akraUrl: 'https://akra.media/Medya/ProgramDetay/678/hatim-mehmet-cevik',
   localFolderHint: 'audio/mehmet-cevik/',
   juzVideos: {
-    1: { id: '0Lau4liJcBM', title: '1. Cüz — Kurra Hafız Mehmet Çevik' },
-    2: { id: '46HiPgm0LwI', title: '2. Cüz — Kurra Hafız Mehmet Çevik' },
-    3: { id: 'QxSuXiH0Vw8', title: '1–10. Cüz Hatim (1. Kısım) — Mehmet Çevik' },
-    4: { id: 'IOXDriKwQEQ', title: '4. Cüz — Kurra Hafız Mehmet Çevik' },
-    5: { id: 'zf5kndFKHlA', title: '5. Cüz — Kurra Hafız Mehmet Çevik' },
-    6: { id: '0qORJkka2bA', title: '6. Cüz — Kurra Hafız Mehmet Çevik' },
-    7: { id: 'QxSuXiH0Vw8', title: '1–10. Cüz Hatim (1. Kısım) — Mehmet Çevik' },
-    8: { id: '8fDtXh_k8ts', title: '8. Cüz — Kurra Hafız Mehmet Çevik' },
-    9: { id: 'iK9mzpxUNOA', title: '9. Cüz — Kurra Hafız Mehmet Çevik' },
-    10: { id: 'OynNkXfa08k', title: '10. Cüz — Kurra Hafız Mehmet Çevik' },
-    11: { id: '3hZFeleE7mU', title: '11. Cüz — Kurra Hafız Mehmet Çevik' },
-    12: { id: 'CAmJAFqHybs', title: '12. Cüz — Kurra Hafız Mehmet Çevik' },
-    14: { id: 'rhY1jAwn_2U', title: '14. Cüz — Kurra Hafız Mehmet Çevik' },
-    15: { id: '76rRodJD8gQ', title: '15. Cüz — Kurra Hafız Mehmet Çevik' },
-    16: { id: 'KKHOgxf13YY', title: '16. Cüz — Kurra Hafız Mehmet Çevik' },
-    18: { id: 'BF5_qOXWNdk', title: '18. Cüz — Kurra Hafız Mehmet Çevik' },
-    19: { id: 'fbEhGs7U-GU', title: '19. Cüz — Kurra Hafız Mehmet Çevik' },
-    20: { id: 'WssnbJqL3Kk', title: '20. Cüz — Kurra Hafız Mehmet Çevik' },
-    21: { id: 'Ww6zBKyuXZk', title: '21. Cüz — Kurra Hafız Mehmet Çevik' },
-    22: { id: 'luh-60-pYh8', title: '22. Cüz — Kurra Hafız Mehmet Çevik' },
-    23: { id: 'EoJW8BymMpg', title: '23. Cüz — Kurra Hafız Mehmet Çevik' },
-    24: { id: '-ZxGkJcUPmc', title: '24. Cüz — Kurra Hafız Mehmet Çevik' },
-    25: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
-    26: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
-    27: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
-    28: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
-    29: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
-    30: { id: 'KZgvbAmlarY', title: '30. Cüz — Kurra Hafız Mehmet Çevik' }
+    1: { id: '0Lau4liJcBM', title: '1. Cüz — Kurra Hafız Mehmet Çevik', introSec: 3 },
+    2: { id: '46HiPgm0LwI', title: '2. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    3: { id: 'QxSuXiH0Vw8', title: '1–10. Cüz Hatim (3. Cüz) — Mehmet Çevik', juzSpan: [1, 10], introSec: 3 },
+    4: { id: 'IOXDriKwQEQ', title: '4. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    5: { id: 'zf5kndFKHlA', title: '5. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    6: { id: '0qORJkka2bA', title: '6. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    7: { id: 'QxSuXiH0Vw8', title: '1–10. Cüz Hatim (7. Cüz) — Mehmet Çevik', juzSpan: [1, 10], introSec: 3 },
+    8: { id: '8fDtXh_k8ts', title: '8. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    9: { id: 'iK9mzpxUNOA', title: '9. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    10: { id: 'OynNkXfa08k', title: '10. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    11: { id: '3hZFeleE7mU', title: '11. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    12: { id: 'CAmJAFqHybs', title: '12. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    14: { id: 'rhY1jAwn_2U', title: '14. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    15: { id: '76rRodJD8gQ', title: '15. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    16: { id: 'KKHOgxf13YY', title: '16. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    17: { id: 'xx4XE6Vc1C0', title: '17. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    18: { id: 'BF5_qOXWNdk', title: '18. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    19: { id: 'fbEhGs7U-GU', title: '19. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    20: { id: 'WssnbJqL3Kk', title: '20. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    21: { id: 'Ww6zBKyuXZk', title: '21. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    22: { id: 'luh-60-pYh8', title: '22. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    23: { id: 'EoJW8BymMpg', title: '23. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    24: { id: '-ZxGkJcUPmc', title: '24. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    25: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (25. Cüz) — Mehmet Çevik', juzSpan: [21, 30], introSec: 3 },
+    26: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (26. Cüz) — Mehmet Çevik', juzSpan: [21, 30], introSec: 3 },
+    27: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (27. Cüz) — Mehmet Çevik', juzSpan: [21, 30], introSec: 3 },
+    28: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (28. Cüz) — Mehmet Çevik', juzSpan: [21, 30], introSec: 3 },
+    29: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (29. Cüz) — Mehmet Çevik', juzSpan: [21, 30], introSec: 3 },
+    30: { id: 'KZgvbAmlarY', title: '30. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 }
   }
 };
 
@@ -471,3 +472,113 @@ export function getReciterById(id) {
 export function getTranslationName(id) {
   return TRANSLATIONS.find((t) => t.id === id)?.name || 'Suat Yıldırım';
 }
+
+const STANDALONE_QURAN_MARKS_RE = /^[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9]+$/u;
+
+/**
+ * Splits Arabic Quran text into clean visual words, attaching standalone waqf/secavend
+ * marks (ۖ ۗ ۘ ۙ ۚ ۛ ۜ ۩) to the preceding word so they never render as orphan dotted circles.
+ */
+export function tokenizeArabicWords(arabicText) {
+  const rawTokens = (arabicText || '').trim().split(/\s+/).filter(Boolean);
+  const words = [];
+
+  for (const token of rawTokens) {
+    if (STANDALONE_QURAN_MARKS_RE.test(token)) {
+      if (words.length > 0) {
+        words[words.length - 1] = `${words[words.length - 1]} ${token}`;
+      } else {
+        words.push(token);
+      }
+      continue;
+    }
+    words.push(token);
+  }
+  return words;
+}
+
+/**
+ * Estimates relative spoken duration weight of an Arabic Quran word,
+ * accounting for maddah elongation, shaddah, long vowels, and final waqf stretch.
+ */
+export function computeArabicWordWeight(word, isLastWord = false) {
+  if (!word) return 1.5;
+  const cleaned = word.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9\s]/gu, '');
+  let baseCount = cleaned.replace(/^ٱ/u, '').replace(/وا$/u, 'و').length;
+  baseCount = Math.max(1.2, baseCount);
+
+  const maddCount = (word.match(/\u0653/gu) || []).length; // Medd-i Muttasıl / Munfasıl / Lâzım
+  const shaddahCount = (word.match(/\u0651/gu) || []).length;
+  const longVowelCount = (word.match(/[\u0670اويى]/gu) || []).length;
+
+  let weight = baseCount + maddCount * 2.8 + shaddahCount * 0.75 + longVowelCount * 0.45;
+  if (isLastWord) {
+    weight += 1.5; // Natural Medd-i Ârız / waqf pause on final word of ayah
+  }
+  return Math.max(1.5, weight);
+}
+
+export function getJuzPageRange(juzNumber) {
+  const juz = Math.max(1, Math.min(30, Number(juzNumber) || 1));
+  const cur = JUZ_LIST[juz - 1];
+  const next = JUZ_LIST[juz];
+  const startPage = cur ? cur.page : 1;
+  const endPage = next ? next.page - 1 : 604;
+  const pages = [];
+  for (let p = startPage; p <= endPage; p++) {
+    pages.push(p);
+  }
+  return { juz, startPage, endPage, pages };
+}
+
+export function getPageWeightInJuz(pageNumber) {
+  const p = Number(pageNumber) || 1;
+  if (p === 1) return 0.36; // Fâtiha (7 short ayahs)
+  if (p === 2) return 0.42; // Bakara 1-5 (5 ayahs)
+  if (p === 604) return 0.56; // İhlâs, Felak, Nâs
+  if (p >= 596) return 0.82; // Very short surahs in Juz 30
+  if (p >= 582) return 0.9; // Juz 30 pages
+  return 1.0; // Standard 15-line Medine Mushaf page
+}
+
+/**
+ * Computes [startSec, endSec] windows for every Mushaf page covered by a Hatim video.
+ * Handles both single-Juz videos and multi-Juz combined fallback recordings.
+ */
+export function computeHatimPageTimeline(juzNumber, totalDurationSec, videoRec = null) {
+  const dur = Number(totalDurationSec) || 0;
+  if (dur <= 0) return [];
+
+  const span = Array.isArray(videoRec?.juzSpan) ? videoRec.juzSpan : [juzNumber, juzNumber];
+  const startJuz = Math.max(1, Math.min(30, span[0]));
+  const endJuz = Math.max(startJuz, Math.min(30, span[1]));
+
+  const firstPage = getJuzPageRange(startJuz).startPage;
+  const lastPage = getJuzPageRange(endJuz).endPage;
+
+  const introSec = Math.min(Math.max(0, Number(videoRec?.introSec) || 2), dur * 0.03);
+  const outroSec = Math.min(3, dur * 0.02);
+  const usableDur = Math.max(1, dur - introSec - outroSec);
+
+  const pageWeights = [];
+  let totalWeight = 0;
+  for (let p = firstPage; p <= lastPage; p++) {
+    const w = getPageWeightInJuz(p);
+    pageWeights.push({ page: p, weight: w });
+    totalWeight += w;
+  }
+
+  const timeline = [];
+  let cursor = introSec;
+  for (const entry of pageWeights) {
+    const segDur = (entry.weight / (totalWeight || 1)) * usableDur;
+    timeline.push({
+      page: entry.page,
+      startSec: cursor,
+      endSec: cursor + segDur
+    });
+    cursor += segDur;
+  }
+  return timeline;
+}
+

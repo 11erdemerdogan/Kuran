@@ -16,7 +16,9 @@ import {
   toArabicDigits,
   getSurahMeta,
   getReciterById,
-  getTranslationName
+  getTranslationName,
+  tokenizeArabicWords,
+  computeArabicWordWeight
 } from './data.js';
 import { fetchSurah, fetchMushafPage, searchMealText } from './api.js';
 import { RecitationPlayer } from './player.js';
@@ -28,9 +30,11 @@ const DEFAULT_PREFS = {
   viewMode: 'mushaf-meal', // Herkülnağme default: Mushaf + Suat Yıldırım Meal side-by-side
   mushafAlign: 'justify',
   mushafLines: false, // Clean Herkülnağme editorial parchment by default (toggleable!)
-  mushafLineHeight: 2.45,
+  mushafLineHeight: 2.35,
+  arabicFont: 'scheherazade', // 'scheherazade' | 'noto' | 'amiri'
   okTakibi: true,
   okColor: 'red',
+  okSpeedOffset: 5, // Percentage lead offset (-15..+25) so pointer stays snappy ahead of trailing silence
   playerCollapsed: false,
   reciterId: 'alafasy',
   translationId: 'tr.yildirim', // Default: Prof. Dr. Suat Yıldırım
@@ -191,11 +195,14 @@ const dom = {
   okColorChips: document.querySelectorAll('.ok-color-chip'),
   themeChips: document.querySelectorAll('.theme-chip'),
   toggleOkTakibi: document.getElementById('toggleOkTakibi'),
+  okSpeedRange: document.getElementById('okSpeedRange'),
+  okSpeedValue: document.getElementById('okSpeedValue'),
   toggleMushafLines: document.getElementById('toggleMushafLines'),
   toggleTranslation: document.getElementById('toggleTranslation'),
   toggleTransliteration: document.getElementById('toggleTransliteration'),
   toggleAutoScroll: document.getElementById('toggleAutoScroll'),
   translationSelect: document.getElementById('translationSelect'),
+  arabicFontSelect: document.getElementById('arabicFontSelect'),
   arabicSizeRange: document.getElementById('arabicSizeRange'),
   arabicSizeValue: document.getElementById('arabicSizeValue'),
   lineHeightRange: document.getElementById('lineHeightRange'),
@@ -268,11 +275,8 @@ function showToast(message) {
 // Ok Takibi (Word-by-Word RTL Reading Pointer)
 // ============================================================================
 function buildWordSpansHtml(arabicText, ayahIdx) {
-  const words = (arabicText || '').trim().split(/\s+/).filter(Boolean);
-  const rawWeights = words.map((w) => {
-    const baseLetters = w.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').length;
-    return Math.max(2, baseLetters);
-  });
+  const words = tokenizeArabicWords(arabicText);
+  const rawWeights = words.map((w, idx) => computeArabicWordWeight(w, idx === words.length - 1));
   const totalWeight = rawWeights.reduce((acc, v) => acc + v, 0) || 1;
   let running = 0;
   const thresholds = rawWeights.map((w) => {
@@ -289,11 +293,21 @@ function buildWordSpansHtml(arabicText, ayahIdx) {
     .join(' ');
 }
 
-function getWordIndexForProgress(ayahIdx, progress) {
+function getWordIndexForProgress(ayahIdx, rawProgress, isContinuousHatim = false) {
   const thresholds = state.wordWeightsByAyah[ayahIdx];
   if (!thresholds || !thresholds.length) return 0;
+
+  // Map raw audio time across active speech window so trailing silence in ayah clips
+  // does not cause the Ok Takibi arrow to lag behind the reciter's voice.
+  const activeStart = isContinuousHatim ? 0.0 : 0.015;
+  const activeEnd = isContinuousHatim ? 0.94 : 0.83;
+  const lead = (Number(state.prefs.okSpeedOffset) || 0) / 100;
+
+  const normalized = (rawProgress - activeStart) / Math.max(0.1, activeEnd - activeStart);
+  const adjusted = Math.max(0, Math.min(1, normalized + lead));
+
   for (let i = 0; i < thresholds.length; i++) {
-    if (progress <= thresholds[i]) return i;
+    if (adjusted <= thresholds[i]) return i;
   }
   return thresholds.length - 1;
 }
@@ -333,13 +347,28 @@ function positionOkPointer(ayahIdx, wordIdx = 0) {
   dom.okPointer.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
 }
 
+function formatOkSpeedLabel(val) {
+  const n = Number(val) || 0;
+  if (n === 5) return 'Normal (+%5)';
+  if (n === 0) return 'Standart';
+  return n > 0 ? `Hızlı (+%${n})` : `Yavaş (%${n})`;
+}
+
 function applyOkTakibiSettings() {
   const enabled = state.prefs.okTakibi;
   const color = state.prefs.okColor || 'red';
+  const offset = Number.isFinite(Number(state.prefs.okSpeedOffset)) ? Number(state.prefs.okSpeedOffset) : 5;
 
   dom.okTakibiToggleBtn.classList.toggle('active', enabled);
   dom.okTakibiToggleBtn.setAttribute('aria-pressed', String(enabled));
   dom.toggleOkTakibi.checked = enabled;
+
+  if (dom.okSpeedRange) {
+    dom.okSpeedRange.value = String(offset);
+  }
+  if (dom.okSpeedValue) {
+    dom.okSpeedValue.textContent = formatOkSpeedLabel(offset);
+  }
 
   dom.okPointer.dataset.color = color;
   dom.html.setAttribute('data-ok-color-theme', color);
@@ -374,14 +403,23 @@ function applyPlayerCollapsed(collapsed) {
 const player = new RecitationPlayer({
   onStateChange: (pState) => updatePlayerUI(pState),
   onAyahChange: (item, idx) => handleActiveAyahChange(item, idx),
-  onHatimJuzChange: (juz) => {
-    const reciter = getReciterById(state.prefs.reciterId);
-    dom.playerAyahInfo.textContent = `${juz}. Cüz Hatim · Sayfa ${state.currentPageNumber}`;
-    dom.miniPlayerLabel.textContent = `${reciter.initials} · ${juz}. Cüz`;
+  onHatimJuzChange: () => {
+    updateTrackSummaryLabel();
+  },
+  onHatimPageChange: (targetPage) => {
+    const p = Math.max(1, Math.min(604, Number(targetPage) || 1));
+    if (!isPageBasedMode(state.prefs.viewMode)) {
+      applyViewMode('mushaf-meal', false);
+    }
+    const visiblePages = state.currentPages.map((pg) => pg.pageNumber);
+    if (!visiblePages.includes(p)) {
+      loadPage(p, null, null, true, { keepHatimPosition: true });
+    }
   },
   onProgressFrame: (progress, ayahIdx) => {
     if (!state.prefs.okTakibi) return;
-    const wordIdx = getWordIndexForProgress(ayahIdx, progress);
+    const isContinuous = player._isYouTubeActive();
+    const wordIdx = getWordIndexForProgress(ayahIdx, progress, isContinuous);
     if (state.okPosition.ayahIdx !== ayahIdx || state.okPosition.wordIdx !== wordIdx) {
       positionOkPointer(ayahIdx, wordIdx);
     }
@@ -435,6 +473,12 @@ function applyTheme(theme) {
 }
 
 function applyTypography() {
+  const arabicFont = state.prefs.arabicFont || 'scheherazade';
+  dom.html.setAttribute('data-arabic-font', arabicFont);
+  if (dom.arabicFontSelect) {
+    dom.arabicFontSelect.value = arabicFont;
+  }
+
   document.documentElement.style.setProperty('--arabic-size', `${state.prefs.arabicSize}px`);
   document.documentElement.style.setProperty('--mushaf-line-height', String(state.prefs.mushafLineHeight));
   document.documentElement.style.setProperty('--meal-size', `${state.prefs.mealSize}px`);
@@ -476,22 +520,17 @@ function applyReciter(reciterId, notify = false) {
 }
 
 function updateTrackSummaryLabel() {
-  const reciter = getReciterById(state.prefs.reciterId);
   if (player.isCustomMode && player.customFileLabel) {
     dom.playerAyahInfo.textContent = `MP3: ${player.customFileLabel}`;
     dom.miniPlayerLabel.textContent = `MP3`;
     return;
   }
-  if (reciter.mode === 'youtube-hatim') {
-    dom.playerAyahInfo.textContent = `${state.currentJuzNumber}. Cüz Hatim · Sayfa ${state.currentPageNumber}`;
-    dom.miniPlayerLabel.textContent = `${reciter.initials} · ${state.currentJuzNumber}. Cüz`;
-    return;
-  }
   const activeItem = player.playlist[player.currentIndex];
   const meta = getSurahMeta(activeItem?.surahNumber || state.currentSurahNumber);
   const ayahNum = activeItem?.ayahInSurah || 1;
-  dom.playerAyahInfo.textContent = `Sayfa ${activeItem?.page || state.currentPageNumber} · ${meta.tr} · Ayet ${ayahNum}`;
-  dom.miniPlayerLabel.textContent = `${meta.tr} · S.${activeItem?.page || state.currentPageNumber}`;
+  const pageNum = activeItem?.page || state.currentPageNumber;
+  dom.playerAyahInfo.textContent = `Sayfa ${pageNum} · ${meta.tr} · Ayet ${ayahNum}`;
+  dom.miniPlayerLabel.textContent = `${meta.tr} · S.${pageNum}`;
 }
 
 function applyViewMode(mode, reloadData = true) {
@@ -830,7 +869,7 @@ function hideStatusBanner() {
 // ============================================================================
 // Data Loading: Single Page, 2-Page Spread (1..604), & Full Surah (1..114)
 // ============================================================================
-async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null, updateHash = true) {
+async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null, updateHash = true, options = {}) {
   const doubleMode = isDoublePageMode(state.prefs.viewMode);
   const startPage = doubleMode
     ? normalizeSpreadStart(pageNumber)
@@ -893,7 +932,7 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
       if (found >= 0) startIdx = found;
     }
 
-    player.setPlaylist(combinedAyahs, startIdx);
+    player.setPlaylist(combinedAyahs, startIdx, { keepHatimPosition: Boolean(options.keepHatimPosition) });
     const firstAyah = combinedAyahs[startIdx] || combinedAyahs[0];
     updateTrackSummaryLabel();
     updateHeaderAndPositionBar();
@@ -1860,6 +1899,27 @@ function bindEvents() {
     else loadSurah(state.currentSurahNumber);
     showToast(`Meal değiştirildi: ${getTranslationName(state.prefs.translationId).replace(' (Varsayılan)', '')}`);
   });
+
+  if (dom.arabicFontSelect) {
+    dom.arabicFontSelect.addEventListener('change', (e) => {
+      state.prefs.arabicFont = e.target.value;
+      applyTypography();
+      savePrefs(state.prefs);
+      document.fonts?.ready?.then(() => {
+        if (state.prefs.okTakibi) {
+          positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
+        }
+      });
+    });
+  }
+
+  if (dom.okSpeedRange) {
+    dom.okSpeedRange.addEventListener('input', (e) => {
+      state.prefs.okSpeedOffset = Number(e.target.value);
+      applyOkTakibiSettings();
+      savePrefs(state.prefs);
+    });
+  }
 
   dom.arabicSizeRange.addEventListener('input', (e) => {
     state.prefs.arabicSize = Number(e.target.value);

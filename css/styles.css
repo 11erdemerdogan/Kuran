@@ -39,10 +39,10 @@
 
   --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-arabic: 'Amiri Quran', 'Amiri', 'Traditional Arabic', serif;
+  --font-arabic: 'Scheherazade New', 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
 
   --arabic-size: 32px;
-  --mushaf-line-height: 2.45;
+  --mushaf-line-height: 2.35;
   --meal-size: 15px;
   --mushaf-align: justify;
 
@@ -53,6 +53,18 @@
 
   --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
   --transition-med: 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-arabic-font="scheherazade"] {
+  --font-arabic: 'Scheherazade New', 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
+}
+
+[data-arabic-font="noto"] {
+  --font-arabic: 'Noto Naskh Arabic', 'Scheherazade New', 'Amiri', serif;
+}
+
+[data-arabic-font="amiri"] {
+  --font-arabic: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
 }
 
 [data-theme="sepia"] {
@@ -900,7 +912,7 @@ button {
   pointer-events: none;
   color: var(--ok-red);
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.22));
-  transition: transform 110ms linear, opacity 180ms ease;
+  transition: transform 55ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 140ms ease;
   will-change: transform;
 }
 
@@ -911,15 +923,15 @@ button {
 .q-word {
   display: inline;
   border-radius: 5px;
-  padding: 0 1.5px;
-  transition: background-color 120ms ease, color 120ms ease;
+  padding: 0;
+  transition: background-color 80ms ease, color 80ms ease;
 }
 
 .q-word.ok-active {
   background: var(--ok-word-bg);
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 8px;
+  text-underline-offset: 10px;
   text-decoration-color: var(--ok-red);
 }
 
@@ -1124,10 +1136,14 @@ button {
 .mushaf-inline-bismillah {
   text-align: center;
   font-family: var(--font-arabic);
-  font-size: clamp(1.38rem, 2.3vw, 1.82rem);
+  font-size: clamp(1.42rem, 2.35vw, 1.88rem);
   color: var(--ink-arabic);
-  line-height: 1.8;
+  line-height: 1.9;
   margin: 2px 0 8px;
+  letter-spacing: 0;
+  word-spacing: 0.12em;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "mark" 1, "mkmk" 1;
+  text-rendering: optimizeLegibility;
 }
 
 .mushaf-flow {
@@ -1138,7 +1154,10 @@ button {
   font-size: var(--arabic-size);
   line-height: var(--mushaf-line-height);
   color: var(--ink-arabic);
-  word-spacing: 3px;
+  letter-spacing: 0;
+  word-spacing: 0.14em;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "mark" 1, "mkmk" 1;
+  text-rendering: optimizeLegibility;
 }
 
 .mushaf-flow.align-right {
@@ -1549,12 +1568,15 @@ button {
 .ayah-arabic {
   font-family: var(--font-arabic);
   font-size: var(--arabic-size);
-  line-height: 2.3;
+  line-height: 2.35;
   color: var(--ink-arabic);
   text-align: right;
   direction: rtl;
   margin: 0 0 12px;
-  word-spacing: 2px;
+  letter-spacing: 0;
+  word-spacing: 0.14em;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "mark" 1, "mkmk" 1;
+  text-rendering: optimizeLegibility;
 }
 
 .ayah-translit {

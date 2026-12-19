@@ -1,16 +1,37 @@
 /**
  * Unified Quran Recitation Audio Engine
  * - Verse-by-verse HTML5 Audio with dual-CDN failover (EveryAyah + Islamic Network CDN)
- * - Invisible YouTube IFrame Audio Bridge so Kurra Hafız Mehmet Çevik Hoca plays
- *   directly from the exact same minimal bottom player bar as every other reciter!
- * - Smooth 60fps progress ticks for Ok Takibi word-by-word tracking
+ * - Invisible YouTube IFrame Audio Bridge for Kurra Hafız Mehmet Çevik Hoca with:
+ *   * Page-accurate seeking across all 604 Medine Mushaf pages
+ *   * Automatic page turning when recitation crosses to the next page / Cüz
+ *   * Smooth 60fps interpolated timeline driving live Ayah highlight + Ok Takibi word-by-word pointer
  * - Optional local MP3 playback support
  */
 
-import { getSurahMeta, MEHMET_CEVIK_ARCHIVE } from './data.js';
+import {
+  getSurahMeta,
+  MEHMET_CEVIK_ARCHIVE,
+  tokenizeArabicWords,
+  computeArabicWordWeight,
+  computeHatimPageTimeline
+} from './data.js';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
+}
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function computeAyahWeight(arabicText) {
+  const words = tokenizeArabicWords(arabicText);
+  if (!words.length) return 10;
+  let sum = 0;
+  for (let i = 0; i < words.length; i++) {
+    sum += computeArabicWordWeight(words[i], i === words.length - 1);
+  }
+  return Math.max(4, sum);
 }
 
 export function buildAudioCandidates(reciter, item) {
@@ -32,7 +53,8 @@ export function buildAudioCandidates(reciter, item) {
 
 /**
  * Lazy-loaded offscreen YouTube IFrame API audio engine.
- * Lets Mehmet Çevik Hoca play seamlessly through the exact same bottom bar controls.
+ * Supports smooth interpolated timing and direct timestamp seeking so
+ * Mehmet Çevik Hoca gets automatic page turns and Ok Takibi like every other reciter.
  */
 class YouTubeAudioBridge {
   constructor(callbacks) {
@@ -42,6 +64,11 @@ class YouTubeAudioBridge {
     this.isReady = false;
     this.loadedVideoId = null;
     this.pollTimer = null;
+    this.lastTimeSec = 0;
+    this.lastDurationSec = 0;
+    this.lastPollPerfMs = 0;
+    this.currentRate = 1;
+    this.isPlayingState = false;
   }
 
   _ensureScript() {
@@ -104,6 +131,7 @@ class YouTubeAudioBridge {
               onStateChange: (ev) => this._handleStateChange(ev.data),
               onError: () => {
                 this._stopPolling();
+                this.isPlayingState = false;
                 this.callbacks.onError?.();
               }
             }
@@ -114,21 +142,55 @@ class YouTubeAudioBridge {
     return this.readyPromise;
   }
 
+  _sampleClock() {
+    if (!this.player || !this.isReady) return;
+    try {
+      const cur = Number(this.player.getCurrentTime?.() || 0);
+      const dur = Number(this.player.getDuration?.() || 0);
+      if (Number.isFinite(cur) && cur >= 0) {
+        this.lastTimeSec = cur;
+        this.lastPollPerfMs = performance.now();
+      }
+      if (Number.isFinite(dur) && dur > 0) {
+        this.lastDurationSec = dur;
+      }
+      this.callbacks.onTimeUpdate?.(this.lastTimeSec, this.lastDurationSec);
+    } catch {
+      // Ignore transient YT API errors
+    }
+  }
+
+  getInterpolatedTime() {
+    if (!this.isPlayingState || !this.lastPollPerfMs) {
+      return { current: this.lastTimeSec, duration: this.lastDurationSec };
+    }
+    const elapsedSec = Math.min(1.0, (performance.now() - this.lastPollPerfMs) / 1000);
+    const est = this.lastTimeSec + elapsedSec * (this.currentRate || 1);
+    const clamped = this.lastDurationSec > 0 ? Math.min(this.lastDurationSec, est) : est;
+    return { current: clamped, duration: this.lastDurationSec };
+  }
+
   _handleStateChange(ytState) {
     const YTState = window.YT?.PlayerState;
     if (!YTState) return;
 
     if (ytState === YTState.BUFFERING) {
+      this.isPlayingState = false;
       this.callbacks.onLoading?.(true);
     } else if (ytState === YTState.PLAYING) {
+      this.isPlayingState = true;
+      this._sampleClock();
       this.callbacks.onLoading?.(false);
       this.callbacks.onPlaying?.(true);
       this._startPolling();
     } else if (ytState === YTState.PAUSED) {
+      this.isPlayingState = false;
+      this._sampleClock();
       this.callbacks.onLoading?.(false);
       this.callbacks.onPlaying?.(false);
       this._stopPolling();
     } else if (ytState === YTState.ENDED) {
+      this.isPlayingState = false;
       this.callbacks.onPlaying?.(false);
       this._stopPolling();
       this.callbacks.onEnded?.();
@@ -137,16 +199,7 @@ class YouTubeAudioBridge {
 
   _startPolling() {
     this._stopPolling();
-    this.pollTimer = setInterval(() => {
-      if (!this.player || !this.isReady) return;
-      try {
-        const cur = this.player.getCurrentTime() || 0;
-        const dur = this.player.getDuration() || 0;
-        this.callbacks.onTimeUpdate?.(cur, dur);
-      } catch {
-        // Ignore transient YT state errors
-      }
-    }, 350);
+    this.pollTimer = setInterval(() => this._sampleClock(), 200);
   }
 
   _stopPolling() {
@@ -156,8 +209,9 @@ class YouTubeAudioBridge {
     }
   }
 
-  async playVideo(videoId, volume = 1, muted = false, rate = 1) {
+  async playVideo(videoId, volume = 1, muted = false, rate = 1, startSeconds = null) {
     this.callbacks.onLoading?.(true);
+    this.currentRate = rate || 1;
     try {
       const p = await this._ensurePlayer();
       p.setVolume(Math.round(volume * 100));
@@ -170,10 +224,22 @@ class YouTubeAudioBridge {
       }
 
       if (this.loadedVideoId === videoId) {
+        if (startSeconds !== null && Number.isFinite(startSeconds) && startSeconds >= 0) {
+          this.lastTimeSec = startSeconds;
+          this.lastPollPerfMs = performance.now();
+          p.seekTo(startSeconds, true);
+        }
         p.playVideo();
       } else {
         this.loadedVideoId = videoId;
-        p.loadVideoById(videoId);
+        this.lastDurationSec = 0;
+        this.lastTimeSec = startSeconds && startSeconds > 0 ? startSeconds : 0;
+        this.lastPollPerfMs = performance.now();
+        if (startSeconds !== null && Number.isFinite(startSeconds) && startSeconds > 0) {
+          p.loadVideoById({ videoId, startSeconds: Math.floor(startSeconds) });
+        } else {
+          p.loadVideoById(videoId);
+        }
       }
     } catch {
       this.callbacks.onLoading?.(false);
@@ -183,6 +249,7 @@ class YouTubeAudioBridge {
 
   pause() {
     this._stopPolling();
+    this.isPlayingState = false;
     if (this.player && this.isReady) {
       try {
         this.player.pauseVideo();
@@ -194,6 +261,7 @@ class YouTubeAudioBridge {
 
   stop() {
     this._stopPolling();
+    this.isPlayingState = false;
     if (this.player && this.isReady) {
       try {
         this.player.stopVideo();
@@ -202,14 +270,30 @@ class YouTubeAudioBridge {
       }
     }
     this.loadedVideoId = null;
+    this.lastDurationSec = 0;
+    this.lastTimeSec = 0;
+  }
+
+  seekToSeconds(sec) {
+    if (!this.player || !this.isReady) return;
+    try {
+      const dur = this.lastDurationSec || this.player.getDuration?.() || 0;
+      const target = dur > 0 ? clamp(sec, 0, Math.max(0, dur - 0.5)) : Math.max(0, sec);
+      this.lastTimeSec = target;
+      this.lastPollPerfMs = performance.now();
+      this.player.seekTo(target, true);
+      this.callbacks.onTimeUpdate?.(target, dur);
+    } catch {
+      // Ignore
+    }
   }
 
   seekPercent(pct) {
     if (!this.player || !this.isReady) return;
     try {
-      const dur = this.player.getDuration();
+      const dur = this.lastDurationSec || this.player.getDuration?.() || 0;
       if (dur && Number.isFinite(dur)) {
-        this.player.seekTo((Math.max(0, Math.min(100, pct)) / 100) * dur, true);
+        this.seekToSeconds((clamp(pct, 0, 100) / 100) * dur);
       }
     } catch {
       // Ignore
@@ -218,14 +302,8 @@ class YouTubeAudioBridge {
 
   seekRelative(deltaSec) {
     if (!this.player || !this.isReady) return;
-    try {
-      const cur = this.player.getCurrentTime() || 0;
-      const dur = this.player.getDuration() || 0;
-      const target = Math.max(0, Math.min(dur || cur + deltaSec, cur + deltaSec));
-      this.player.seekTo(target, true);
-    } catch {
-      // Ignore
-    }
+    const { current } = this.getInterpolatedTime();
+    this.seekToSeconds(current + deltaSec);
   }
 
   setVolume(vol, muted) {
@@ -240,6 +318,7 @@ class YouTubeAudioBridge {
   }
 
   setRate(rate) {
+    this.currentRate = rate || 1;
     if (!this.player || !this.isReady) return;
     try {
       this.player.setPlaybackRate(rate);
@@ -264,6 +343,15 @@ export class RecitationPlayer {
     this.candidateIndex = 0;
     this.currentCandidates = [];
 
+    // Hatim (Mehmet Çevik) page-turn & Ok Takibi timeline state
+    this.hatimTimeline = [];
+    this.hatimTimelineVideoId = null;
+    this.hatimTimelineDur = 0;
+    this.pendingHatimTarget = null; // { page, ayahFrac }
+    this.lastAutoTurnedPage = null;
+    this.hatimPageTurnCooldownUntil = 0;
+    this._lastHatimAyahEmitIdx = -1;
+
     this.customFileUrl = null;
     this.customFileLabel = '';
     this.isCustomMode = false;
@@ -286,20 +374,34 @@ export class RecitationPlayer {
         if (!this._isYouTubeActive()) return;
         this.isPlaying = playing;
         this.isLoading = false;
+        if (playing) {
+          this._startProgressLoop();
+        } else {
+          this._stopProgressLoop();
+        }
         this._emitState();
       },
       onTimeUpdate: (cur, dur) => {
         if (!this._isYouTubeActive()) return;
+        this._ensureHatimTimeline(dur);
+        this._applyPendingHatimSeek(dur);
         this.callbacks.onTimeUpdate?.(cur, dur);
       },
       onEnded: () => {
         if (!this._isYouTubeActive()) return;
+        this._stopProgressLoop();
         if (this.repeatMode === 'ayah' || this.repeatMode === 'surah') {
           this.ytBridge.seekPercent(0);
           this.play();
         } else if (this.currentJuz < 30) {
-          this.currentJuz += 1;
-          this.playYouTubeJuz(this.currentJuz);
+          const nextJuz = this.currentJuz + 1;
+          this.currentJuz = nextJuz;
+          const nextPage = computeHatimPageTimeline(nextJuz, 1000, this._getActiveVideoRec(nextJuz))[0]?.page;
+          if (nextPage) {
+            this.lastAutoTurnedPage = nextPage;
+            this.callbacks.onHatimPageChange?.(nextPage, nextJuz);
+          }
+          this.playYouTubeJuz(nextJuz, { page: nextPage, ayahFrac: 0 });
         } else {
           this.isPlaying = false;
           this._emitState();
@@ -307,6 +409,7 @@ export class RecitationPlayer {
       },
       onError: () => {
         if (!this._isYouTubeActive()) return;
+        this._stopProgressLoop();
         this.isPlaying = false;
         this.isLoading = false;
         this._emitState();
@@ -321,6 +424,140 @@ export class RecitationPlayer {
 
   _isYouTubeActive() {
     return this.reciter?.mode === 'youtube-hatim' && !this.isCustomMode;
+  }
+
+  _getActiveVideoRec(juzNumber = this.currentJuz) {
+    return MEHMET_CEVIK_ARCHIVE.juzVideos[juzNumber] || MEHMET_CEVIK_ARCHIVE.juzVideos[1];
+  }
+
+  _ensureHatimTimeline(durationSec) {
+    if (!durationSec || durationSec <= 0) return;
+    const rec = this._getActiveVideoRec(this.currentJuz);
+    if (
+      this.hatimTimeline.length &&
+      this.hatimTimelineVideoId === rec.id &&
+      Math.abs(this.hatimTimelineDur - durationSec) < 2
+    ) {
+      return;
+    }
+    this.hatimTimeline = computeHatimPageTimeline(this.currentJuz, durationSec, rec);
+    this.hatimTimelineVideoId = rec.id;
+    this.hatimTimelineDur = durationSec;
+  }
+
+  _getPageWindow(pageNumber) {
+    if (!this.hatimTimeline.length) return null;
+    return this.hatimTimeline.find((w) => w.page === Number(pageNumber)) || null;
+  }
+
+  _getAyahFracOnPage(ayahIndex) {
+    if (!this.playlist.length) return 0;
+    const targetItem = this.playlist[ayahIndex];
+    if (!targetItem) return 0;
+    const pageNum = targetItem.page;
+    let totalW = 0;
+    let beforeW = 0;
+    for (let i = 0; i < this.playlist.length; i++) {
+      const it = this.playlist[i];
+      if (it.page !== pageNum) continue;
+      const w = it.weight || 10;
+      if (i < ayahIndex) beforeW += w;
+      totalW += w;
+    }
+    return totalW > 0 ? beforeW / totalW : 0;
+  }
+
+  _applyPendingHatimSeek(durationSec) {
+    if (!this.pendingHatimTarget || !durationSec || durationSec <= 0) return;
+    this._ensureHatimTimeline(durationSec);
+    const { page, ayahFrac } = this.pendingHatimTarget;
+    const win = this._getPageWindow(page);
+    this.pendingHatimTarget = null;
+    if (!win) return;
+
+    const targetSec = win.startSec + clamp(ayahFrac || 0, 0, 0.96) * (win.endSec - win.startSec);
+    // Avoid needless seek if we're already at start of page 1
+    if (targetSec > 1.5 || Math.abs((this.ytBridge.lastTimeSec || 0) - targetSec) > 3) {
+      this.hatimPageTurnCooldownUntil = performance.now() + 1400;
+      this.ytBridge.seekToSeconds(targetSec);
+    }
+  }
+
+  _tickHatimProgress() {
+    const { current, duration } = this.ytBridge.getInterpolatedTime();
+    if (!duration || duration <= 0) return;
+
+    this._ensureHatimTimeline(duration);
+    if (!this.hatimTimeline.length) return;
+
+    // 1. Find which Mushaf page the current Hatim timestamp belongs to
+    let activeWin = this.hatimTimeline[0];
+    for (let i = 0; i < this.hatimTimeline.length; i++) {
+      if (current >= this.hatimTimeline[i].startSec) {
+        activeWin = this.hatimTimeline[i];
+      } else {
+        break;
+      }
+    }
+    if (!activeWin) return;
+
+    const loadedPages = new Set(this.playlist.map((it) => it.page));
+    const now = performance.now();
+
+    // 2. Automatic page turn when Mehmet Çevik moves to a page not currently displayed!
+    if (!loadedPages.has(activeWin.page)) {
+      if (now >= this.hatimPageTurnCooldownUntil && this.lastAutoTurnedPage !== activeWin.page) {
+        this.lastAutoTurnedPage = activeWin.page;
+        this.hatimPageTurnCooldownUntil = now + 1500;
+        this._lastHatimAyahEmitIdx = -1;
+        this.callbacks.onHatimPageChange?.(activeWin.page, this.currentJuz);
+      }
+      return;
+    }
+
+    // Reset auto-turn lock once target page is visible
+    if (this.lastAutoTurnedPage === activeWin.page) {
+      this.lastAutoTurnedPage = null;
+    }
+
+    // 3. Map time within activeWin to exact (ayahIdx, ayahProgress) for Ok Takibi!
+    const segDur = Math.max(1, activeWin.endSec - activeWin.startSec);
+    const pageProgress = clamp((current - activeWin.startSec) / segDur, 0, 1);
+
+    const pageEntries = [];
+    let totalWeight = 0;
+    for (let i = 0; i < this.playlist.length; i++) {
+      if (this.playlist[i].page === activeWin.page) {
+        const w = this.playlist[i].weight || 10;
+        pageEntries.push({ idx: i, item: this.playlist[i], weight: w });
+        totalWeight += w;
+      }
+    }
+    if (!pageEntries.length || totalWeight <= 0) return;
+
+    let acc = 0;
+    let chosen = pageEntries[pageEntries.length - 1];
+    let ayahProgress = 1;
+
+    for (let k = 0; k < pageEntries.length; k++) {
+      const entry = pageEntries[k];
+      const startFrac = acc / totalWeight;
+      const endFrac = (acc + entry.weight) / totalWeight;
+      if (pageProgress <= endFrac || k === pageEntries.length - 1) {
+        chosen = entry;
+        ayahProgress = clamp((pageProgress - startFrac) / Math.max(0.0001, endFrac - startFrac), 0, 1);
+        break;
+      }
+      acc += entry.weight;
+    }
+
+    if (this.currentIndex !== chosen.idx || this._lastHatimAyahEmitIdx !== chosen.idx) {
+      this.currentIndex = chosen.idx;
+      this._lastHatimAyahEmitIdx = chosen.idx;
+      this.callbacks.onAyahChange?.(chosen.item, chosen.idx);
+    }
+
+    this.callbacks.onProgressFrame?.(ayahProgress, chosen.idx);
   }
 
   _bindAudioEvents() {
@@ -377,11 +614,16 @@ export class RecitationPlayer {
   _startProgressLoop() {
     this._stopProgressLoop();
     const tick = () => {
-      if (!this.isPlaying || this._isYouTubeActive()) return;
-      const dur = this.audio.duration;
-      if (dur && Number.isFinite(dur) && dur > 0 && !this.isCustomMode) {
-        const progress = Math.max(0, Math.min(1, (this.audio.currentTime || 0) / dur));
-        this.callbacks.onProgressFrame?.(progress, this.currentIndex);
+      if (!this.isPlaying) return;
+
+      if (this._isYouTubeActive()) {
+        this._tickHatimProgress();
+      } else if (!this.isCustomMode) {
+        const dur = this.audio.duration;
+        if (dur && Number.isFinite(dur) && dur > 0) {
+          const progress = clamp((this.audio.currentTime || 0) / dur, 0, 1);
+          this.callbacks.onProgressFrame?.(progress, this.currentIndex);
+        }
       }
       this._rafId = requestAnimationFrame(tick);
     };
@@ -418,7 +660,7 @@ export class RecitationPlayer {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: this._isYouTubeActive()
-          ? `${this.currentJuz}. Cüz Hatim · ${meta.tr}`
+          ? `${this.currentJuz}. Cüz Hatim · Sayfa ${item.page || 1} · ${meta.tr}`
           : `${meta.tr} Suresi · ${item.ayahInSurah}. Ayet`,
         artist: this.reciter.name,
         album: 'Kur\'ân-ı Kerîm Tilaveti'
@@ -436,15 +678,18 @@ export class RecitationPlayer {
     const prevWasPlaying = this.isPlaying;
     this.reciter = reciter;
 
-    // Stop whichever engine is not active
     if (reciter.mode === 'youtube-hatim') {
       this._stopHtmlAudio();
       if (this.isCustomMode) {
         this._emitState();
         return;
       }
+      const item = this.playlist[this.currentIndex];
+      const targetPage = item?.page || 1;
+      const ayahFrac = this._getAyahFracOnPage(this.currentIndex);
+
       if (prevWasPlaying && keepPlayingIfActive) {
-        this.playYouTubeJuz(this.currentJuz);
+        this.playYouTubeJuz(this.currentJuz, { page: targetPage, ayahFrac });
       } else {
         this.ytBridge.pause();
         this.isPlaying = false;
@@ -455,6 +700,7 @@ export class RecitationPlayer {
     }
 
     // Standard verse-by-verse HTML5 reciter
+    this._stopProgressLoop();
     this.ytBridge.pause();
     if (this.isCustomMode) {
       this.clearCustomFile();
@@ -467,17 +713,35 @@ export class RecitationPlayer {
     }
   }
 
-  playYouTubeJuz(juzNumber) {
-    const juz = Math.max(1, Math.min(30, Number(juzNumber) || this.currentJuz || 1));
+  playYouTubeJuz(juzNumber, seekTarget = null) {
+    const juz = clamp(Number(juzNumber) || this.currentJuz || 1, 1, 30);
     this.currentJuz = juz;
-    const rec = MEHMET_CEVIK_ARCHIVE.juzVideos[juz] || MEHMET_CEVIK_ARCHIVE.juzVideos[1];
+    const rec = this._getActiveVideoRec(juz);
     if (!rec) return;
 
     this._stopHtmlAudio();
     this.isCustomMode = false;
+    this.hatimPageTurnCooldownUntil = performance.now() + 1400;
+
+    let immediateStartSec = null;
+    if (seekTarget && seekTarget.page) {
+      this.pendingHatimTarget = { page: Number(seekTarget.page), ayahFrac: seekTarget.ayahFrac || 0 };
+      if (this.hatimTimelineVideoId === rec.id && this.hatimTimelineDur > 0) {
+        this._ensureHatimTimeline(this.hatimTimelineDur);
+        const win = this._getPageWindow(seekTarget.page);
+        if (win) {
+          immediateStartSec =
+            win.startSec + clamp(seekTarget.ayahFrac || 0, 0, 0.96) * (win.endSec - win.startSec);
+          this.pendingHatimTarget = null;
+        }
+      }
+    } else {
+      this.pendingHatimTarget = null;
+    }
+
     this.callbacks.onHatimJuzChange?.(juz, rec.title);
     this._updateMediaSession(this.playlist[this.currentIndex]);
-    this.ytBridge.playVideo(rec.id, this.volume, this.isMuted, this.playbackRate);
+    this.ytBridge.playVideo(rec.id, this.volume, this.isMuted, this.playbackRate, immediateStartSec);
   }
 
   playCustomFile(fileUrl, label) {
@@ -506,7 +770,8 @@ export class RecitationPlayer {
     this.isCustomMode = false;
   }
 
-  setPlaylist(ayahs, initialIndex = 0) {
+  setPlaylist(ayahs, initialIndex = 0, options = {}) {
+    const keepHatimPosition = Boolean(options.keepHatimPosition);
     const wasPlayingYt = this._isYouTubeActive() && this.isPlaying;
     const prevJuz = this.currentJuz;
 
@@ -519,30 +784,41 @@ export class RecitationPlayer {
       ayahInSurah: a.numberInSurah,
       globalNumber: a.number,
       page: a.page,
-      juz: a.juz || 1
+      juz: a.juz || 1,
+      weight: computeAyahWeight(a.arabic)
     }));
-    this.currentIndex = Math.max(0, Math.min(initialIndex, Math.max(0, this.playlist.length - 1)));
+    this.currentIndex = clamp(initialIndex, 0, Math.max(0, this.playlist.length - 1));
     this.currentJuz = this.playlist[this.currentIndex]?.juz || 1;
+    this._lastHatimAyahEmitIdx = -1;
 
-    // If Mehmet Çevik Hoca is playing and user moved to a different Cüz, switch smoothly!
-    if (wasPlayingYt && this.currentJuz !== prevJuz) {
-      this.playYouTubeJuz(this.currentJuz);
-    } else {
-      this._emitState();
+    if (wasPlayingYt) {
+      if (keepHatimPosition && this.currentJuz === prevJuz) {
+        // Auto page-turn within the same Cüz: keep continuous audio untouched!
+        this._emitState();
+      } else {
+        const targetItem = this.playlist[this.currentIndex];
+        const ayahFrac = this._getAyahFracOnPage(this.currentIndex);
+        this.playYouTubeJuz(this.currentJuz, { page: targetItem?.page || 1, ayahFrac });
+      }
+      return;
     }
+
+    this._emitState();
   }
 
   loadIndex(index, autoPlay = true) {
     if (!this.playlist.length || !this.reciter) return;
-    const bounded = Math.max(0, Math.min(index, this.playlist.length - 1));
+    const bounded = clamp(index, 0, this.playlist.length - 1);
     this.currentIndex = bounded;
     const item = this.playlist[bounded];
     this.currentJuz = item.juz || this.currentJuz;
 
     if (this._isYouTubeActive()) {
+      this._lastHatimAyahEmitIdx = bounded;
       this.callbacks.onAyahChange?.(item, bounded);
       if (autoPlay) {
-        this.playYouTubeJuz(this.currentJuz);
+        const ayahFrac = this._getAyahFracOnPage(bounded);
+        this.playYouTubeJuz(this.currentJuz, { page: item.page, ayahFrac });
       } else {
         this._emitState();
       }
@@ -648,7 +924,15 @@ export class RecitationPlayer {
       return;
     }
     if (this._isYouTubeActive()) {
-      this.playYouTubeJuz(this.currentJuz);
+      const rec = this._getActiveVideoRec(this.currentJuz);
+      const item = this.playlist[this.currentIndex];
+      // If resuming already-loaded video on the same page, simply resume without jumping
+      if (this.ytBridge.loadedVideoId === rec.id && this.ytBridge.lastTimeSec > 0) {
+        this.ytBridge.playVideo(rec.id, this.volume, this.isMuted, this.playbackRate, null);
+      } else {
+        const ayahFrac = this._getAyahFracOnPage(this.currentIndex);
+        this.playYouTubeJuz(this.currentJuz, { page: item?.page || 1, ayahFrac });
+      }
       return;
     }
     if (!this.playlist.length) return;
@@ -662,6 +946,7 @@ export class RecitationPlayer {
 
   pause() {
     if (this._isYouTubeActive()) {
+      this._stopProgressLoop();
       this.ytBridge.pause();
       this.isPlaying = false;
       this._emitState();
@@ -680,11 +965,14 @@ export class RecitationPlayer {
 
   playAyahIndex(index) {
     if (this._isYouTubeActive()) {
-      this.currentIndex = Math.max(0, Math.min(index, this.playlist.length - 1));
-      const item = this.playlist[this.currentIndex];
+      const bounded = clamp(index, 0, Math.max(0, this.playlist.length - 1));
+      this.currentIndex = bounded;
+      this._lastHatimAyahEmitIdx = bounded;
+      const item = this.playlist[bounded];
       this.currentJuz = item?.juz || this.currentJuz;
-      this.callbacks.onAyahChange?.(item, this.currentIndex);
-      this.playYouTubeJuz(this.currentJuz);
+      this.callbacks.onAyahChange?.(item, bounded);
+      const ayahFrac = this._getAyahFracOnPage(bounded);
+      this.playYouTubeJuz(this.currentJuz, { page: item?.page || 1, ayahFrac });
       return;
     }
 
@@ -697,7 +985,11 @@ export class RecitationPlayer {
 
   prev() {
     if (this._isYouTubeActive()) {
-      this.ytBridge.seekRelative(-15);
+      if (this.playlist.length && this.currentIndex > 0) {
+        this.playAyahIndex(this.currentIndex - 1);
+      } else {
+        this.ytBridge.seekRelative(-10);
+      }
       return;
     }
     if (this.isCustomMode) {
@@ -716,7 +1008,11 @@ export class RecitationPlayer {
 
   next() {
     if (this._isYouTubeActive()) {
-      this.ytBridge.seekRelative(15);
+      if (this.playlist.length && this.currentIndex + 1 < this.playlist.length) {
+        this.playAyahIndex(this.currentIndex + 1);
+      } else {
+        this.ytBridge.seekRelative(10);
+      }
       return;
     }
     if (this.isCustomMode) {
@@ -731,14 +1027,18 @@ export class RecitationPlayer {
 
   seekToPercent(percent) {
     if (this._isYouTubeActive()) {
+      this.hatimPageTurnCooldownUntil = 0;
       this.ytBridge.seekPercent(percent);
+      setTimeout(() => {
+        if (this._isYouTubeActive()) this._tickHatimProgress();
+      }, 120);
       return;
     }
     const dur = this.audio.duration;
     if (!dur || !Number.isFinite(dur)) return;
-    this.audio.currentTime = (Math.max(0, Math.min(100, percent)) / 100) * dur;
+    this.audio.currentTime = (clamp(percent, 0, 100) / 100) * dur;
     if (!this.isCustomMode) {
-      this.callbacks.onProgressFrame?.(Math.max(0, Math.min(1, percent / 100)), this.currentIndex);
+      this.callbacks.onProgressFrame?.(clamp(percent / 100, 0, 1), this.currentIndex);
     }
   }
 
@@ -763,7 +1063,7 @@ export class RecitationPlayer {
   }
 
   setVolume(vol) {
-    this.volume = Math.max(0, Math.min(1, Number(vol)));
+    this.volume = clamp(Number(vol), 0, 1);
     this.isMuted = this.volume === 0;
     this.audio.volume = this.volume;
     this.ytBridge.setVolume(this.volume, this.isMuted);
