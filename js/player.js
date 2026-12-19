@@ -37,10 +37,41 @@ function computeAyahWeight(arabicText) {
   return Math.max(4, sum);
 }
 
+export function needsBesmele(item) {
+  return Boolean(item && item.ayahInSurah === 1 && item.surahNumber !== 1 && item.surahNumber !== 9);
+}
+
+export function buildBesmeleCandidates(reciter, item) {
+  const urls = [];
+  if (!reciter) return urls;
+  if (reciter.diyanetFolder) {
+    const base = 'https://webdosya.diyanet.gov.tr/kuran/kuranikerim/Sound';
+    if (item?.surahNumber) urls.push(`${base}/${reciter.diyanetFolder}/${item.surahNumber}_0.mp3`);
+    urls.push(`${base}/${reciter.diyanetFolder}/2_0.mp3`);
+  }
+  if (reciter.everyAyah) {
+    urls.push(`https://everyayah.com/data/${reciter.everyAyah}/001001.mp3`);
+  }
+  if (reciter.islamicNet) {
+    urls.push(`https://cdn.islamic.network/quran/audio/${reciter.islamicNet.bitrate}/${reciter.islamicNet.edition}/1.mp3`);
+  }
+  return urls;
+}
+
 export function buildAudioCandidates(reciter, item) {
   const urls = [];
   if (!reciter || !item) return urls;
 
+  if (reciter.diyanetFolder) {
+    const base = 'https://webdosya.diyanet.gov.tr/kuran/kuranikerim/Sound';
+    if (reciter.diyanetFolder === 'ar_mehmetcevik') {
+      urls.push(`${base}/ar_mehmetcevik/${item.surahNumber}_${item.ayahInSurah}.mp3`);
+      urls.push(`${base}/ar_MehmetCevik/${item.surahNumber}_${item.ayahInSurah}.mp3`);
+      urls.push(`${base}/ar_mehmetCevik/${item.surahNumber}_${item.ayahInSurah}.mp3`);
+    } else {
+      urls.push(`${base}/${reciter.diyanetFolder}/${item.surahNumber}_${item.ayahInSurah}.mp3`);
+    }
+  }
   if (reciter.everyAyah) {
     urls.push(
       `https://everyayah.com/data/${reciter.everyAyah}/${pad3(item.surahNumber)}${pad3(item.ayahInSurah)}.mp3`
@@ -53,6 +84,129 @@ export function buildAudioCandidates(reciter, item) {
   }
   return urls;
 }
+
+/**
+ * Lightweight, non-blocking Web Audio API speech-envelope analyzer for per-ayah MP3s
+ * (especially Kurra Hafız Mehmet Çevik Hoca on Diyanet's CORS-open CDN).
+ * Measures real voiced energy vs silence so Ok Takibi waits through leading silence,
+ * pauses naturally during mid-ayah breath/waqf pauses, and finishes right on the final syllable.
+ */
+class SpeechEnvelopeAnalyzer {
+  constructor() {
+    this.cache = new Map(); // url -> Float32Array(201) | null
+    this.inFlight = new Set();
+    this.ctx = null;
+    this.bins = 200;
+  }
+
+  _getCtx() {
+    if (this.ctx) return this.ctx;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      this.ctx = new AudioCtx();
+    } catch {
+      this.ctx = null;
+    }
+    return this.ctx;
+  }
+
+  getCurve(url) {
+    return url ? this.cache.get(url) || null : null;
+  }
+
+  sample(url, rawRatio) {
+    const curve = this.getCurve(url);
+    if (!curve) return null;
+    const r = clamp(rawRatio, 0, 1);
+    const pos = r * this.bins;
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const a = curve[Math.min(this.bins, idx)];
+    const b = curve[Math.min(this.bins, idx + 1)];
+    return a + (b - a) * frac;
+  }
+
+  async warm(url) {
+    if (!url || this.cache.has(url) || this.inFlight.has(url)) return;
+    const ctx = this._getCtx();
+    if (!ctx) return;
+
+    this.inFlight.add(url);
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) {
+        this.cache.set(url, null);
+        return;
+      }
+      const arrayBuf = await res.arrayBuffer();
+      const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const ch = audioBuf.getChannelData(0);
+      const totalSamples = ch.length;
+      if (totalSamples < 400) {
+        this.cache.set(url, null);
+        return;
+      }
+
+      const bins = this.bins;
+      const step = totalSamples / bins;
+      const rms = new Float32Array(bins);
+      let peak = 0;
+
+      for (let i = 0; i < bins; i++) {
+        const start = Math.floor(i * step);
+        const end = Math.min(totalSamples, Math.floor((i + 1) * step));
+        let sumSq = 0;
+        // Stride by 4 samples for fast (<4ms) decoding with full envelope accuracy
+        let count = 0;
+        for (let s = start; s < end; s += 4) {
+          const v = ch[s];
+          sumSq += v * v;
+          count++;
+        }
+        const val = count > 0 ? Math.sqrt(sumSq / count) : 0;
+        rms[i] = val;
+        if (val > peak) peak = val;
+      }
+
+      if (peak <= 0.001) {
+        this.cache.set(url, null);
+        return;
+      }
+
+      // Gate out room tone, leading/trailing silence, and mid-ayah breath pauses
+      const gate = peak * 0.095;
+      const curve = new Float32Array(bins + 1);
+      let acc = 0;
+      for (let i = 0; i < bins; i++) {
+        const active = rms[i] > gate ? Math.pow((rms[i] - gate) / (peak - gate), 0.5) : 0;
+        acc += active;
+        curve[i + 1] = acc;
+      }
+
+      if (acc <= 0) {
+        this.cache.set(url, null);
+        return;
+      }
+      for (let i = 1; i <= bins; i++) {
+        curve[i] /= acc;
+      }
+
+      if (this.cache.size >= 64) {
+        const oldest = this.cache.keys().next().value;
+        this.cache.delete(oldest);
+      }
+      this.cache.set(url, curve);
+    } catch {
+      // CORS unavailable or decode unsupported: fall back silently to calibrated linear window
+      this.cache.set(url, null);
+    } finally {
+      this.inFlight.delete(url);
+    }
+  }
+}
+
+const speechEnvelope = new SpeechEnvelopeAnalyzer();
 
 /**
  * Lazy-loaded offscreen YouTube IFrame API audio engine.
@@ -342,6 +496,8 @@ export class RecitationPlayer {
     this.reciter = null;
     this.currentIndex = 0;
     this.currentJuz = 1;
+    this.useHatimFallback = false;
+    this._perAyahLoadTimer = null;
     this.candidateIndex = 0;
     this.currentCandidates = [];
     this._loadToken = 0;
@@ -441,7 +597,9 @@ export class RecitationPlayer {
   }
 
   _isYouTubeActive() {
-    return this.reciter?.mode === 'youtube-hatim' && !this.isCustomMode;
+    if (this.isCustomMode || !this.reciter) return false;
+    if (this.reciter.mode === 'youtube-hatim') return true;
+    return Boolean(this.reciter.hatimFallback && this.useHatimFallback);
   }
 
   setFineTunePercent(percent) {
@@ -676,6 +834,12 @@ export class RecitationPlayer {
     const elapsedSec = clamp((rawMs - vt.timestampFrom) / 1000, 0, verseDurMs / 1000);
     this.callbacks.onTimeUpdate?.(elapsedSec, verseDurMs / 1000);
 
+    // Besmele region before ayah 1 in the full-surah MP3
+    if (needsBesmele(curItem) && vt.timestampFrom > 1200 && rawMs < vt.timestampFrom - 60) {
+      this.callbacks.onProgressFrame?.(clamp(rawMs / vt.timestampFrom, 0, 1), `b${this.currentIndex}`, false);
+      return;
+    }
+
     // Check if we crossed the end of the active ayah
     if (rawMs >= vt.timestampTo - 25) {
       if (this.repeatMode === 'ayah') {
@@ -759,6 +923,7 @@ export class RecitationPlayer {
     });
 
     this.audio.addEventListener('loadedmetadata', () => {
+      this._clearPerAyahTimer();
       if (this._isYouTubeActive()) return;
       if (this.isCdnSurahMode && this._pendingCdnSeekSec !== null) {
         const target = this._pendingCdnSeekSec;
@@ -873,8 +1038,14 @@ export class RecitationPlayer {
       } else if (!this.isCustomMode) {
         const dur = this.audio.duration;
         if (dur && Number.isFinite(dur) && dur > 0) {
-          const progress = clamp((this.audio.currentTime || 0) / dur, 0, 1);
-          this.callbacks.onProgressFrame?.(progress, this.currentIndex);
+          const rawRatio = clamp((this.audio.currentTime || 0) / dur, 0, 1);
+          const envProgress = speechEnvelope.sample(this.audio.src, rawRatio);
+          const okKey = this.besmelePhase ? `b${this.currentIndex}` : this.currentIndex;
+          if (envProgress !== null) {
+            this.callbacks.onProgressFrame?.(envProgress, okKey, true);
+          } else {
+            this.callbacks.onProgressFrame?.(rawRatio, okKey, false);
+          }
         }
       }
       this._rafId = requestAnimationFrame(tick);
@@ -935,6 +1106,8 @@ export class RecitationPlayer {
     this.cdnSurahData = null;
     this.cdnLoadedKey = null;
     this.hatimSyncOffsetSec = 0;
+    this.useHatimFallback = false;
+    this._clearPerAyahTimer();
 
     if (reciter.mode === 'youtube-hatim') {
       this._stopHtmlAudio();
@@ -1109,8 +1282,10 @@ export class RecitationPlayer {
           this._cdnAdvancingLock = false;
           this.audio.playbackRate = this.playbackRate;
           this.audio.volume = this.isMuted ? 0 : this.volume;
-          this.audio.currentTime = vt.timestampFrom / 1000;
-          this._emitCdnWordForTime(vt.timestampFrom);
+          const startMs = needsBesmele(item) ? 0 : vt.timestampFrom;
+          this.audio.currentTime = startMs / 1000;
+          if (!startMs) this.callbacks.onProgressFrame?.(0, `b${bounded}`, false);
+          else this._emitCdnWordForTime(vt.timestampFrom);
           if (autoPlay) {
             this.audio.play().catch(() => {});
           } else {
@@ -1134,7 +1309,7 @@ export class RecitationPlayer {
         this.cdnSurahData = cdnData;
         this.cdnLoadedKey = targetKey;
         this._cdnAdvancingLock = false;
-        this._pendingCdnSeekSec = vt.timestampFrom / 1000;
+        this._pendingCdnSeekSec = needsBesmele(item) ? 0 : vt.timestampFrom / 1000;
 
         this.audio.src = cdnData.audioUrl;
         this.audio.playbackRate = this.playbackRate;
@@ -1163,14 +1338,23 @@ export class RecitationPlayer {
     this._loadPerAyahIndex(bounded, autoPlay);
   }
 
-  _loadPerAyahIndex(bounded, autoPlay = true) {
+  _loadPerAyahIndex(bounded, autoPlay = true, skipBesmele = false) {
     const item = this.playlist[bounded];
     if (!item || !this.reciter) return;
 
     this.isCdnSurahMode = false;
     this.cdnSurahData = null;
     this.cdnLoadedKey = null;
-    this.currentCandidates = buildAudioCandidates(this.reciter, item);
+    this.besmelePhase = false;
+    let candidates = buildAudioCandidates(this.reciter, item);
+    if (!skipBesmele && autoPlay && needsBesmele(item)) {
+      const bes = buildBesmeleCandidates(this.reciter, item);
+      if (bes.length) {
+        candidates = bes;
+        this.besmelePhase = true;
+      }
+    }
+    this.currentCandidates = candidates;
     this.candidateIndex = 0;
 
     if (!this.currentCandidates.length) {
@@ -1181,6 +1365,8 @@ export class RecitationPlayer {
     this.audio.src = this.currentCandidates[0];
     this.audio.playbackRate = this.playbackRate;
     this.audio.volume = this.isMuted ? 0 : this.volume;
+    speechEnvelope.warm(this.currentCandidates[0]);
+    if (autoPlay) this._armPerAyahTimer();
 
     this.callbacks.onAyahChange?.(item, bounded);
     this._updateMediaSession(item);
@@ -1204,24 +1390,73 @@ export class RecitationPlayer {
   }
 
   _preloadNext(nextIdx) {
+    if (this.besmelePhase) {
+      const cur = buildAudioCandidates(this.reciter, this.playlist[this.currentIndex]);
+      if (cur.length) {
+        this.preloader.src = cur[0];
+        this.preloader.load();
+        speechEnvelope.warm(cur[0]);
+      }
+      return;
+    }
     if (!this.reciter || this._isYouTubeActive() || this.isCdnSurahMode || nextIdx >= this.playlist.length) return;
     const nextItem = this.playlist[nextIdx];
     const nextUrls = buildAudioCandidates(this.reciter, nextItem);
     if (nextUrls.length > 0) {
       this.preloader.src = nextUrls[0];
       this.preloader.load();
+      speechEnvelope.warm(nextUrls[0]);
     }
   }
 
+  _clearPerAyahTimer() {
+    if (this._perAyahLoadTimer) {
+      clearTimeout(this._perAyahLoadTimer);
+      this._perAyahLoadTimer = null;
+    }
+  }
+
+  _armPerAyahTimer() {
+    this._clearPerAyahTimer();
+    if (!this.reciter?.hatimFallback) return;
+    const src = this.audio.src;
+    this._perAyahLoadTimer = setTimeout(() => {
+      this._perAyahLoadTimer = null;
+      if (this.audio.src === src && !(this.audio.readyState >= 1)) {
+        this._handleAudioError();
+      }
+    }, 6000);
+  }
+
   _handleAudioError() {
+    this._clearPerAyahTimer();
+    if (this.besmelePhase && this.candidateIndex + 1 >= this.currentCandidates.length) {
+      // Besmele audio unavailable: go straight to the ayah itself
+      this._loadPerAyahIndex(this.currentIndex, true, true);
+      return;
+    }
     if (this.candidateIndex + 1 < this.currentCandidates.length) {
       this.candidateIndex += 1;
       const shouldResume = this.isPlaying || this.isLoading;
       this.audio.src = this.currentCandidates[this.candidateIndex];
       this.audio.playbackRate = this.playbackRate;
+      speechEnvelope.warm(this.currentCandidates[this.candidateIndex]);
+      this._armPerAyahTimer();
       if (shouldResume) {
         this.audio.play().catch(() => {});
       }
+      return;
+    }
+
+    // Diyanet unreachable on this connection: switch silently to Mehmet Çevik Hoca's 30-Cüz Hatim
+    if (this.reciter?.hatimFallback && !this.useHatimFallback) {
+      const item = this.playlist[this.currentIndex];
+      const ayahFrac = this._getAyahFracOnPage(this.currentIndex);
+      this.useHatimFallback = true;
+      this._stopHtmlAudio();
+      this.currentJuz = item?.juz || this.currentJuz || 1;
+      this.playYouTubeJuz(this.currentJuz, { page: item?.page || 1, ayahFrac });
+      this._emitState();
       return;
     }
 
@@ -1237,6 +1472,11 @@ export class RecitationPlayer {
     if (this.isCustomMode) {
       this.isPlaying = false;
       this._emitState();
+      return;
+    }
+
+    if (this.besmelePhase) {
+      this._loadPerAyahIndex(this.currentIndex, true, true);
       return;
     }
 
@@ -1442,6 +1682,8 @@ export class RecitationPlayer {
   }
 
   _stopHtmlAudio() {
+    this.besmelePhase = false;
+    this._clearPerAyahTimer?.();
     this._stopProgressLoop();
     this._loadToken += 1;
     this.isCdnSurahMode = false;

@@ -229,13 +229,15 @@ export const RECITERS = [
     name: 'Kurra Hafız Mehmet Çevik Hoca',
     ar: 'الحافظ محمد چويك',
     initials: 'MÇ',
-    style: 'İstanbul Tavrı · Cüz Hatmi',
-    mode: 'youtube-hatim',
+    style: 'Diyanet · İstanbul Tavrı · Ayet Ayet',
+    mode: 'ayah',
     cdnId: null,
+    diyanetFolder: 'ar_mehmetcevik',
+    hatimFallback: true,
     everyAyah: null,
     islamicNet: null,
     localBase: 'audio/mehmet-cevik',
-    syncProfile: { activeStart: 0.0, activeEnd: 0.97 }
+    syncProfile: { activeStart: 0.03, activeEnd: 0.92 }
   },
   {
     id: 'abdulbasit_murattal',

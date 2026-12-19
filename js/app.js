@@ -296,18 +296,29 @@ function buildWordSpansHtml(arabicText, ayahIdx) {
     .join(' ');
 }
 
-function getWordIndexForProgress(ayahIdx, rawProgress) {
+const BESMELE_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+
+/** Besmele as Ok Takibi word spans, keyed "b{ayahIdx}" for the following ayah 1. */
+function buildBesmeleSpansHtml(ayahIdx) {
+  return buildWordSpansHtml(BESMELE_TEXT, `b${ayahIdx}`);
+}
+
+function getWordIndexForProgress(ayahIdx, rawProgress, fromEnvelope = false) {
   const thresholds = state.wordWeightsByAyah[ayahIdx];
   if (!thresholds || !thresholds.length) return 0;
 
-  const reciter = getReciterById(state.prefs.reciterId);
-  const profile = reciter?.syncProfile || { activeStart: 0.02, activeEnd: 0.92 };
-  const activeStart = profile.activeStart;
-  const activeEnd = profile.activeEnd;
   const lead = (Number(state.prefs.okSyncFineTune) || 0) / 100;
+  let adjusted;
 
-  const normalized = (rawProgress - activeStart) / Math.max(0.1, activeEnd - activeStart);
-  const adjusted = Math.max(0, Math.min(1, normalized + lead));
+  if (fromEnvelope) {
+    // Vocal speech-envelope already excludes leading silence, mid-ayah breath pauses, and trailing silence
+    adjusted = Math.max(0, Math.min(1, rawProgress + lead));
+  } else {
+    const reciter = getReciterById(state.prefs.reciterId);
+    const profile = reciter?.syncProfile || { activeStart: 0.02, activeEnd: 0.92 };
+    const normalized = (rawProgress - profile.activeStart) / Math.max(0.1, profile.activeEnd - profile.activeStart);
+    adjusted = Math.max(0, Math.min(1, normalized + lead));
+  }
 
   for (let i = 0; i < thresholds.length; i++) {
     if (adjusted <= thresholds[i]) return i;
@@ -436,9 +447,9 @@ const player = new RecitationPlayer({
       positionOkPointer(ayahIdx, mappedIdx);
     }
   },
-  onProgressFrame: (progress, ayahIdx) => {
+  onProgressFrame: (progress, ayahIdx, fromEnvelope = false) => {
     if (!state.prefs.okTakibi) return;
-    const wordIdx = getWordIndexForProgress(ayahIdx, progress);
+    const wordIdx = getWordIndexForProgress(ayahIdx, progress, fromEnvelope);
     if (state.okPosition.ayahIdx !== ayahIdx || state.okPosition.wordIdx !== wordIdx) {
       positionOkPointer(ayahIdx, wordIdx);
     }
@@ -821,8 +832,8 @@ function updateHeaderAndPositionBar() {
     dom.surahSlimTitle.textContent = `${meta.tr} Suresi`;
     dom.surahSlimMeta.textContent = `${meta.revelation} · ${meta.ayahs} Ayet · ${meta.juz}. Cüz · ${mealName} Meali`;
     dom.surahSlimAr.textContent = `سُورَةُ ${meta.ar}`;
-    const showBismillah = meta.number !== 1 && meta.number !== 9 && state.prefs.viewMode === 'ayah';
-    dom.bismillahBanner.classList.toggle('hidden', !showBismillah);
+    // Besmele is now rendered inside the verses surface (with Ok Takibi word spans)
+    dom.bismillahBanner.classList.add('hidden');
   } else {
     dom.bismillahBanner.classList.add('hidden');
   }
@@ -1089,7 +1100,7 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
       `);
       if (ayah.surahNumber !== 1 && ayah.surahNumber !== 9) {
         segments.push(
-          `<div class="mushaf-inline-bismillah" dir="rtl" lang="ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`
+          `<div class="mushaf-inline-bismillah" dir="rtl" lang="ar">${buildBesmeleSpansHtml(globalIdx)}</div>`
         );
       }
     }
@@ -1222,7 +1233,11 @@ function renderArabicOnlySurah(data) {
     .map((ayah, idx) => {
       const wordsHtml = buildWordSpansHtml(ayah.arabic, idx);
       const marker = `﴿${toArabicDigits(ayah.numberInSurah)}﴾`;
-      return `<span class="mushaf-ayah-span" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${idx}">${wordsHtml} <span class="ayah-end-mark">${marker}</span> </span>`;
+      const besHtml =
+        ayah.numberInSurah === 1 && ayah.surahNumber !== 1 && ayah.surahNumber !== 9
+          ? `<div class="mushaf-inline-bismillah" dir="rtl" lang="ar">${buildBesmeleSpansHtml(idx)}</div>`
+          : '';
+      return `${besHtml}<span class="mushaf-ayah-span" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${idx}">${wordsHtml} <span class="ayah-end-mark">${marker}</span> </span>`;
     })
     .join('');
 
@@ -1251,8 +1266,12 @@ function renderAyahListView(data) {
       const saved = isBookmarked(ayah.surahNumber, ayah.numberInSurah);
       const arabicMarker = `﴿${toArabicDigits(ayah.numberInSurah)}﴾`;
       const wordsHtml = buildWordSpansHtml(ayah.arabic, idx);
+      const besHtml =
+        ayah.numberInSurah === 1 && ayah.surahNumber !== 1 && ayah.surahNumber !== 9
+          ? `<div class="bismillah-banner" dir="rtl" lang="ar">${buildBesmeleSpansHtml(idx)}</div>`
+          : '';
 
-      return `
+      return `${besHtml}
         <article class="ayah-card" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-ayah-index="${idx}">
           <div class="ayah-card-head">
             <div class="ayah-meta-group">
@@ -2034,7 +2053,8 @@ function bindEvents() {
 
     const wordSpan = e.target.closest('.q-word');
     if (wordSpan && state.prefs.okTakibi) {
-      const aIdx = Number(wordSpan.dataset.ayahIdx);
+      const rawA = wordSpan.dataset.ayahIdx || '0';
+      const aIdx = rawA.startsWith('b') ? rawA : Number(rawA);
       const wIdx = Number(wordSpan.dataset.wordIdx);
       positionOkPointer(aIdx, wIdx);
 
