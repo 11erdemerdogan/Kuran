@@ -1,0 +1,473 @@
+/**
+ * Kur'ân-ı Kerîm static metadata:
+ * - All 114 Surahs (Turkish names, meanings, Arabic names, ayah counts, Mekki/Medeni, start page & juz)
+ * - All 30 Juz starting points & pages
+ * - Turkish translations (Default: Suat Yıldırım - tr.yildirim)
+ * - 14 curated reciters including Merhum Kurra Hafız Mehmet Çevik Hoca
+ * - Offline fallback data for Page 1 / Surah Al-Fatiha (Suat Yıldırım meal)
+ */
+
+export const SURAHS = [
+  { number: 1, tr: 'Fâtiha', meaning: 'Açılış', ar: 'الفاتحة', ayahs: 7, revelation: 'Mekkî', page: 1, juz: 1 },
+  { number: 2, tr: 'Bakara', meaning: 'İnek', ar: 'البقرة', ayahs: 286, revelation: 'Medenî', page: 2, juz: 1 },
+  { number: 3, tr: 'Âl-i İmrân', meaning: 'İmrân Ailesi', ar: 'آل عمران', ayahs: 200, revelation: 'Medenî', page: 50, juz: 3 },
+  { number: 4, tr: 'Nisâ', meaning: 'Kadınlar', ar: 'النساء', ayahs: 176, revelation: 'Medenî', page: 77, juz: 4 },
+  { number: 5, tr: 'Mâide', meaning: 'Sofra', ar: 'المائدة', ayahs: 120, revelation: 'Medenî', page: 106, juz: 6 },
+  { number: 6, tr: 'En\'âm', meaning: 'Davarlar', ar: 'الأنعام', ayahs: 165, revelation: 'Mekkî', page: 128, juz: 7 },
+  { number: 7, tr: 'A\'râf', meaning: 'Surlar', ar: 'الأعراف', ayahs: 206, revelation: 'Mekkî', page: 151, juz: 8 },
+  { number: 8, tr: 'Enfâl', meaning: 'Ganimetler', ar: 'الأنفال', ayahs: 75, revelation: 'Medenî', page: 177, juz: 9 },
+  { number: 9, tr: 'Tevbe', meaning: 'Tövbe', ar: 'التوبة', ayahs: 129, revelation: 'Medenî', page: 187, juz: 10 },
+  { number: 10, tr: 'Yûnus', meaning: 'Hz. Yûnus', ar: 'يونس', ayahs: 109, revelation: 'Mekkî', page: 208, juz: 11 },
+  { number: 11, tr: 'Hûd', meaning: 'Hz. Hûd', ar: 'هود', ayahs: 123, revelation: 'Mekkî', page: 221, juz: 11 },
+  { number: 12, tr: 'Yûsuf', meaning: 'Hz. Yûsuf', ar: 'يوسف', ayahs: 111, revelation: 'Mekkî', page: 235, juz: 12 },
+  { number: 13, tr: 'Ra\'d', meaning: 'Gök Gürültüsü', ar: 'الرعد', ayahs: 43, revelation: 'Medenî', page: 249, juz: 13 },
+  { number: 14, tr: 'İbrâhîm', meaning: 'Hz. İbrâhim', ar: 'ابراهيم', ayahs: 52, revelation: 'Mekkî', page: 255, juz: 13 },
+  { number: 15, tr: 'Hicr', meaning: 'Hicr Vadisi', ar: 'الحجر', ayahs: 99, revelation: 'Mekkî', page: 262, juz: 14 },
+  { number: 16, tr: 'Nahl', meaning: 'Bal Arısı', ar: 'النحل', ayahs: 128, revelation: 'Mekkî', page: 267, juz: 14 },
+  { number: 17, tr: 'İsrâ', meaning: 'Gece Yürüyüşü', ar: 'الإسراء', ayahs: 111, revelation: 'Mekkî', page: 282, juz: 15 },
+  { number: 18, tr: 'Kehf', meaning: 'Mağara', ar: 'الكهف', ayahs: 110, revelation: 'Mekkî', page: 293, juz: 15 },
+  { number: 19, tr: 'Meryem', meaning: 'Hz. Meryem', ar: 'مريم', ayahs: 98, revelation: 'Mekkî', page: 305, juz: 16 },
+  { number: 20, tr: 'Tâhâ', meaning: 'Tâ-Hâ', ar: 'طه', ayahs: 135, revelation: 'Mekkî', page: 312, juz: 16 },
+  { number: 21, tr: 'Enbiyâ', meaning: 'Peygamberler', ar: 'الأنبياء', ayahs: 112, revelation: 'Mekkî', page: 322, juz: 17 },
+  { number: 22, tr: 'Hac', meaning: 'Hac İbadeti', ar: 'الحج', ayahs: 78, revelation: 'Medenî', page: 332, juz: 17 },
+  { number: 23, tr: 'Mü\'minûn', meaning: 'Müminler', ar: 'المؤمنون', ayahs: 118, revelation: 'Mekkî', page: 342, juz: 18 },
+  { number: 24, tr: 'Nûr', meaning: 'Işık', ar: 'النور', ayahs: 64, revelation: 'Medenî', page: 350, juz: 18 },
+  { number: 25, tr: 'Furkân', meaning: 'Hak ile Batılı Ayıran', ar: 'الفرقان', ayahs: 77, revelation: 'Mekkî', page: 359, juz: 18 },
+  { number: 26, tr: 'Şuarâ', meaning: 'Şairler', ar: 'الشعراء', ayahs: 227, revelation: 'Mekkî', page: 367, juz: 19 },
+  { number: 27, tr: 'Neml', meaning: 'Karınca', ar: 'النمل', ayahs: 93, revelation: 'Mekkî', page: 377, juz: 19 },
+  { number: 28, tr: 'Kasas', meaning: 'Kıssalar', ar: 'القصص', ayahs: 88, revelation: 'Mekkî', page: 385, juz: 20 },
+  { number: 29, tr: 'Ankebût', meaning: 'Örümcek', ar: 'العنكبوت', ayahs: 69, revelation: 'Mekkî', page: 396, juz: 20 },
+  { number: 30, tr: 'Rûm', meaning: 'Romalılar', ar: 'الروم', ayahs: 60, revelation: 'Mekkî', page: 404, juz: 21 },
+  { number: 31, tr: 'Lokmân', meaning: 'Hz. Lokmân', ar: 'لقمان', ayahs: 34, revelation: 'Mekkî', page: 411, juz: 21 },
+  { number: 32, tr: 'Secde', meaning: 'Secde', ar: 'السجدة', ayahs: 30, revelation: 'Mekkî', page: 415, juz: 21 },
+  { number: 33, tr: 'Ahzâb', meaning: 'Gruplar', ar: 'الأحزاب', ayahs: 73, revelation: 'Medenî', page: 418, juz: 21 },
+  { number: 34, tr: 'Sebe\'', meaning: 'Sebe Kavmi', ar: 'سبإ', ayahs: 54, revelation: 'Mekkî', page: 428, juz: 22 },
+  { number: 35, tr: 'Fâtır', meaning: 'Yaratan', ar: 'فاطر', ayahs: 45, revelation: 'Mekkî', page: 434, juz: 22 },
+  { number: 36, tr: 'Yâsîn', meaning: 'Yâ-Sîn', ar: 'يس', ayahs: 83, revelation: 'Mekkî', page: 440, juz: 22 },
+  { number: 37, tr: 'Sâffât', meaning: 'Saf Tutanlar', ar: 'الصافات', ayahs: 182, revelation: 'Mekkî', page: 446, juz: 23 },
+  { number: 38, tr: 'Sâd', meaning: 'Sâd Harfi', ar: 'ص', ayahs: 88, revelation: 'Mekkî', page: 453, juz: 23 },
+  { number: 39, tr: 'Zümer', meaning: 'Topluluklar', ar: 'الزمر', ayahs: 75, revelation: 'Mekkî', page: 458, juz: 23 },
+  { number: 40, tr: 'Mü\'min (Gâfir)', meaning: 'Bağışlayan', ar: 'غافر', ayahs: 85, revelation: 'Mekkî', page: 467, juz: 24 },
+  { number: 41, tr: 'Fussilet', meaning: 'Ayrıntılı Açıklanan', ar: 'فصلت', ayahs: 54, revelation: 'Mekkî', page: 477, juz: 24 },
+  { number: 42, tr: 'Şûrâ', meaning: 'Danışma', ar: 'الشورى', ayahs: 53, revelation: 'Mekkî', page: 483, juz: 25 },
+  { number: 43, tr: 'Zuhruf', meaning: 'Altın Süsler', ar: 'الزخرف', ayahs: 89, revelation: 'Mekkî', page: 489, juz: 25 },
+  { number: 44, tr: 'Duhân', meaning: 'Duman', ar: 'الدخان', ayahs: 59, revelation: 'Mekkî', page: 496, juz: 25 },
+  { number: 45, tr: 'Câsiye', meaning: 'Diz Çöken', ar: 'الجاثية', ayahs: 37, revelation: 'Mekkî', page: 499, juz: 25 },
+  { number: 46, tr: 'Ahkâf', meaning: 'Kum Tepeleri', ar: 'الأحقاف', ayahs: 35, revelation: 'Mekkî', page: 502, juz: 26 },
+  { number: 47, tr: 'Muhammed', meaning: 'Hz. Muhammed (s.a.v.)', ar: 'محمد', ayahs: 38, revelation: 'Medenî', page: 507, juz: 26 },
+  { number: 48, tr: 'Fetih', meaning: 'Fetih', ar: 'الفتح', ayahs: 29, revelation: 'Medenî', page: 511, juz: 26 },
+  { number: 49, tr: 'Hucurât', meaning: 'Odalar', ar: 'الحجرات', ayahs: 18, revelation: 'Medenî', page: 515, juz: 26 },
+  { number: 50, tr: 'Kâf', meaning: 'Kâf Harfi', ar: 'ق', ayahs: 45, revelation: 'Mekkî', page: 518, juz: 26 },
+  { number: 51, tr: 'Zâriyât', meaning: 'Savuran Rüzgârlar', ar: 'الذاريات', ayahs: 60, revelation: 'Mekkî', page: 520, juz: 26 },
+  { number: 52, tr: 'Tûr', meaning: 'Tûr Dağı', ar: 'الطور', ayahs: 49, revelation: 'Mekkî', page: 523, juz: 27 },
+  { number: 53, tr: 'Necm', meaning: 'Yıldız', ar: 'النجم', ayahs: 62, revelation: 'Mekkî', page: 526, juz: 27 },
+  { number: 54, tr: 'Kamer', meaning: 'Ay', ar: 'القمر', ayahs: 55, revelation: 'Mekkî', page: 528, juz: 27 },
+  { number: 55, tr: 'Rahmân', meaning: 'Çok Merhametli', ar: 'الرحمن', ayahs: 78, revelation: 'Medenî', page: 531, juz: 27 },
+  { number: 56, tr: 'Vâkıa', meaning: 'Kıyamet Olayı', ar: 'الواقعة', ayahs: 96, revelation: 'Mekkî', page: 534, juz: 27 },
+  { number: 57, tr: 'Hadîd', meaning: 'Demir', ar: 'الحديد', ayahs: 29, revelation: 'Medenî', page: 537, juz: 27 },
+  { number: 58, tr: 'Mücâdele', meaning: 'Tartışma', ar: 'المجادلة', ayahs: 22, revelation: 'Medenî', page: 542, juz: 28 },
+  { number: 59, tr: 'Haşr', meaning: 'Toplanma', ar: 'الحشر', ayahs: 24, revelation: 'Medenî', page: 545, juz: 28 },
+  { number: 60, tr: 'Mümtehine', meaning: 'İmtihan Edilen', ar: 'الممتحنة', ayahs: 13, revelation: 'Medenî', page: 549, juz: 28 },
+  { number: 61, tr: 'Saf', meaning: 'Sıra', ar: 'الصف', ayahs: 14, revelation: 'Medenî', page: 551, juz: 28 },
+  { number: 62, tr: 'Cuma', meaning: 'Cuma Günü', ar: 'الجمعة', ayahs: 11, revelation: 'Medenî', page: 553, juz: 28 },
+  { number: 63, tr: 'Münâfikûn', meaning: 'Münafıklar', ar: 'المنافقون', ayahs: 11, revelation: 'Medenî', page: 554, juz: 28 },
+  { number: 64, tr: 'Tegâbün', meaning: 'Aldanma Günü', ar: 'التغابن', ayahs: 18, revelation: 'Medenî', page: 556, juz: 28 },
+  { number: 65, tr: 'Talâk', meaning: 'Boşanma', ar: 'الطلاق', ayahs: 12, revelation: 'Medenî', page: 558, juz: 28 },
+  { number: 66, tr: 'Tahrîm', meaning: 'Haram Kılma', ar: 'التحريم', ayahs: 12, revelation: 'Medenî', page: 560, juz: 28 },
+  { number: 67, tr: 'Mülk', meaning: 'Hükümranlık', ar: 'الملك', ayahs: 30, revelation: 'Mekkî', page: 562, juz: 29 },
+  { number: 68, tr: 'Kalem', meaning: 'Kalem', ar: 'القلم', ayahs: 52, revelation: 'Mekkî', page: 564, juz: 29 },
+  { number: 69, tr: 'Hâkka', meaning: 'Gerçekleşecek Kıyamet', ar: 'الحاقة', ayahs: 52, revelation: 'Mekkî', page: 566, juz: 29 },
+  { number: 70, tr: 'Meâric', meaning: 'Yükselme Dereceleri', ar: 'المعارج', ayahs: 44, revelation: 'Mekkî', page: 568, juz: 29 },
+  { number: 71, tr: 'Nûh', meaning: 'Hz. Nûh', ar: 'نوح', ayahs: 28, revelation: 'Mekkî', page: 570, juz: 29 },
+  { number: 72, tr: 'Cin', meaning: 'Cinler', ar: 'الجن', ayahs: 28, revelation: 'Mekkî', page: 572, juz: 29 },
+  { number: 73, tr: 'Müzzemmil', meaning: 'Örtünüp Bürünen', ar: 'المزمل', ayahs: 20, revelation: 'Mekkî', page: 574, juz: 29 },
+  { number: 74, tr: 'Müddessir', meaning: 'Bürünüp Sarınan', ar: 'المدثر', ayahs: 56, revelation: 'Mekkî', page: 575, juz: 29 },
+  { number: 75, tr: 'Kıyâmet', meaning: 'Kıyamet', ar: 'القيامة', ayahs: 40, revelation: 'Mekkî', page: 577, juz: 29 },
+  { number: 76, tr: 'İnsân', meaning: 'İnsan', ar: 'الانسان', ayahs: 31, revelation: 'Medenî', page: 578, juz: 29 },
+  { number: 77, tr: 'Mürselât', meaning: 'Gönderilenler', ar: 'المرسلات', ayahs: 50, revelation: 'Mekkî', page: 580, juz: 29 },
+  { number: 78, tr: 'Nebe\'', meaning: 'Büyük Haber', ar: 'النبإ', ayahs: 40, revelation: 'Mekkî', page: 582, juz: 30 },
+  { number: 79, tr: 'Nâziât', meaning: 'Söküp Çıkaranlar', ar: 'النازعات', ayahs: 46, revelation: 'Mekkî', page: 583, juz: 30 },
+  { number: 80, tr: 'Abese', meaning: 'Yüzünü Ekşitti', ar: 'عبس', ayahs: 42, revelation: 'Mekkî', page: 585, juz: 30 },
+  { number: 81, tr: 'Tekvîr', meaning: 'Dürülüp Bükülme', ar: 'التكوير', ayahs: 29, revelation: 'Mekkî', page: 586, juz: 30 },
+  { number: 82, tr: 'İnfitâr', meaning: 'Yarılma', ar: 'الإنفطار', ayahs: 19, revelation: 'Mekkî', page: 587, juz: 30 },
+  { number: 83, tr: 'Mutaffifîn', meaning: 'Ölçüde Hile Yapanlar', ar: 'المطففين', ayahs: 36, revelation: 'Mekkî', page: 587, juz: 30 },
+  { number: 84, tr: 'İnşikâk', meaning: 'Çatlayıp Yarılma', ar: 'الإنشقاق', ayahs: 25, revelation: 'Mekkî', page: 589, juz: 30 },
+  { number: 85, tr: 'Burûc', meaning: 'Burçlar', ar: 'البروج', ayahs: 22, revelation: 'Mekkî', page: 590, juz: 30 },
+  { number: 86, tr: 'Târık', meaning: 'Gece Gelen Yıldız', ar: 'الطارق', ayahs: 17, revelation: 'Mekkî', page: 591, juz: 30 },
+  { number: 87, tr: 'A\'lâ', meaning: 'En Yüce', ar: 'الأعلى', ayahs: 19, revelation: 'Mekkî', page: 591, juz: 30 },
+  { number: 88, tr: 'Gâşiye', meaning: 'Her Şeyi Kaplayan', ar: 'الغاشية', ayahs: 26, revelation: 'Mekkî', page: 592, juz: 30 },
+  { number: 89, tr: 'Fecr', meaning: 'Tan Yeri', ar: 'الفجر', ayahs: 30, revelation: 'Mekkî', page: 593, juz: 30 },
+  { number: 90, tr: 'Beled', meaning: 'Şehir (Mekke)', ar: 'البلد', ayahs: 20, revelation: 'Mekkî', page: 594, juz: 30 },
+  { number: 91, tr: 'Şems', meaning: 'Güneş', ar: 'الشمس', ayahs: 15, revelation: 'Mekkî', page: 595, juz: 30 },
+  { number: 92, tr: 'Leyl', meaning: 'Gece', ar: 'الليل', ayahs: 21, revelation: 'Mekkî', page: 595, juz: 30 },
+  { number: 93, tr: 'Duhâ', meaning: 'Kuşluk Vakti', ar: 'الضحى', ayahs: 11, revelation: 'Mekkî', page: 596, juz: 30 },
+  { number: 94, tr: 'İnşirâh', meaning: 'Göğsün Açılması', ar: 'الشرح', ayahs: 8, revelation: 'Mekkî', page: 596, juz: 30 },
+  { number: 95, tr: 'Tîn', meaning: 'İncir', ar: 'التين', ayahs: 8, revelation: 'Mekkî', page: 597, juz: 30 },
+  { number: 96, tr: 'Alak', meaning: 'Asılıp Tutunan', ar: 'العلق', ayahs: 19, revelation: 'Mekkî', page: 597, juz: 30 },
+  { number: 97, tr: 'Kadir', meaning: 'Kadir Gecesi', ar: 'القدر', ayahs: 5, revelation: 'Mekkî', page: 598, juz: 30 },
+  { number: 98, tr: 'Beyyine', meaning: 'Apaçık Delil', ar: 'البينة', ayahs: 8, revelation: 'Medenî', page: 598, juz: 30 },
+  { number: 99, tr: 'Zilzâl', meaning: 'Deprem', ar: 'الزلزلة', ayahs: 8, revelation: 'Medenî', page: 599, juz: 30 },
+  { number: 100, tr: 'Âdiyât', meaning: 'Koşan Atlar', ar: 'العاديات', ayahs: 11, revelation: 'Mekkî', page: 599, juz: 30 },
+  { number: 101, tr: 'Kâria', meaning: 'Kapıyı Çalan Kıyamet', ar: 'القارعة', ayahs: 11, revelation: 'Mekkî', page: 600, juz: 30 },
+  { number: 102, tr: 'Tekâsür', meaning: 'Çoğaltma Yarışı', ar: 'التكاثر', ayahs: 8, revelation: 'Mekkî', page: 600, juz: 30 },
+  { number: 103, tr: 'Asr', meaning: 'İkindi / Zaman', ar: 'العصر', ayahs: 3, revelation: 'Mekkî', page: 601, juz: 30 },
+  { number: 104, tr: 'Hümeze', meaning: 'İnsanları Çekiştiren', ar: 'الهمزة', ayahs: 9, revelation: 'Mekkî', page: 601, juz: 30 },
+  { number: 105, tr: 'Fîl', meaning: 'Fil', ar: 'الفيل', ayahs: 5, revelation: 'Mekkî', page: 601, juz: 30 },
+  { number: 106, tr: 'Kureyş', meaning: 'Kureyş Kabilesi', ar: 'قريش', ayahs: 4, revelation: 'Mekkî', page: 602, juz: 30 },
+  { number: 107, tr: 'Mâûn', meaning: 'Yardım', ar: 'الماعون', ayahs: 7, revelation: 'Mekkî', page: 602, juz: 30 },
+  { number: 108, tr: 'Kevser', meaning: 'Bol Nimet', ar: 'الكوثر', ayahs: 3, revelation: 'Mekkî', page: 602, juz: 30 },
+  { number: 109, tr: 'Kâfirûn', meaning: 'İnkârcılar', ar: 'الكافرون', ayahs: 6, revelation: 'Mekkî', page: 603, juz: 30 },
+  { number: 110, tr: 'Nasr', meaning: 'Yardım', ar: 'النصر', ayahs: 3, revelation: 'Medenî', page: 603, juz: 30 },
+  { number: 111, tr: 'Tebbet (Mesed)', meaning: 'Hurma Lifi', ar: 'المسد', ayahs: 5, revelation: 'Mekkî', page: 603, juz: 30 },
+  { number: 112, tr: 'İhlâs', meaning: 'Samimiyet', ar: 'الإخلاص', ayahs: 4, revelation: 'Mekkî', page: 604, juz: 30 },
+  { number: 113, tr: 'Felak', meaning: 'Sabah Aydınlığı', ar: 'الفلق', ayahs: 5, revelation: 'Mekkî', page: 604, juz: 30 },
+  { number: 114, tr: 'Nâs', meaning: 'İnsanlar', ar: 'الناس', ayahs: 6, revelation: 'Mekkî', page: 604, juz: 30 }
+];
+
+export const JUZ_LIST = [
+  { juz: 1, surah: 1, ayah: 1, page: 1, label: 'Fâtiha 1 — Bakara 141' },
+  { juz: 2, surah: 2, ayah: 142, page: 22, label: 'Bakara 142 — Bakara 252' },
+  { juz: 3, surah: 2, ayah: 253, page: 42, label: 'Bakara 253 — Âl-i İmrân 92' },
+  { juz: 4, surah: 3, ayah: 93, page: 62, label: 'Âl-i İmrân 93 — Nisâ 23' },
+  { juz: 5, surah: 4, ayah: 24, page: 82, label: 'Nisâ 24 — Nisâ 147' },
+  { juz: 6, surah: 4, ayah: 148, page: 102, label: 'Nisâ 148 — Mâide 81' },
+  { juz: 7, surah: 5, ayah: 82, page: 121, label: 'Mâide 82 — En\'âm 110' },
+  { juz: 8, surah: 6, ayah: 111, page: 142, label: 'En\'âm 111 — A\'râf 87' },
+  { juz: 9, surah: 7, ayah: 88, page: 162, label: 'A\'râf 88 — Enfâl 40' },
+  { juz: 10, surah: 8, ayah: 41, page: 182, label: 'Enfâl 41 — Tevbe 92' },
+  { juz: 11, surah: 9, ayah: 93, page: 201, label: 'Tevbe 93 — Hûd 5' },
+  { juz: 12, surah: 11, ayah: 6, page: 222, label: 'Hûd 6 — Yûsuf 52' },
+  { juz: 13, surah: 12, ayah: 53, page: 242, label: 'Yûsuf 53 — İbrâhîm 52' },
+  { juz: 14, surah: 15, ayah: 1, page: 262, label: 'Hicr 1 — Nahl 128' },
+  { juz: 15, surah: 17, ayah: 1, page: 282, label: 'İsrâ 1 — Kehf 74' },
+  { juz: 16, surah: 18, ayah: 75, page: 302, label: 'Kehf 75 — Tâhâ 135' },
+  { juz: 17, surah: 21, ayah: 1, page: 322, label: 'Enbiyâ 1 — Hac 78' },
+  { juz: 18, surah: 23, ayah: 1, page: 342, label: 'Mü\'minûn 1 — Furkân 20' },
+  { juz: 19, surah: 25, ayah: 21, page: 362, label: 'Furkân 21 — Neml 55' },
+  { juz: 20, surah: 27, ayah: 56, page: 382, label: 'Neml 56 — Ankebût 45' },
+  { juz: 21, surah: 29, ayah: 46, page: 402, label: 'Ankebût 46 — Ahzâb 30' },
+  { juz: 22, surah: 33, ayah: 31, page: 422, label: 'Ahzâb 31 — Yâsîn 27' },
+  { juz: 23, surah: 36, ayah: 28, page: 442, label: 'Yâsîn 28 — Zümer 31' },
+  { juz: 24, surah: 39, ayah: 32, page: 462, label: 'Zümer 32 — Fussilet 46' },
+  { juz: 25, surah: 41, ayah: 47, page: 482, label: 'Fussilet 47 — Câsiye 37' },
+  { juz: 26, surah: 46, ayah: 1, page: 502, label: 'Ahkâf 1 — Zâriyât 30' },
+  { juz: 27, surah: 51, ayah: 31, page: 522, label: 'Zâriyât 31 — Hadîd 29' },
+  { juz: 28, surah: 58, ayah: 1, page: 542, label: 'Mücâdele 1 — Tahrîm 12' },
+  { juz: 29, surah: 67, ayah: 1, page: 562, label: 'Mülk 1 — Mürselât 50' },
+  { juz: 30, surah: 78, ayah: 1, page: 582, label: 'Nebe\' 1 — Nâs 6 (Amme Cüzü)' }
+];
+
+// Default meal: Prof. Dr. Suat Yıldırım (tr.yildirim)
+export const TRANSLATIONS = [
+  { id: 'tr.yildirim', name: 'Suat Yıldırım (Varsayılan)' },
+  { id: 'tr.diyanet', name: 'Diyanet İşleri Başkanlığı' },
+  { id: 'tr.vakfi', name: 'Türkiye Diyanet Vakfı' },
+  { id: 'tr.yazir', name: 'Elmalılı Hamdi Yazır' },
+  { id: 'tr.ates', name: 'Süleyman Ateş' },
+  { id: 'tr.bulac', name: 'Ali Bulaç' },
+  { id: 'tr.ozturk', name: 'Yaşar Nuri Öztürk' },
+  { id: 'tr.golpinarli', name: 'Abdulbaki Gölpınarlı' }
+];
+
+/**
+ * Verified YouTube Hatim recordings for Merhum Kurra Hafız Mehmet Çevik Hoca
+ * (Süleymaniye Camii İmam-Hatibi, Abdurrahman Gürses Hoca'nın talebesi).
+ * Includes individual Juz recordings plus multi-Juz Hatim fallback parts & Akra Media archive.
+ */
+export const MEHMET_CEVIK_ARCHIVE = {
+  akraUrl: 'https://akra.media/Medya/ProgramDetay/678/hatim-mehmet-cevik',
+  localFolderHint: 'audio/mehmet-cevik/',
+  juzVideos: {
+    1: { id: '0Lau4liJcBM', title: '1. Cüz — Kurra Hafız Mehmet Çevik' },
+    2: { id: '46HiPgm0LwI', title: '2. Cüz — Kurra Hafız Mehmet Çevik' },
+    3: { id: 'QxSuXiH0Vw8', title: '1–10. Cüz Hatim (1. Kısım) — Mehmet Çevik' },
+    4: { id: 'IOXDriKwQEQ', title: '4. Cüz — Kurra Hafız Mehmet Çevik' },
+    5: { id: 'zf5kndFKHlA', title: '5. Cüz — Kurra Hafız Mehmet Çevik' },
+    6: { id: '0qORJkka2bA', title: '6. Cüz — Kurra Hafız Mehmet Çevik' },
+    7: { id: 'QxSuXiH0Vw8', title: '1–10. Cüz Hatim (1. Kısım) — Mehmet Çevik' },
+    8: { id: '8fDtXh_k8ts', title: '8. Cüz — Kurra Hafız Mehmet Çevik' },
+    9: { id: 'iK9mzpxUNOA', title: '9. Cüz — Kurra Hafız Mehmet Çevik' },
+    10: { id: 'OynNkXfa08k', title: '10. Cüz — Kurra Hafız Mehmet Çevik' },
+    11: { id: '3hZFeleE7mU', title: '11. Cüz — Kurra Hafız Mehmet Çevik' },
+    12: { id: 'CAmJAFqHybs', title: '12. Cüz — Kurra Hafız Mehmet Çevik' },
+    14: { id: 'rhY1jAwn_2U', title: '14. Cüz — Kurra Hafız Mehmet Çevik' },
+    15: { id: '76rRodJD8gQ', title: '15. Cüz — Kurra Hafız Mehmet Çevik' },
+    16: { id: 'KKHOgxf13YY', title: '16. Cüz — Kurra Hafız Mehmet Çevik' },
+    18: { id: 'BF5_qOXWNdk', title: '18. Cüz — Kurra Hafız Mehmet Çevik' },
+    19: { id: 'fbEhGs7U-GU', title: '19. Cüz — Kurra Hafız Mehmet Çevik' },
+    20: { id: 'WssnbJqL3Kk', title: '20. Cüz — Kurra Hafız Mehmet Çevik' },
+    21: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    22: { id: 'luh-60-pYh8', title: '22. Cüz — Kurra Hafız Mehmet Çevik' },
+    23: { id: 'EoJW8BymMpg', title: '23. Cüz — Kurra Hafız Mehmet Çevik' },
+    24: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    25: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    26: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    27: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    28: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    29: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    30: { id: 'KZgvbAmlarY', title: '30. Cüz — Kurra Hafız Mehmet Çevik' }
+  }
+};
+
+export const RECITERS = [
+  {
+    id: 'alafasy',
+    name: 'Mişari Raşid el-Afasi',
+    ar: 'مشاري راشد العفاسي',
+    initials: 'MA',
+    style: 'Ayet Ayet · Murattal · Kuveyt',
+    mode: 'ayah',
+    everyAyah: 'Alafasy_128kbps',
+    islamicNet: { edition: 'ar.alafasy', bitrate: 128 }
+  },
+  {
+    id: 'mehmet_cevik',
+    name: 'Kurra Hafız Mehmet Çevik Hoca',
+    ar: 'الحافظ محمد چويك',
+    initials: 'MÇ',
+    style: 'İstanbul Tavrı · Cüz Hatmi & Özel MP3',
+    mode: 'hatim',
+    everyAyah: null,
+    islamicNet: null,
+    localBase: 'audio/mehmet-cevik'
+  },
+  {
+    id: 'abdulbasit_murattal',
+    name: 'Abdulbasit Abdussamed',
+    ar: 'عبد الباسط عبد الصمد',
+    initials: 'AA',
+    style: 'Ayet Ayet · Murattal · Mısır',
+    mode: 'ayah',
+    everyAyah: 'Abdul_Basit_Murattal_192kbps',
+    islamicNet: { edition: 'ar.abdulbasitmurattal', bitrate: 192 }
+  },
+  {
+    id: 'abdulbasit_mujawwad',
+    name: 'Abdulbasit Abdussamed (Mücevved)',
+    ar: 'عبد الباسط — مجود',
+    initials: 'AM',
+    style: 'Ayet Ayet · Mücevved · Mısır',
+    mode: 'ayah',
+    everyAyah: 'Abdul_Basit_Mujawwad_128kbps',
+    islamicNet: { edition: 'ar.abdulbasitmujawwad', bitrate: 128 }
+  },
+  {
+    id: 'husary',
+    name: 'Mahmud Halil el-Husari',
+    ar: 'محمود خليل الحصري',
+    initials: 'MH',
+    style: 'Ayet Ayet · Murattal · Mısır',
+    mode: 'ayah',
+    everyAyah: 'Husary_128kbps',
+    islamicNet: { edition: 'ar.husary', bitrate: 128 }
+  },
+  {
+    id: 'husary_mujawwad',
+    name: 'Mahmud Halil el-Husari (Mücevved)',
+    ar: 'الحصري — مجود',
+    initials: 'HM',
+    style: 'Ayet Ayet · Mücevved · Mısır',
+    mode: 'ayah',
+    everyAyah: 'Husary_128kbps_Mujawwad',
+    islamicNet: { edition: 'ar.husarymujawwad', bitrate: 128 }
+  },
+  {
+    id: 'minshawi',
+    name: 'Muhammed Sıddık el-Minşavi',
+    ar: 'محمد صديق المنشاوي',
+    initials: 'MM',
+    style: 'Ayet Ayet · Murattal · Mısır',
+    mode: 'ayah',
+    everyAyah: 'Minshawy_Murattal_128kbps',
+    islamicNet: { edition: 'ar.minshawi', bitrate: 128 }
+  },
+  {
+    id: 'maher',
+    name: 'Mahir el-Muaykili',
+    ar: 'ماهر المعيقلي',
+    initials: 'MK',
+    style: 'Ayet Ayet · Murattal · Mekke',
+    mode: 'ayah',
+    everyAyah: 'MaherAlMuaiqly128kbps',
+    islamicNet: { edition: 'ar.mahermuaiqly', bitrate: 128 }
+  },
+  {
+    id: 'sudais',
+    name: 'Abdurrahman es-Sudeys',
+    ar: 'عبد الرحمن السديس',
+    initials: 'AS',
+    style: 'Ayet Ayet · Kâbe İmamı',
+    mode: 'ayah',
+    everyAyah: 'Abdurrahmaan_As-Sudais_192kbps',
+    islamicNet: { edition: 'ar.abdurrahmaansudais', bitrate: 192 }
+  },
+  {
+    id: 'shuraym',
+    name: 'Suud eş-Şureym',
+    ar: 'سعود الشريم',
+    initials: 'SŞ',
+    style: 'Ayet Ayet · Kâbe İmamı',
+    mode: 'ayah',
+    everyAyah: 'Saood_ash-Shuraym_128kbps',
+    islamicNet: { edition: 'ar.saoodshuraym', bitrate: 128 }
+  },
+  {
+    id: 'dosari',
+    name: 'Yasser el-Dosari',
+    ar: 'ياسر الدوسري',
+    initials: 'YD',
+    style: 'Ayet Ayet · Kâbe İmamı',
+    mode: 'ayah',
+    everyAyah: 'Yasser_Ad-Dussary_128kbps',
+    islamicNet: null
+  },
+  {
+    id: 'hudhaify',
+    name: 'Ali el-Huzeyfi',
+    ar: 'علي بن عبد الرحمن الحذيفي',
+    initials: 'AH',
+    style: 'Ayet Ayet · Medine',
+    mode: 'ayah',
+    everyAyah: 'Hudhaify_128kbps',
+    islamicNet: { edition: 'ar.hudhaify', bitrate: 128 }
+  },
+  {
+    id: 'shaatree',
+    name: 'Ebu Bekir eş-Şatri',
+    ar: 'أبو بكر الشاطري',
+    initials: 'EŞ',
+    style: 'Ayet Ayet · Cidde',
+    mode: 'ayah',
+    everyAyah: 'Abu_Bakr_Ash-Shaatree_128kbps',
+    islamicNet: { edition: 'ar.shaatree', bitrate: 128 }
+  },
+  {
+    id: 'tr_vakfi_audio',
+    name: 'Türkçe Sesli Meal (Diyanet Vakfı)',
+    ar: 'الترجمة التركية الصوتية',
+    initials: 'TR',
+    style: 'Ayet Ayet · Türkçe Sesli Meal',
+    mode: 'ayah',
+    everyAyah: null,
+    islamicNet: { edition: 'tr.vakfi-audio', bitrate: 128 }
+  }
+];
+
+export const FALLBACK_FATIHA = {
+  surahNumber: 1,
+  pageNumber: 1,
+  translationId: 'tr.yildirim',
+  ayahs: [
+    {
+      number: 1,
+      surahNumber: 1,
+      numberInSurah: 1,
+      page: 1,
+      juz: 1,
+      sajda: false,
+      arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+      transliteration: 'Bismillâhirrahmânirrahîm.',
+      translation: 'Rahmân ve Rahîm Allah\'ın adıyla.'
+    },
+    {
+      number: 2,
+      surahNumber: 1,
+      numberInSurah: 2,
+      page: 1,
+      juz: 1,
+      sajda: false,
+      arabic: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ',
+      transliteration: 'Elhamdü lillâhi rabbil\'âlemîn.',
+      translation: 'Hamd, bütün âlemlerin Rabbi Allah\'a mahsustur.'
+    },
+    {
+      number: 3,
+      surahNumber: 1,
+      numberInSurah: 3,
+      page: 1,
+      juz: 1,
+      sajda: false,
+      arabic: 'ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+      transliteration: 'Errahmânirrahîm.',
+      translation: 'O Rahmândır, Rahîmdir.'
+    },
+    {
+      number: 4,
+      surahNumber: 1,
+      numberInSurah: 4,
+      page: 1,
+      juz: 1,
+      sajda: false,
+      arabic: 'مَٰلِكِ يَوْمِ ٱلدِّينِ',
+      transliteration: 'Mâliki yevmiddîn.',
+      translation: 'Din gününün, hesap gününün tek hâkimidir.'
+    },
+    {
+      number: 5,
+      surahNumber: 1,
+      numberInSurah: 5,
+      page: 1,
+      juz: 1,
+      sajda: false,
+      arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+      transliteration: 'İyyâke na\'büdü ve iyyâke neste\'în.',
+      translation: 'Yalnız Sana ibadet eder, yalnız Senden medet umarız.'
+    },
+    {
+      number: 6,
+      surahNumber: 1,
+      numberInSurah: 6,
+      page: 1,
+      juz: 1,
+      sajda: false,
+      arabic: 'ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ',
+      transliteration: 'İhdinessırâtal müstakîm.',
+      translation: 'Bize doğru yolu, hidâyet yolunu göster.'
+    },
+    {
+      number: 7,
+      surahNumber: 1,
+      numberInSurah: 7,
+      page: 1,
+      juz: 1,
+      sajda: false,
+      arabic: 'صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ',
+      transliteration: 'Sırâtallezîne en\'amte aleyhim ğayrilmağdûbi aleyhim ve leddâllîn.',
+      translation: 'Nimetine erdirdiğin kimselerin yolunu; gazaba uğrayanların ve sapıtanların yolunu değil!'
+    }
+  ]
+};
+
+export function normalizeTurkish(str) {
+  return (str || '')
+    .toLowerCase()
+    .replace(/â/g, 'a')
+    .replace(/î/g, 'i')
+    .replace(/û/g, 'u')
+    .replace(/ı/g, 'i')
+    .replace(/İ/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/['’\-]/g, '')
+    .trim();
+}
+
+export function toArabicDigits(num) {
+  const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return String(num).replace(/\d/g, (d) => digits[Number(d)]);
+}
+
+export function getSurahMeta(surahNumber) {
+  return SURAHS.find((s) => s.number === Number(surahNumber)) || SURAHS[0];
+}
+
+export function getReciterById(id) {
+  return RECITERS.find((r) => r.id === id) || RECITERS[0];
+}
+
+export function getTranslationName(id) {
+  return TRANSLATIONS.find((t) => t.id === id)?.name || 'Suat Yıldırım';
+}
