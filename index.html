@@ -128,6 +128,15 @@
         <span class="pill-toggle-label">Ok</span>
       </button>
 
+      <button type="button" class="pill-toggle-btn hafiz-top-btn" id="hafizlikToggleBtn" aria-pressed="false" title="Hafızlık Modu ve Ücretsiz Kıraat Kontrolü">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+        </svg>
+        <span class="pill-toggle-label">Hafızlık</span>
+      </button>
+
       <button type="button" class="icon-btn" id="themeCycleBtn" aria-label="Temayı değiştir" title="Tema: Gündüz / Sepya / Gece">
         <svg class="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="5" />
@@ -167,11 +176,65 @@
 
       <!-- Besmele Banner (only in Ayah List mode when applicable) -->
       <div class="bismillah-banner hidden" id="bismillahBanner" dir="rtl" lang="ar">
-        بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+        بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيمِ
       </div>
 
       <!-- Inline Status / Offline Banner -->
       <div class="status-banner hidden" id="statusBanner" role="status"></div>
+
+      <!-- Hafızlık Modu & Ücretsiz Kıraat Kontrolü Paneli -->
+      <section class="hafizlik-panel hidden" id="hafizlikPanel" aria-label="Hafızlık modu ve ücretsiz kıraat kontrolü">
+        <div class="hafiz-top-row">
+          <div class="hafiz-primary-controls">
+            <button type="button" class="hafiz-mic-btn" id="hafizMicBtn" title="Mikrofonla ücretsiz canlı kıraat kontrolünü başlat / durdur">
+              <span class="hafiz-mic-dot" aria-hidden="true"></span>
+              <span id="hafizMicLabel">Mikrofonla Oku (Kıraat Kontrolü)</span>
+            </button>
+
+            <div class="hafiz-seg-group" id="hafizMaskGroup" role="group" aria-label="Ezber gizleme seviyesi">
+              <button type="button" class="hafiz-seg-btn active" data-hafiz-mask="first-word" title="Her ayetin ilk kelimesini ipucu olarak göster, kalanını gizle">İlk Kelime Açık</button>
+              <button type="button" class="hafiz-seg-btn" data-hafiz-mask="all-hidden" title="Tüm kelimeleri gizle, okudukça aç">Tam Gizle</button>
+              <button type="button" class="hafiz-seg-btn" data-hafiz-mask="visible" title="Metin açıkken okuduğun kelimeleri takip et ve hataları işaretle">Metin Açık</button>
+            </div>
+          </div>
+
+          <div class="hafiz-range-actions">
+            <div class="hafiz-range-box" title="Çalışılacak ayet aralığı">
+              <select id="hafizStartSelect" class="hafiz-select" aria-label="Başlangıç ayeti"></select>
+              <span class="hafiz-range-sep">–</span>
+              <select id="hafizEndSelect" class="hafiz-select" aria-label="Bitiş ayeti"></select>
+            </div>
+
+            <button type="button" class="hafiz-action-btn" id="hafizHintBtn" title="Sıradaki kelimeyi ipucu olarak aç (Kısayol: H)">İpucu Aç</button>
+            <button type="button" class="hafiz-action-btn" id="hafizListenReciterBtn" title="Seçili kariden bu ayetin doğru okunuşunu dinle">Doğrusunu Dinle</button>
+            <button type="button" class="hafiz-action-btn" id="hafizResetBtn" title="İşaretleri sıfırla ve baştan dene">Sıfırla</button>
+            <button type="button" class="icon-btn-sm" id="hafizCloseBtn" aria-label="Hafızlık modunu kapat" title="Hafızlık Modunu Kapat">✕</button>
+          </div>
+        </div>
+
+        <div class="hafiz-bottom-row">
+          <div class="hafiz-status-box">
+            <span class="hafiz-target-badge" id="hafizTargetBadge">1:1</span>
+            <span class="hafiz-score-text" id="hafizScoreText">Doğru: 0 · Hata: 0 · %100</span>
+            <span class="hafiz-heard-text" id="hafizHeardText">Mikrofona tıklayıp Arapça okumaya başlayın veya gizli kelimelere tıklayarak kontrol edin.</span>
+          </div>
+
+          <div class="hafiz-extra-tools">
+            <label class="hafiz-check-pill" title="Ezber çalışırken Türkçe meali bulanıklaştır">
+              <input type="checkbox" id="hafizHideMealCheck" checked />
+              <span>Meali Gizle</span>
+            </label>
+            <label class="hafiz-check-pill" title="Yanlış okunan kelimede mikrofonu durdurup kariden doğrusunu dinlet">
+              <input type="checkbox" id="hafizAutoPlayCheck" />
+              <span>Hatada Kariden Dinlet</span>
+            </label>
+            <button type="button" class="hafiz-voice-btn" id="hafizRecordVoiceBtn" title="Kendi sesinizi kaydedip kari ile yan yana kıyaslayın (tüm tarayıcılarda ücretsiz)">⏺ Sesimi Kaydet</button>
+            <button type="button" class="hafiz-voice-btn hidden" id="hafizPlayVoiceBtn" title="Kaydettiğiniz okuyuşunuzu dinleyin">▶ Kaydımı Dinle</button>
+          </div>
+        </div>
+
+        <div class="hafiz-mistake-strip hidden" id="hafizMistakeStrip" aria-live="polite"></div>
+      </section>
 
       <!-- Verses / Herkülnağme Mushaf Render Surface -->
       <section class="verses-surface" id="versesSurface" aria-label="Kur'an sayfası ve meali">
@@ -209,7 +272,7 @@
       </section>
 
       <footer class="site-credit">
-        <p>Varsayılan Meal: Prof. Dr. Suat Yıldırım · Metin: AlQuran Cloud (Osmanî Hat) · Tilavet: EveryAyah, Islamic Network &amp; Kurra Hafız Mehmet Çevik.</p>
+        <p>Mealler: Prof. Dr. Suat Yıldırım (Varsayılan), Diyanet İşleri Başkanlığı &amp; Elmalılı Hamdi Yazır · Hafızlık &amp; Kıraat Kontrolü · Tilavet: Kurra Hafız Mehmet Çevik Hoca &amp; Seçkin Kariler.</p>
       </footer>
     </div>
   </main>

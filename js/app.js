@@ -12,6 +12,7 @@ import {
   JUZ_LIST,
   TRANSLATIONS,
   RECITERS,
+  BESMELE_ARABIC,
   normalizeTurkish,
   toArabicDigits,
   getSurahMeta,
@@ -22,6 +23,7 @@ import {
 } from './data.js';
 import { fetchSurah, fetchMushafPage, searchMealText } from './api.js';
 import { RecitationPlayer } from './player.js';
+import { HafizlikController } from './hafizlik.js';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -52,9 +54,13 @@ function loadPrefs() {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return { ...DEFAULT_PREFS };
     const parsed = JSON.parse(raw);
+    const validMeal = TRANSLATIONS.some((t) => t.id === parsed.translationId)
+      ? parsed.translationId
+      : DEFAULT_PREFS.translationId;
     return {
       ...DEFAULT_PREFS,
       ...parsed,
+      translationId: validMeal,
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []
     };
   } catch {
@@ -160,10 +166,31 @@ const dom = {
   topPlayBtn: document.getElementById('topPlayBtn'),
   topPlayLabel: document.getElementById('topPlayLabel'),
   okTakibiToggleBtn: document.getElementById('okTakibiToggleBtn'),
+  hafizlikToggleBtn: document.getElementById('hafizlikToggleBtn'),
   themeCycleBtn: document.getElementById('themeCycleBtn'),
   themeIconSun: document.querySelector('.theme-icon-sun'),
   themeIconMoon: document.querySelector('.theme-icon-moon'),
   settingsToggleBtn: document.getElementById('settingsToggleBtn'),
+
+  // Hafızlık Modu & Kıraat Kontrolü Panel
+  hafizlikPanel: document.getElementById('hafizlikPanel'),
+  hafizMicBtn: document.getElementById('hafizMicBtn'),
+  hafizMicLabel: document.getElementById('hafizMicLabel'),
+  hafizMaskGroup: document.getElementById('hafizMaskGroup'),
+  hafizStartSelect: document.getElementById('hafizStartSelect'),
+  hafizEndSelect: document.getElementById('hafizEndSelect'),
+  hafizHintBtn: document.getElementById('hafizHintBtn'),
+  hafizListenReciterBtn: document.getElementById('hafizListenReciterBtn'),
+  hafizResetBtn: document.getElementById('hafizResetBtn'),
+  hafizCloseBtn: document.getElementById('hafizCloseBtn'),
+  hafizTargetBadge: document.getElementById('hafizTargetBadge'),
+  hafizScoreText: document.getElementById('hafizScoreText'),
+  hafizHeardText: document.getElementById('hafizHeardText'),
+  hafizHideMealCheck: document.getElementById('hafizHideMealCheck'),
+  hafizAutoPlayCheck: document.getElementById('hafizAutoPlayCheck'),
+  hafizRecordVoiceBtn: document.getElementById('hafizRecordVoiceBtn'),
+  hafizPlayVoiceBtn: document.getElementById('hafizPlayVoiceBtn'),
+  hafizMistakeStrip: document.getElementById('hafizMistakeStrip'),
 
   // Reader Surface & Slim Header
   surahSlimHeader: document.getElementById('surahSlimHeader'),
@@ -296,11 +323,9 @@ function buildWordSpansHtml(arabicText, ayahIdx) {
     .join(' ');
 }
 
-const BESMELE_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
-
 /** Besmele as Ok Takibi word spans, keyed "b{ayahIdx}" for the following ayah 1. */
 function buildBesmeleSpansHtml(ayahIdx) {
-  return buildWordSpansHtml(BESMELE_TEXT, `b${ayahIdx}`);
+  return buildWordSpansHtml(BESMELE_ARABIC, `b${ayahIdx}`);
 }
 
 function getWordIndexForProgress(ayahIdx, rawProgress, fromEnvelope = false) {
@@ -484,6 +509,205 @@ const player = new RecitationPlayer({
     }
   }
 });
+
+// ============================================================================
+// Hafızlık Modu & Ücretsiz Kıraat Kontrolü
+// ============================================================================
+const hafizlik = new HafizlikController({
+  onBeforeListen: () => {
+    if (player.isPlaying) {
+      player.pause();
+    }
+  },
+  onCursorMove: (ayahIdx, wordIdx) => {
+    positionOkPointer(ayahIdx, wordIdx);
+    if (state.prefs.autoScroll && state.currentData?.ayahs?.[ayahIdx]) {
+      const a = state.currentData.ayahs[ayahIdx];
+      scrollToAyahKey(a.surahNumber, a.numberInSurah, 'nearest');
+    }
+  },
+  onMistake: (entry) => {
+    const sMeta = getSurahMeta(entry.surahNumber);
+    if (dom.hafizHeardText) {
+      dom.hafizHeardText.textContent = `Hata (${sMeta.tr} ${entry.numberInSurah}. ayet) — Beklenen: ${entry.expected} · Duyulan: ${entry.heard}`;
+    }
+  },
+  onRequestPlayAyah: (ayahIdx, entry) => {
+    const sMeta = getSurahMeta(entry.surahNumber);
+    showToast(`Hata: ${sMeta.tr} ${entry.numberInSurah}. ayetin doğru okunuşu çalınıyor`);
+    player.playAyahIndex(ayahIdx);
+  },
+  onComplete: (stats) => {
+    showToast(`Tebrikler! Bölüm tamamlandı — Doğruluk: %${stats.accuracy} (${stats.correct} doğru, ${stats.mistakes} hata)`);
+    syncHafizlikDomState(stats);
+  },
+  onStatusMessage: (msg) => {
+    showToast(msg);
+  },
+  onUpdate: (stats) => {
+    syncHafizlikDomState(stats);
+  }
+});
+
+function populateHafizRangeSelects() {
+  if (!dom.hafizStartSelect || !dom.hafizEndSelect || !state.currentData?.ayahs) return;
+  const ayahs = state.currentData.ayahs;
+  const optionsHtml = ayahs
+    .map((a, idx) => {
+      const meta = getSurahMeta(a.surahNumber);
+      return `<option value="${idx}">${escapeHtml(meta.tr)} ${a.numberInSurah}. Ayet</option>`;
+    })
+    .join('');
+
+  dom.hafizStartSelect.innerHTML = optionsHtml;
+  dom.hafizEndSelect.innerHTML = optionsHtml;
+  dom.hafizStartSelect.value = '0';
+  dom.hafizEndSelect.value = String(Math.max(0, ayahs.length - 1));
+}
+
+function toggleHafizlikMode(forceFlag = null) {
+  const next = forceFlag !== null ? Boolean(forceFlag) : !hafizlik.enabled;
+  if (next && !state.prefs.okTakibi) {
+    state.prefs.okTakibi = true;
+    applyOkTakibiSettings();
+  }
+  hafizlik.setEnabled(next);
+  dom.hafizlikToggleBtn?.classList.toggle('active', next);
+  dom.hafizlikToggleBtn?.setAttribute('aria-pressed', String(next));
+  dom.hafizlikPanel?.classList.toggle('hidden', !next);
+
+  if (next) {
+    showToast('Hafızlık Modu açıldı — Mikrofonla ücretsiz kıraat kontrolü yapabilirsiniz.');
+  }
+}
+
+function syncHafizlikDomState(stats = hafizlik.getStats()) {
+  if (!dom.versesSurface) return;
+  const active = hafizlik.enabled;
+
+  dom.versesSurface.classList.toggle('hafiz-active', active);
+  dom.versesSurface.classList.toggle('hafiz-hide-meal', active && hafizlik.hideMeal);
+
+  if (!active) {
+    dom.versesContent.querySelectorAll('.q-word').forEach((el) => {
+      el.classList.remove(
+        'hafiz-masked',
+        'hafiz-correct',
+        'hafiz-mistake',
+        'hafiz-revealed',
+        'hafiz-target',
+        'hafiz-out-of-range'
+      );
+    });
+    return;
+  }
+
+  // Update panel buttons & badges
+  dom.hafizMicBtn?.classList.toggle('listening', stats.isListening);
+  if (dom.hafizMicLabel) {
+    if (!stats.isSpeechSupported) {
+      dom.hafizMicLabel.textContent = 'Canlı Ses Tanıma Yok (Chrome/Edge Önerilir)';
+    } else {
+      dom.hafizMicLabel.textContent = stats.isListening
+        ? 'Dinleniyor... Durdur'
+        : 'Mikrofonla Oku (Kıraat Kontrolü)';
+    }
+  }
+
+  dom.hafizMaskGroup?.querySelectorAll('[data-hafiz-mask]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.hafizMask === hafizlik.maskMode);
+  });
+
+  if (dom.hafizRecordVoiceBtn) {
+    dom.hafizRecordVoiceBtn.classList.toggle('recording', stats.isRecordingAudio);
+    dom.hafizRecordVoiceBtn.textContent = stats.isRecordingAudio ? '⏹ Kaydı Bitir' : '⏺ Sesimi Kaydet';
+  }
+  if (dom.hafizPlayVoiceBtn) {
+    dom.hafizPlayVoiceBtn.classList.toggle('hidden', !stats.hasRecordedAudio);
+  }
+
+  if (dom.hafizTargetBadge) {
+    if (stats.completed) {
+      dom.hafizTargetBadge.textContent = 'Tamamlandı ✓';
+    } else if (stats.currentTarget) {
+      const meta = getSurahMeta(stats.currentTarget.surahNumber);
+      dom.hafizTargetBadge.textContent = `${meta.tr} ${stats.currentTarget.numberInSurah}`;
+    } else {
+      dom.hafizTargetBadge.textContent = 'Hazır';
+    }
+  }
+
+  if (dom.hafizScoreText) {
+    dom.hafizScoreText.textContent = `Doğru: ${stats.correct}/${stats.total} · Hata: ${stats.mistakes} · %${stats.accuracy}`;
+  }
+
+  if (dom.hafizHeardText) {
+    if (stats.isListening && stats.lastHeardText) {
+      dom.hafizHeardText.textContent = `Algılanan: "${stats.lastHeardText}"`;
+    } else if (stats.isListening) {
+      dom.hafizHeardText.textContent = 'Mikrofon açık — Arapça ayeti okumaya başlayın...';
+    } else if (stats.completed) {
+      dom.hafizHeardText.textContent = 'Seçili ayet aralığı tamamlandı. Tekrar okumak için Sıfırla düğmesine basın.';
+    } else if (!stats.mistakes) {
+      dom.hafizHeardText.textContent =
+        'Mikrofonla ücretsiz kıraat kontrolü başlatın veya gizli kelimelere tıklayarak ezberinizi sınayın.';
+    }
+  }
+
+  // Render clickable mistake chips
+  if (dom.hafizMistakeStrip) {
+    if (stats.mistakeLog.length === 0) {
+      dom.hafizMistakeStrip.classList.add('hidden');
+      dom.hafizMistakeStrip.innerHTML = '';
+    } else {
+      dom.hafizMistakeStrip.classList.remove('hidden');
+      const chips = stats.mistakeLog
+        .slice(-10)
+        .map(
+          (m) =>
+            `<button type="button" class="hafiz-mistake-chip" data-hafiz-jump-ayah="${m.ayahIdx}" data-hafiz-jump-word="${m.wordIdx}" title="Duyulan: ${escapeHtml(m.heard)} — Doğrusunu kariden dinlemek için tıklayın">
+              <span>${m.surahNumber}:${m.numberInSurah}</span>
+              <span class="hafiz-mistake-ar" dir="rtl" lang="ar">${escapeHtml(m.expected)}</span>
+            </button>`
+        )
+        .join('');
+      dom.hafizMistakeStrip.innerHTML = `<span class="hafiz-mistake-label">Hatalı / Atlanan Kelimeler (dinlemek için tıklayın):</span>${chips}`;
+    }
+  }
+
+  // Update word classes on Mushaf / Ayah List surface
+  const targetAyah = stats.currentTarget?.ayahIdx;
+  const targetWord = stats.currentTarget?.wordIdx;
+
+  dom.versesContent.querySelectorAll('.q-word').forEach((el) => {
+    const rawA = el.dataset.ayahIdx || '';
+    if (rawA.startsWith('b')) {
+      el.classList.remove('hafiz-masked', 'hafiz-correct', 'hafiz-mistake', 'hafiz-revealed', 'hafiz-target');
+      return;
+    }
+
+    const aIdx = Number(rawA);
+    const wIdx = Number(el.dataset.wordIdx);
+    const inRange = aIdx >= hafizlik.rangeStartIdx && aIdx <= hafizlik.rangeEndIdx;
+
+    el.classList.toggle('hafiz-out-of-range', !inRange);
+    if (!inRange) {
+      el.classList.remove('hafiz-masked', 'hafiz-correct', 'hafiz-mistake', 'hafiz-revealed', 'hafiz-target');
+      return;
+    }
+
+    const wState = hafizlik.wordStates.get(`${aIdx}:${wIdx}`);
+    const shouldMaskByDefault =
+      hafizlik.maskMode === 'all-hidden' || (hafizlik.maskMode === 'first-word' && wIdx > 0);
+    const isMasked = shouldMaskByDefault && !wState;
+
+    el.classList.toggle('hafiz-masked', isMasked);
+    el.classList.toggle('hafiz-correct', wState === 'correct');
+    el.classList.toggle('hafiz-mistake', wState === 'mistake');
+    el.classList.toggle('hafiz-revealed', wState === 'revealed');
+    el.classList.toggle('hafiz-target', !stats.completed && aIdx === targetAyah && wIdx === targetWord);
+  });
+}
 
 // ============================================================================
 // Preferences Application
@@ -963,6 +1187,8 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
     }
 
     player.setPlaylist(combinedAyahs, startIdx, { keepHatimPosition: Boolean(options.keepHatimPosition) });
+    hafizlik.setAyahs(combinedAyahs);
+    populateHafizRangeSelects();
     const firstAyah = combinedAyahs[startIdx] || combinedAyahs[0];
     updateTrackSummaryLabel();
     updateHeaderAndPositionBar();
@@ -1035,6 +1261,8 @@ async function loadSurah(surahNumber, targetAyah = null, updateHash = true) {
 
     const startIdx = targetAyah ? Math.max(0, Math.min(data.ayahs.length - 1, targetAyah - 1)) : 0;
     player.setPlaylist(data.ayahs, startIdx);
+    hafizlik.setAyahs(data.ayahs);
+    populateHafizRangeSelects();
     updateTrackSummaryLabel();
     updateHeaderAndPositionBar();
     renderVerses();
@@ -1214,6 +1442,7 @@ function renderVerses() {
   }
 
   highlightPlayingAyah();
+  syncHafizlikDomState();
   if (state.prefs.okTakibi) {
     requestAnimationFrame(() => positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx));
   }
@@ -2052,28 +2281,38 @@ function bindEvents() {
     }
 
     const wordSpan = e.target.closest('.q-word');
-    if (wordSpan && state.prefs.okTakibi) {
+    if (wordSpan) {
       const rawA = wordSpan.dataset.ayahIdx || '0';
       const aIdx = rawA.startsWith('b') ? rawA : Number(rawA);
       const wIdx = Number(wordSpan.dataset.wordIdx);
-      positionOkPointer(aIdx, wIdx);
 
-      // While Mehmet Çevik Hoca is actively reciting, clicking any Arabic word
-      // immediately locks Ok Takibi onto that exact word WITHOUT interrupting the audio!
-      if (player._isYouTubeActive() && player.isPlaying && state.currentData?.ayahs?.[aIdx]) {
-        const ayah = state.currentData.ayahs[aIdx];
-        const thresholds = state.wordWeightsByAyah[aIdx] || [];
-        const wordFrac = wIdx > 0 && thresholds[wIdx - 1] ? thresholds[wIdx - 1] : 0;
-        if (player.syncHatimToWord(ayah.page, aIdx, wordFrac)) {
-          highlightPlayingAyah();
-          showToast('Ok bu kelimeye hizalandı');
+      // In Hafızlık Mode, clicking a masked Arabic word reveals/peeks it without playing the whole ayah
+      if (hafizlik.enabled && typeof aIdx === 'number') {
+        if (hafizlik.handleWordClick(aIdx, wIdx)) {
           return;
+        }
+      }
+
+      if (state.prefs.okTakibi) {
+        positionOkPointer(aIdx, wIdx);
+
+        // While Mehmet Çevik Hoca is actively reciting, clicking any Arabic word
+        // immediately locks Ok Takibi onto that exact word WITHOUT interrupting the audio!
+        if (player._isYouTubeActive() && player.isPlaying && state.currentData?.ayahs?.[aIdx]) {
+          const ayah = state.currentData.ayahs[aIdx];
+          const thresholds = state.wordWeightsByAyah[aIdx] || [];
+          const wordFrac = wIdx > 0 && thresholds[wIdx - 1] ? thresholds[wIdx - 1] : 0;
+          if (player.syncHatimToWord(ayah.page, aIdx, wordFrac)) {
+            highlightPlayingAyah();
+            showToast('Ok bu kelimeye hizalandı');
+            return;
+          }
         }
       }
     }
 
     const mushafSpan = e.target.closest('[data-mushaf-index]');
-    if (mushafSpan) {
+    if (mushafSpan && !hafizlik.enabled) {
       const idx = Number(mushafSpan.dataset.mushafIndex);
       if (
         state.prefs.viewMode === 'mushaf' ||
@@ -2091,6 +2330,66 @@ function bindEvents() {
     if (mealRow) {
       player.playAyahIndex(Number(mealRow.dataset.mealRowIndex));
     }
+  });
+
+  // Hafızlık Modu & Ücretsiz Kıraat Kontrolü Events
+  dom.hafizlikToggleBtn?.addEventListener('click', () => toggleHafizlikMode());
+  dom.hafizCloseBtn?.addEventListener('click', () => toggleHafizlikMode(false));
+  dom.hafizMicBtn?.addEventListener('click', () => hafizlik.toggleListening());
+
+  dom.hafizMaskGroup?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-hafiz-mask]');
+    if (!btn) return;
+    hafizlik.setMaskMode(btn.dataset.hafizMask);
+  });
+
+  const handleHafizRangeChange = () => {
+    const s = Number(dom.hafizStartSelect.value) || 0;
+    const end = Math.max(s, Number(dom.hafizEndSelect.value) || s);
+    dom.hafizEndSelect.value = String(end);
+    hafizlik.setRange(s, end);
+  };
+  dom.hafizStartSelect?.addEventListener('change', handleHafizRangeChange);
+  dom.hafizEndSelect?.addEventListener('change', handleHafizRangeChange);
+
+  dom.hafizHintBtn?.addEventListener('click', () => {
+    const revealed = hafizlik.revealNextHint();
+    if (!revealed) {
+      showToast('Bu aralıktaki tüm kelimeler zaten açıldı.');
+    }
+  });
+
+  dom.hafizListenReciterBtn?.addEventListener('click', () => {
+    hafizlik.stopListening();
+    const stats = hafizlik.getStats();
+    const targetIdx = stats.currentTarget ? stats.currentTarget.ayahIdx : hafizlik.rangeStartIdx;
+    player.playAyahIndex(targetIdx);
+  });
+
+  dom.hafizResetBtn?.addEventListener('click', () => {
+    hafizlik.resetProgress(true);
+    showToast('Hafızlık ilerlemesi sıfırlandı.');
+  });
+
+  dom.hafizHideMealCheck?.addEventListener('change', (e) => {
+    hafizlik.setHideMeal(e.target.checked);
+  });
+
+  dom.hafizAutoPlayCheck?.addEventListener('change', (e) => {
+    hafizlik.setAutoPlayCorrectOnMistake(e.target.checked);
+  });
+
+  dom.hafizRecordVoiceBtn?.addEventListener('click', () => hafizlik.toggleVoiceRecording());
+  dom.hafizPlayVoiceBtn?.addEventListener('click', () => hafizlik.playRecordedVoice());
+
+  dom.hafizMistakeStrip?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-hafiz-jump-ayah]');
+    if (!chip) return;
+    const aIdx = Number(chip.dataset.hafizJumpAyah);
+    const wIdx = Number(chip.dataset.hafizJumpWord);
+    hafizlik.stopListening();
+    positionOkPointer(aIdx, wIdx);
+    player.playAyahIndex(aIdx);
   });
 
   dom.versesContent.addEventListener('dblclick', (e) => {
@@ -2220,6 +2519,12 @@ function bindEvents() {
     }
 
     if (isTyping) return;
+
+    if ((e.key === 'h' || e.key === 'H') && hafizlik.enabled) {
+      e.preventDefault();
+      hafizlik.revealNextHint();
+      return;
+    }
 
     if (e.code === 'Space') {
       e.preventDefault();

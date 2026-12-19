@@ -2721,3 +2721,312 @@ input[type="range"] {
     gap: 6px;
   }
 }
+
+/* ==========================================================================
+   Hafızlık Modu & Ücretsiz Kıraat Kontrolü
+   ========================================================================== */
+.hafizlik-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--gold-border);
+  border-radius: 14px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 22px rgba(20, 40, 32, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hafiz-top-row,
+.hafiz-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hafiz-primary-controls,
+.hafiz-range-actions,
+.hafiz-extra-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hafiz-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hafiz-mic-btn:hover {
+  background: var(--accent-hover);
+}
+
+.hafiz-mic-btn.listening {
+  background: var(--ok-red);
+  border-color: var(--ok-red);
+  box-shadow: 0 0 0 4px rgba(198, 54, 44, 0.18);
+}
+
+.hafiz-mic-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.hafiz-mic-btn.listening .hafiz-mic-dot {
+  animation: hafizPulse 1.1s infinite ease-in-out;
+}
+
+@keyframes hafizPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.45; }
+}
+
+.hafiz-seg-group {
+  display: inline-flex;
+  background: var(--bg-surface-soft);
+  padding: 3px;
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.hafiz-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hafiz-seg-btn.active {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.hafiz-range-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-surface-soft);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.hafiz-select {
+  border: none;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.hafiz-range-sep {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.hafiz-action-btn,
+.hafiz-voice-btn {
+  border: 1px solid rgba(127, 136, 130, 0.26);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.hafiz-action-btn:hover,
+.hafiz-voice-btn:hover {
+  background: var(--bg-surface-soft);
+  border-color: var(--gold);
+}
+
+.hafiz-voice-btn.recording {
+  background: rgba(198, 54, 44, 0.12);
+  color: var(--ok-red);
+  border-color: var(--ok-red);
+}
+
+.hafiz-bottom-row {
+  padding-top: 8px;
+  border-top: 1px dashed rgba(169, 127, 52, 0.25);
+}
+
+.hafiz-status-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.hafiz-target-badge {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid var(--gold-border);
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.hafiz-score-text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.hafiz-heard-text {
+  font-size: 0.77rem;
+  color: var(--ink-secondary);
+}
+
+.hafiz-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: var(--bg-surface-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.hafiz-check-pill input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.hafiz-mistake-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid rgba(198, 54, 44, 0.16);
+}
+
+.hafiz-mistake-label {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--ok-red);
+}
+
+.hafiz-mistake-chip {
+  border: 1px solid rgba(198, 54, 44, 0.32);
+  background: rgba(198, 54, 44, 0.08);
+  color: var(--ink-primary);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.74rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hafiz-mistake-chip:hover {
+  background: rgba(198, 54, 44, 0.16);
+}
+
+.hafiz-mistake-ar {
+  font-family: var(--font-arabic);
+  font-size: 1rem;
+  color: var(--ok-red);
+}
+
+/* Word Masking & Kıraat Feedback on Quran Words */
+.verses-surface.hafiz-active .q-word {
+  border-radius: 6px;
+  transition: filter 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.verses-surface.hafiz-active .q-word.hafiz-masked {
+  filter: blur(7.5px);
+  opacity: 0.26;
+  background: var(--bg-surface-soft);
+  user-select: none;
+}
+
+.verses-surface.hafiz-active .q-word.hafiz-out-of-range {
+  opacity: 0.38;
+}
+
+.verses-surface.hafiz-active .q-word.hafiz-target {
+  box-shadow: 0 2px 0 0 var(--gold);
+  opacity: 0.65;
+}
+
+.verses-surface.hafiz-active .q-word.hafiz-correct {
+  filter: none;
+  opacity: 1;
+  color: var(--ok-emerald);
+  background: rgba(20, 108, 83, 0.13);
+}
+
+.verses-surface.hafiz-active .q-word.hafiz-revealed {
+  filter: none;
+  opacity: 1;
+  background: var(--gold-soft);
+  box-shadow: 0 2px 0 0 var(--gold);
+}
+
+.verses-surface.hafiz-active .q-word.hafiz-mistake {
+  filter: none;
+  opacity: 1;
+  color: var(--ok-red);
+  background: rgba(198, 54, 44, 0.14);
+  text-decoration: underline wavy var(--ok-red) 1.5px;
+  text-underline-offset: 6px;
+}
+
+/* Blur Turkish Meal while Memorizing (hover to peek) */
+.verses-surface.hafiz-hide-meal .herkul-meal-item p,
+.verses-surface.hafiz-hide-meal .herkul-meal-text,
+.verses-surface.hafiz-hide-meal .ayah-meal,
+.verses-surface.hafiz-hide-meal .ayah-translit {
+  filter: blur(6px);
+  opacity: 0.24;
+  user-select: none;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.verses-surface.hafiz-hide-meal .herkul-meal-item:hover p,
+.verses-surface.hafiz-hide-meal .herkul-meal-item:hover .herkul-meal-text,
+.verses-surface.hafiz-hide-meal .ayah-card:hover .ayah-meal,
+.verses-surface.hafiz-hide-meal .ayah-card:hover .ayah-translit {
+  filter: none;
+  opacity: 0.9;
+}
+

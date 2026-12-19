@@ -161,12 +161,7 @@ export const JUZ_LIST = [
 export const TRANSLATIONS = [
   { id: 'tr.yildirim', name: 'Suat Yıldırım (Varsayılan)' },
   { id: 'tr.diyanet', name: 'Diyanet İşleri Başkanlığı' },
-  { id: 'tr.vakfi', name: 'Türkiye Diyanet Vakfı' },
-  { id: 'tr.yazir', name: 'Elmalılı Hamdi Yazır' },
-  { id: 'tr.ates', name: 'Süleyman Ateş' },
-  { id: 'tr.bulac', name: 'Ali Bulaç' },
-  { id: 'tr.ozturk', name: 'Yaşar Nuri Öztürk' },
-  { id: 'tr.golpinarli', name: 'Abdulbaki Gölpınarlı' }
+  { id: 'tr.yazir', name: 'Elmalılı Hamdi Yazır' }
 ];
 
 /**
@@ -385,6 +380,104 @@ export const RECITERS = [
   }
 ];
 
+const HURUF_MUKATTAA_MAP = {
+  'الم': 'الٓمٓ',
+  'المص': 'الٓمٓصٓ',
+  'الر': 'الٓر',
+  'المر': 'الٓمٓر',
+  'كهيعص': 'كٓهيعٓصٓ',
+  'طسم': 'طسٓمٓ',
+  'طس': 'طسٓ',
+  'يس': 'يسٓ',
+  'ص': 'صٓ',
+  'حم': 'حمٓ',
+  'عسق': 'عٓسٓقٓ',
+  'ق': 'قٓ',
+  'ن': 'نٓ'
+};
+
+const MEDDI_LAZIM_WORDS = [
+  ['الضَّالِّينَ', 'الضَّآلِّينَ'],
+  ['الضَّالُّونَ', 'الضَّآلُّونَ'],
+  ['الْحَاقَّةُ', 'الْحَآقَّةُ'],
+  ['الْحَاقَّةِ', 'الْحَآقَّةِ'],
+  ['الطَّامَّةُ', 'الطَّآمَّةُ'],
+  ['الصَّاخَّةُ', 'الصَّآخَّةُ'],
+  ['دَابَّةٍ', 'دَآبَّةٍ'],
+  ['دَابَّةٌ', 'دَآبَّةٌ'],
+  ['دَابَّةً', 'دَآبَّةً'],
+  ['كَافَّةً', 'كَآفَّةً']
+];
+
+function addAyahInitialWaslVowel(word) {
+  if (!word || word.startsWith('ال') || !/^ا(?=[^\u064B-\u065F\u0670\u0653])/u.test(word)) {
+    return word;
+  }
+  // Extract base Arabic letters with their attached harakat clusters
+  const clusters = word.match(/[\u0621-\u064A][\u064B-\u065F\u0670\u034F]*/gu) || [];
+  // Tajweed rule: if 3rd consonant carries Damma (ُ), initial Hamzat al-Wasl takes Damma (اُ), otherwise Kasra (اِ)
+  const thirdCluster = clusters[2] || '';
+  const vowel = thirdCluster.includes('\u064F') ? '\u064F' : '\u0650';
+  return `ا${vowel}${word.slice(1)}`;
+}
+
+/**
+ * Normalizes Quranic Arabic text to clean Türkiye / Diyanet Mushaf harakat conventions:
+ * 1) Strips UTF-8 BOM (\uFEFF)
+ * 2) Restores authentic Mushaf med (ٓ) on Hurûf-u Mukattaa & Medd-i Lâzım words
+ * 3) Adds exact Tajweed opening vowel (اِ / اُ) on ayah-initial Hamzat al-Wasl verbs (e.g. اِهْدِنَا, اِقْرَأْ, اُدْخُلُوا)
+ * 4) Removes colliding horizontal Fatha under vertical Superscript Alef (\u064E\u0670 -> \u0670)
+ * 5) Places Unicode CGJ (\u034F) between Kasra/Kasratan and Shaddah (\u0650\u034F\u0651) so Esre ALWAYS
+ *    renders BELOW the base letter and Şedde ABOVE the letter across all browsers and fonts.
+ */
+export function normalizeTurkishMushafArabic(arabicText, surahNumber = 0, ayahInSurah = 0) {
+  let text = String(arabicText || '').replace(/\uFEFF/g, '').trim();
+  if (!text) return '';
+
+  const tokens = text.split(/\s+/);
+  if (tokens.length > 0) {
+    if ((ayahInSurah === 1 || (surahNumber === 42 && ayahInSurah === 2)) && HURUF_MUKATTAA_MAP[tokens[0]]) {
+      tokens[0] = HURUF_MUKATTAA_MAP[tokens[0]];
+    } else if (ayahInSurah > 0) {
+      tokens[0] = addAyahInitialWaslVowel(tokens[0]);
+    }
+    text = tokens.join(' ');
+  }
+
+  for (const [plain, withMed] of MEDDI_LAZIM_WORDS) {
+    if (text.includes(plain)) {
+      text = text.split(plain).join(withMed);
+    }
+  }
+
+  text = text
+    .replace(/\u064E\u0670/g, '\u0670')
+    .replace(/\u0651\u0650|\u0650\u0651/g, '\u0650\u034F\u0651')
+    .replace(/\u0651\u064D|\u064D\u0651/g, '\u064D\u034F\u0651');
+
+  return text;
+}
+
+export const BESMELE_ARABIC = normalizeTurkishMushafArabic('بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيمِ');
+
+/**
+ * Strips harakat, waqf marks, tatweel, and normalizes hamza/alef/ya/ta-marbuta
+ * for fair phonetic Arabic word comparison in Hafızlık & Kıraat Kontrolü mode.
+ */
+export function normalizeArabicForSpeech(str) {
+  return String(str || '')
+    .replace(/[\uFEFF\u034F\u0640\u200C\u200D]/g, '')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9]/gu, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[^\u0621-\u064A\s]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export const FALLBACK_FATIHA = {
   surahNumber: 1,
   pageNumber: 1,
@@ -397,7 +490,7 @@ export const FALLBACK_FATIHA = {
       page: 1,
       juz: 1,
       sajda: false,
-      arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+      arabic: normalizeTurkishMushafArabic('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 1, 1),
       transliteration: 'Bismillâhirrahmânirrahîm.',
       translation: 'Rahmân ve Rahîm Allah\'ın adıyla.'
     },
@@ -408,7 +501,7 @@ export const FALLBACK_FATIHA = {
       page: 1,
       juz: 1,
       sajda: false,
-      arabic: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ',
+      arabic: normalizeTurkishMushafArabic('الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', 1, 2),
       transliteration: 'Elhamdü lillâhi rabbil\'âlemîn.',
       translation: 'Hamd, bütün âlemlerin Rabbi Allah\'a mahsustur.'
     },
@@ -419,7 +512,7 @@ export const FALLBACK_FATIHA = {
       page: 1,
       juz: 1,
       sajda: false,
-      arabic: 'ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+      arabic: normalizeTurkishMushafArabic('الرَّحْمَٰنِ الرَّحِيمِ', 1, 3),
       transliteration: 'Errahmânirrahîm.',
       translation: 'O Rahmândır, Rahîmdir.'
     },
@@ -430,7 +523,7 @@ export const FALLBACK_FATIHA = {
       page: 1,
       juz: 1,
       sajda: false,
-      arabic: 'مَٰلِكِ يَوْمِ ٱلدِّينِ',
+      arabic: normalizeTurkishMushafArabic('مَالِكِ يَوْمِ الدِّينِ', 1, 4),
       transliteration: 'Mâliki yevmiddîn.',
       translation: 'Din gününün, hesap gününün tek hâkimidir.'
     },
@@ -441,7 +534,7 @@ export const FALLBACK_FATIHA = {
       page: 1,
       juz: 1,
       sajda: false,
-      arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+      arabic: normalizeTurkishMushafArabic('إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', 1, 5),
       transliteration: 'İyyâke na\'büdü ve iyyâke neste\'în.',
       translation: 'Yalnız Sana ibadet eder, yalnız Senden medet umarız.'
     },
@@ -452,7 +545,7 @@ export const FALLBACK_FATIHA = {
       page: 1,
       juz: 1,
       sajda: false,
-      arabic: 'ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ',
+      arabic: normalizeTurkishMushafArabic('اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', 1, 6),
       transliteration: 'İhdinessırâtal müstakîm.',
       translation: 'Bize doğru yolu, hidâyet yolunu göster.'
     },
@@ -463,7 +556,7 @@ export const FALLBACK_FATIHA = {
       page: 1,
       juz: 1,
       sajda: false,
-      arabic: 'صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ',
+      arabic: normalizeTurkishMushafArabic('صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', 1, 7),
       transliteration: 'Sırâtallezîne en\'amte aleyhim ğayrilmağdûbi aleyhim ve leddâllîn.',
       translation: 'Nimetine erdirdiğin kimselerin yolunu; gazaba uğrayanların ve sapıtanların yolunu değil!'
     }
@@ -504,14 +597,14 @@ export function getTranslationName(id) {
   return TRANSLATIONS.find((t) => t.id === id)?.name || 'Suat Yıldırım';
 }
 
-const STANDALONE_QURAN_MARKS_RE = /^[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9]+$/u;
+const STANDALONE_QURAN_MARKS_RE = /^[\u034F\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9]+$/u;
 
 /**
  * Splits Arabic Quran text into clean visual words, attaching standalone waqf/secavend
  * marks (ۖ ۗ ۘ ۙ ۚ ۛ ۜ ۩) to the preceding word so they never render as orphan dotted circles.
  */
 export function tokenizeArabicWords(arabicText) {
-  const rawTokens = (arabicText || '').trim().split(/\s+/).filter(Boolean);
+  const rawTokens = (arabicText || '').replace(/\uFEFF/g, '').trim().split(/\s+/).filter(Boolean);
   const words = [];
 
   for (const token of rawTokens) {
@@ -534,7 +627,7 @@ export function tokenizeArabicWords(arabicText) {
  */
 export function computeArabicWordWeight(word, isLastWord = false) {
   if (!word) return 1.5;
-  const cleaned = word.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9\s]/gu, '');
+  const cleaned = word.replace(/[\uFEFF\u034F\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9\s]/gu, '');
   let baseCount = cleaned.replace(/^ٱ/u, '').replace(/وا$/u, 'و').length;
   baseCount = Math.max(1.2, baseCount);
 

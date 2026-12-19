@@ -6,23 +6,30 @@
  * Default Turkish translation: Prof. Dr. Suat Yıldırım (tr.yildirim)
  */
 
-import { FALLBACK_FATIHA, tokenizeArabicWords, computeArabicWordWeight } from './data.js';
+import {
+  FALLBACK_FATIHA,
+  tokenizeArabicWords,
+  computeArabicWordWeight,
+  normalizeTurkishMushafArabic
+} from './data.js';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
-const CACHE_PREFIX = 'kuran_cache_v2_';
+const CACHE_PREFIX = 'kuran_cache_v3_';
 const memoryCache = new Map();
 const surahTimingCache = new Map();
 const juzWeightCache = new Map();
 
 function stripPrependedBismillah(arabicText, surahNumber, ayahInSurah) {
+  const cleanText = String(arabicText || '').replace(/\uFEFF/g, '').trim();
   if (surahNumber === 1 || surahNumber === 9 || ayahInSurah !== 1) {
-    return arabicText;
+    return cleanText;
   }
-  const text = (arabicText || '').trim();
+  const text = cleanText;
   const bismillahPatterns = [
     /^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/u,
     /^بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\s*/u,
+    /^بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\s*/u,
     /^بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ\s*/u,
     /^بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\s*/u,
     /^بسم الله الرحمن الرحيم\s*/u
@@ -40,7 +47,7 @@ function stripPrependedBismillah(arabicText, surahNumber, ayahInSurah) {
     const firstFourPlain = words
       .slice(0, 4)
       .join(' ')
-      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/[\u034F\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
       .replace(/ٱ/g, 'ا');
     if (firstFourPlain === 'بسم الله الرحمن الرحيم') {
       return words.slice(4).join(' ').trim();
@@ -89,7 +96,7 @@ async function fetchJson(url, signal) {
 }
 
 /**
- * Fetch an entire Surah (Arabic Uthmani + Turkish Meal + Transliteration).
+ * Fetch an entire Surah (Turkish/Diyanet Mushaf Arabic + Turkish Meal + Transliteration).
  */
 export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', signal) {
   const num = Math.max(1, Math.min(114, Number(surahNumber) || 1));
@@ -107,14 +114,14 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
   let editionsData;
   try {
     editionsData = await fetchJson(
-      `${API_BASE}/surah/${num}/editions/quran-uthmani,${encodeURIComponent(translationId)},tr.transliteration`,
+      `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(translationId)},tr.transliteration`,
       signal
     );
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     try {
       editionsData = await fetchJson(
-        `${API_BASE}/surah/${num}/editions/quran-uthmani,${encodeURIComponent(translationId)}`,
+        `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(translationId)}`,
         signal
       );
     } catch (err2) {
@@ -136,6 +143,7 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
     const isSajda = Boolean(
       a.sajda && (a.sajda === true || a.sajda.recommended || a.sajda.obligatory)
     );
+    const stripped = stripPrependedBismillah(a.text, num, a.numberInSurah);
 
     return {
       number: a.number,
@@ -144,7 +152,7 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
       page: a.page,
       juz: a.juz,
       sajda: isSajda,
-      arabic: stripPrependedBismillah(a.text, num, a.numberInSurah),
+      arabic: normalizeTurkishMushafArabic(stripped, num, a.numberInSurah),
       transliteration: translitAyah?.text || '',
       translation: mealAyah?.text || ''
     };
@@ -163,7 +171,7 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
 }
 
 /**
- * Fetch an official Medine Mushaf Page (1..604) with Arabic Uthmani,
+ * Fetch an official 604-Page Mushaf Page (1..604) with clean Turkish Mushaf harakat,
  * Turkish Meal (Suat Yıldırım default), and Turkish Transliteration.
  */
 export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim', signal) {
@@ -181,7 +189,7 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
 
   try {
     const [arabicPage, mealPage, translitPage] = await Promise.all([
-      fetchJson(`${API_BASE}/page/${page}/quran-uthmani`, signal),
+      fetchJson(`${API_BASE}/page/${page}/quran-simple`, signal),
       fetchJson(`${API_BASE}/page/${page}/${encodeURIComponent(translationId)}`, signal),
       fetchJson(`${API_BASE}/page/${page}/tr.transliteration`, signal).catch(() => null)
     ]);
@@ -193,6 +201,7 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
       const isSajda = Boolean(
         a.sajda && (a.sajda === true || a.sajda.recommended || a.sajda.obligatory)
       );
+      const stripped = stripPrependedBismillah(a.text, sNum, a.numberInSurah);
 
       return {
         number: a.number,
@@ -201,7 +210,7 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
         page: a.page || page,
         juz: a.juz || 1,
         sajda: isSajda,
-        arabic: stripPrependedBismillah(a.text, sNum, a.numberInSurah),
+        arabic: normalizeTurkishMushafArabic(stripped, sNum, a.numberInSurah),
         transliteration: translitAyah?.text || '',
         translation: mealAyah?.text || ''
       };
