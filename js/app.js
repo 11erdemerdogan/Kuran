@@ -34,7 +34,7 @@ const DEFAULT_PREFS = {
   arabicFont: 'scheherazade', // 'scheherazade' | 'noto' | 'amiri'
   okTakibi: true,
   okColor: 'red',
-  okSpeedOffset: 5, // Percentage lead offset (-15..+25) so pointer stays snappy ahead of trailing silence
+  okSyncFineTune: 0, // Balanced center (-20..+20%) fine-tuning around natural active-speech window
   playerCollapsed: false,
   reciterId: 'alafasy',
   translationId: 'tr.yildirim', // Default: Prof. Dr. Suat Yıldırım
@@ -297,11 +297,11 @@ function getWordIndexForProgress(ayahIdx, rawProgress, isContinuousHatim = false
   const thresholds = state.wordWeightsByAyah[ayahIdx];
   if (!thresholds || !thresholds.length) return 0;
 
-  // Map raw audio time across active speech window so trailing silence in ayah clips
-  // does not cause the Ok Takibi arrow to lag behind the reciter's voice.
-  const activeStart = isContinuousHatim ? 0.0 : 0.015;
-  const activeEnd = isContinuousHatim ? 0.94 : 0.83;
-  const lead = (Number(state.prefs.okSpeedOffset) || 0) / 100;
+  // Balanced active-speech window: trims only the real ~6–8% tail silence of ayah clips
+  // without rushing ahead of the reciter's voice.
+  const activeStart = isContinuousHatim ? 0.0 : 0.02;
+  const activeEnd = isContinuousHatim ? 0.97 : 0.92;
+  const lead = (Number(state.prefs.okSyncFineTune) || 0) / 100;
 
   const normalized = (rawProgress - activeStart) / Math.max(0.1, activeEnd - activeStart);
   const adjusted = Math.max(0, Math.min(1, normalized + lead));
@@ -349,15 +349,14 @@ function positionOkPointer(ayahIdx, wordIdx = 0) {
 
 function formatOkSpeedLabel(val) {
   const n = Number(val) || 0;
-  if (n === 5) return 'Normal (+%5)';
-  if (n === 0) return 'Standart';
+  if (n === 0) return 'Dengeli';
   return n > 0 ? `Hızlı (+%${n})` : `Yavaş (%${n})`;
 }
 
 function applyOkTakibiSettings() {
   const enabled = state.prefs.okTakibi;
   const color = state.prefs.okColor || 'red';
-  const offset = Number.isFinite(Number(state.prefs.okSpeedOffset)) ? Number(state.prefs.okSpeedOffset) : 5;
+  const offset = Number.isFinite(Number(state.prefs.okSyncFineTune)) ? Number(state.prefs.okSyncFineTune) : 0;
 
   dom.okTakibiToggleBtn.classList.toggle('active', enabled);
   dom.okTakibiToggleBtn.setAttribute('aria-pressed', String(enabled));
@@ -1915,7 +1914,7 @@ function bindEvents() {
 
   if (dom.okSpeedRange) {
     dom.okSpeedRange.addEventListener('input', (e) => {
-      state.prefs.okSpeedOffset = Number(e.target.value);
+      state.prefs.okSyncFineTune = Number(e.target.value);
       applyOkTakibiSettings();
       savePrefs(state.prefs);
     });
