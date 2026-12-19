@@ -331,11 +331,12 @@ export class HafizlikController {
       rec.onend = () => {
         if (this._shouldKeepListening && this.enabled && this.cursor < this.flatWords.length) {
           // Seamlessly restart continuous session on browser silence timeout
-          setTimeout(() => {
+          clearTimeout(this._restartTimer);
+          this._restartTimer = setTimeout(() => {
             if (this._shouldKeepListening && this.enabled) {
               this._initAndStartRecognition();
             }
-          }, 120);
+          }, 140);
           return;
         }
         this.isListening = false;
@@ -353,18 +354,44 @@ export class HafizlikController {
   }
 
   stopListening() {
+    clearTimeout(this._restartTimer);
+    this._restartTimer = null;
     this._shouldKeepListening = false;
+    const wasListening = this.isListening || Boolean(this.recognition);
     this.isListening = false;
     if (this.recognition) {
-      try {
-        this.recognition.onend = null;
-        this.recognition.stop();
-      } catch {
-        // Ignore stop errors
-      }
+      const rec = this.recognition;
       this.recognition = null;
+      try {
+        rec.onstart = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        // abort() releases OS microphone hardware immediately (preventing Hands-Free / AEC muffled speaker audio!)
+        rec.abort();
+      } catch {
+        // Ignore abort errors
+      }
     }
-    this._emitUpdate();
+    if (wasListening) {
+      this._emitUpdate();
+    }
+    return wasListening;
+  }
+
+  /**
+   * Releases any active microphone session (SpeechRecognition or MediaRecorder) and pauses self-recording playback
+   * so reciter audio always plays on full-quality stereo media output without OS echo-cancellation muffling.
+   */
+  releaseAllAudioInputs() {
+    const hadMic = this.isListening || this.isRecordingAudio || Boolean(this.recognition) || Boolean(this._activeStream);
+    this.stopListening();
+    this.stopVoiceRecording();
+    if (this.recordedAudioEl && !this.recordedAudioEl.paused) {
+      this.recordedAudioEl.pause();
+      this.recordedAudioEl.currentTime = 0;
+    }
+    return hadMic;
   }
 
   _handleSpeechResult(event) {
@@ -543,20 +570,20 @@ export class HafizlikController {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     try {
-      if (!this._audioCtx) this._audioCtx = new AudioCtx();
-      if (this._audioCtx.state === 'suspended') {
-        this._audioCtx.resume().catch(() => {});
-      }
-      const osc = this._audioCtx.createOscillator();
-      const gain = this._audioCtx.createGain();
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = type;
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.08, this._audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, this._audioCtx.currentTime + durationSec);
+      gain.gain.setValueAtTime(0.07, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationSec);
       osc.connect(gain);
-      gain.connect(this._audioCtx.destination);
+      gain.connect(ctx.destination);
+      osc.onended = () => {
+        ctx.close().catch(() => {});
+      };
       osc.start();
-      osc.stop(this._audioCtx.currentTime + durationSec);
+      osc.stop(ctx.currentTime + durationSec);
     } catch {
       // Ignore audio alert errors
     }
@@ -579,8 +606,10 @@ export class HafizlikController {
       return;
     }
     try {
+      this.stopListening();
       this.callbacks.onBeforeListen?.();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this._activeStream = stream;
       this._recordChunks = [];
       const recorder = new MediaRecorder(stream);
 
@@ -590,6 +619,9 @@ export class HafizlikController {
 
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (this._activeStream === stream) {
+          this._activeStream = null;
+        }
         if (this._recordChunks.length > 0) {
           if (this.recordedAudioUrl) {
             URL.revokeObjectURL(this.recordedAudioUrl);
@@ -614,13 +646,20 @@ export class HafizlikController {
   }
 
   stopVoiceRecording() {
+    if (this._activeStream) {
+      this._activeStream.getTracks().forEach((t) => t.stop());
+      this._activeStream = null;
+    }
     if (this.mediaRecorder && this.isRecordingAudio) {
       try {
-        this.mediaRecorder.stop();
+        if (this.mediaRecorder.state !== 'inactive') {
+          this.mediaRecorder.stop();
+        }
       } catch {
         this.isRecordingAudio = false;
       }
     }
+    this.isRecordingAudio = false;
   }
 
   playRecordedVoice() {

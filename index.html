@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Kur'ân-ı Kerîm — Mushaf, Suat Yıldırım Meali ve Ok Takipli Tilavet</title>
   <meta name="description" content="Kur'ân-ı Kerîm 604 sayfa Mushaf, Suat Yıldırım meali, ok takibi, tek ve 2 sayfa düzeni, Kurra Hafız Mehmet Çevik Hoca ve dünyaca ünlü karilerden tilavet." />
   <meta name="theme-color" content="#145A47" />
@@ -103,60 +103,73 @@
 
     <!-- Right Controls -->
     <div class="topbar-actions">
-      <div class="segmented-control" role="group" aria-label="Sayfa düzeni">
-        <button type="button" class="seg-btn active" id="viewMushafMealBtn" data-view="mushaf-meal" title="Herkülnağme düzeni: Mushaf sayfası ve Suat Yıldırım meali yan yana">Mushaf + Meal</button>
-        <button type="button" class="seg-btn" id="viewMushafBtn" data-view="mushaf" title="Tek Mushaf Sayfası (1–604)">Tek Sayfa</button>
-        <button type="button" class="seg-btn" id="viewDoubleBtn" data-view="mushaf-double" title="2 Sayfa Yan Yana (Açık Mushaf)">2 Sayfa</button>
-        <button type="button" class="seg-btn" id="viewAyahBtn" data-view="ayah" title="Ayet ayet liste görünümü">Ayetler</button>
+      <div class="topbar-modes-strip">
+        <div class="segmented-control" role="group" aria-label="Sayfa düzeni">
+          <button type="button" class="seg-btn active" id="viewMushafMealBtn" data-view="mushaf-meal" title="Herkülnağme düzeni: Mushaf sayfası ve Suat Yıldırım meali yan yana">Mushaf + Meal</button>
+          <button type="button" class="seg-btn" id="viewMushafBtn" data-view="mushaf" title="Tek Mushaf Sayfası (1–604)">Tek Sayfa</button>
+          <button type="button" class="seg-btn" id="viewDoubleBtn" data-view="mushaf-double" title="2 Sayfa Yan Yana (Açık Mushaf)">2 Sayfa</button>
+          <button type="button" class="seg-btn" id="viewAyahBtn" data-view="ayah" title="Ayet ayet liste görünümü">Ayetler</button>
+        </div>
+
+        <button type="button" class="top-listen-btn" id="topPlayBtn" title="Tilaveti başlat / duraklat">
+          <svg class="top-play-icon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+            <polygon points="6,4 20,12 6,20" />
+          </svg>
+          <svg class="top-pause-icon hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <span id="topPlayLabel">Dinle</span>
+        </button>
+
+        <div class="topbar-toggles-pair">
+          <button type="button" class="pill-toggle-btn active" id="okTakibiToggleBtn" aria-pressed="true" title="Ok Takibini aç/kapat">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+              <path d="M12 3l8 15-8-3.8L4 18 12 3z" />
+            </svg>
+            <span class="pill-toggle-label">Ok</span>
+          </button>
+
+          <button type="button" class="pill-toggle-btn hafiz-top-btn" id="hafizlikToggleBtn" aria-pressed="false" title="Hafızlık Modu ve Ücretsiz Kıraat Kontrolü">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+            <span class="pill-toggle-label">Hafızlık</span>
+          </button>
+        </div>
       </div>
 
-      <button type="button" class="top-listen-btn" id="topPlayBtn" title="Tilaveti başlat / duraklat">
-        <svg class="top-play-icon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-          <polygon points="6,4 20,12 6,20" />
-        </svg>
-        <svg class="top-pause-icon hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-          <rect x="6" y="4" width="4" height="16" rx="1" />
-          <rect x="14" y="4" width="4" height="16" rx="1" />
-        </svg>
-        <span id="topPlayLabel">Dinle</span>
-      </button>
+      <div class="topbar-utility-btns">
+        <button type="button" class="icon-btn mobile-search-btn" id="mobileSearchToggleBtn" aria-label="Aramayı aç/kapat" aria-expanded="false" title="Sure, sayfa, ayet veya meal ara">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
 
-      <button type="button" class="pill-toggle-btn active" id="okTakibiToggleBtn" aria-pressed="true" title="Ok Takibini aç/kapat">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-          <path d="M12 3l8 15-8-3.8L4 18 12 3z" />
-        </svg>
-        <span class="pill-toggle-label">Ok</span>
-      </button>
+        <button type="button" class="icon-btn" id="themeCycleBtn" aria-label="Temayı değiştir" title="Tema: Gündüz / Sepya / Gece">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg class="theme-icon-moon hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
 
-      <button type="button" class="pill-toggle-btn hafiz-top-btn" id="hafizlikToggleBtn" aria-pressed="false" title="Hafızlık Modu ve Ücretsiz Kıraat Kontrolü">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-        </svg>
-        <span class="pill-toggle-label">Hafızlık</span>
-      </button>
-
-      <button type="button" class="icon-btn" id="themeCycleBtn" aria-label="Temayı değiştir" title="Tema: Gündüz / Sepya / Gece">
-        <svg class="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="5" />
-          <line x1="12" y1="1" x2="12" y2="3" />
-          <line x1="12" y1="21" x2="12" y2="23" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="1" y1="12" x2="3" y2="12" />
-          <line x1="21" y1="12" x2="23" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-        </svg>
-        <svg class="theme-icon-moon hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      </button>
-
-      <button type="button" class="aa-settings-btn" id="settingsToggleBtn" aria-label="Okuma ve sayfa ayarları" aria-expanded="false" title="Görünüm, Meal ve Kari Ayarları">
-        <span>Aa</span>
-      </button>
+        <button type="button" class="aa-settings-btn" id="settingsToggleBtn" aria-label="Okuma ve sayfa ayarları" aria-expanded="false" title="Görünüm, Meal ve Kari Ayarları">
+          <span>Aa</span>
+        </button>
+      </div>
     </div>
   </header>
 

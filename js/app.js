@@ -167,6 +167,7 @@ const dom = {
   topPlayLabel: document.getElementById('topPlayLabel'),
   okTakibiToggleBtn: document.getElementById('okTakibiToggleBtn'),
   hafizlikToggleBtn: document.getElementById('hafizlikToggleBtn'),
+  mobileSearchToggleBtn: document.getElementById('mobileSearchToggleBtn'),
   themeCycleBtn: document.getElementById('themeCycleBtn'),
   themeIconSun: document.querySelector('.theme-icon-sun'),
   themeIconMoon: document.querySelector('.theme-icon-moon'),
@@ -380,7 +381,7 @@ function positionOkPointer(ayahIdx, wordIdx = 0) {
   const surfaceRect = dom.versesSurface.getBoundingClientRect();
   const wordRect = wordEl.getBoundingClientRect();
   const x = wordRect.left - surfaceRect.left + wordRect.width / 2 - 11;
-  const y = wordRect.bottom - surfaceRect.top - 4;
+  const y = wordRect.bottom - surfaceRect.top + 1;
 
   dom.okPointer.classList.remove('hidden');
   dom.okPointer.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
@@ -440,8 +441,18 @@ function applyPlayerCollapsed(collapsed) {
 // ============================================================================
 // Audio Player Instance
 // ============================================================================
+let hafizlik = null;
+
 const player = new RecitationPlayer({
-  onStateChange: (pState) => updatePlayerUI(pState),
+  onBeforePlay: () => {
+    hafizlik?.releaseAllAudioInputs();
+  },
+  onStateChange: (pState) => {
+    if (pState.isPlaying || pState.isLoading) {
+      hafizlik?.releaseAllAudioInputs();
+    }
+    updatePlayerUI(pState);
+  },
   onAyahChange: (item, idx) => handleActiveAyahChange(item, idx),
   onHatimJuzChange: () => {
     updateTrackSummaryLabel();
@@ -513,7 +524,7 @@ const player = new RecitationPlayer({
 // ============================================================================
 // Hafızlık Modu & Ücretsiz Kıraat Kontrolü
 // ============================================================================
-const hafizlik = new HafizlikController({
+hafizlik = new HafizlikController({
   onBeforeListen: () => {
     if (player.isPlaying) {
       player.pause();
@@ -2414,7 +2425,27 @@ function bindEvents() {
     }
   });
 
-  // Global search
+  // Global search & mobile search bar toggle
+  const closeMobileSearch = () => {
+    dom.globalSearchWrap.classList.remove('mobile-open');
+    dom.mobileSearchToggleBtn?.classList.remove('active');
+    dom.mobileSearchToggleBtn?.setAttribute('aria-expanded', 'false');
+  };
+
+  dom.mobileSearchToggleBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = !dom.globalSearchWrap.classList.contains('mobile-open');
+    dom.globalSearchWrap.classList.toggle('mobile-open', open);
+    dom.mobileSearchToggleBtn.classList.toggle('active', open);
+    dom.mobileSearchToggleBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      closeSurahPopover();
+      requestAnimationFrame(() => dom.globalSearchInput.focus());
+    } else {
+      dom.globalSearchDropdown.classList.add('hidden');
+    }
+  });
+
   dom.globalSearchInput.addEventListener('input', handleGlobalSearchInput);
   dom.globalSearchInput.addEventListener('focus', () => {
     if (dom.globalSearchInput.value.trim()) handleGlobalSearchInput();
@@ -2424,6 +2455,7 @@ function bindEvents() {
     if (pageItem) {
       dom.globalSearchDropdown.classList.add('hidden');
       dom.globalSearchInput.value = '';
+      closeMobileSearch();
       if (!isPageBasedMode(state.prefs.viewMode)) applyViewMode('mushaf-meal', false);
       loadPage(Number(pageItem.dataset.jumpPage));
       return;
@@ -2435,13 +2467,15 @@ function bindEvents() {
     const ayah = item.dataset.jumpAyah ? Number(item.dataset.jumpAyah) : null;
     dom.globalSearchDropdown.classList.add('hidden');
     dom.globalSearchInput.value = '';
+    closeMobileSearch();
     loadSurah(surah, ayah);
   });
 
   // Close popovers on outside click
   document.addEventListener('click', (e) => {
-    if (!dom.globalSearchWrap.contains(e.target)) {
+    if (!dom.globalSearchWrap.contains(e.target) && !dom.mobileSearchToggleBtn?.contains(e.target)) {
       dom.globalSearchDropdown.classList.add('hidden');
+      closeMobileSearch();
     }
     if (!dom.surahMenuWrap.contains(e.target)) {
       closeSurahPopover();
@@ -2509,11 +2543,15 @@ function bindEvents() {
       closeSurahPopover();
       closeMushafInspector();
       dom.globalSearchDropdown.classList.add('hidden');
+      closeMobileSearch();
       return;
     }
 
     if (e.key === '/' && !isTyping) {
       e.preventDefault();
+      if (window.innerWidth <= 960) {
+        dom.globalSearchWrap.classList.add('mobile-open');
+      }
       dom.globalSearchInput.focus();
       return;
     }

@@ -707,11 +707,23 @@ button {
 }
 
 /* Right Topbar Controls */
-.topbar-actions {
+.topbar-actions,
+.topbar-modes-strip,
+.topbar-toggles-pair,
+.topbar-utility-btns {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.mobile-search-btn {
+  display: none;
+}
+
+.mobile-search-btn.active {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .segmented-control {
@@ -2639,88 +2651,6 @@ input[type="range"] {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ==========================================================================
-   Responsive Breakpoints
-   ========================================================================== */
-@media (max-width: 1120px) {
-  .topbar-search {
-    max-width: 190px;
-  }
-  .pill-toggle-label,
-  .surah-trigger-meta {
-    display: none;
-  }
-}
-
-@media (max-width: 960px) {
-  .herkul-split {
-    grid-template-columns: 1fr;
-  }
-
-  /* On mobile/tablet, put Mushaf page FIRST above the Meal column! */
-  .herkul-mushaf-col {
-    order: -1;
-  }
-
-  .mushaf-spread {
-    grid-template-columns: 1fr;
-  }
-
-  .mushaf-spread::after {
-    display: none;
-  }
-
-  .mushaf-spread .mushaf-flow {
-    font-size: var(--arabic-size);
-  }
-
-  .juz-strip {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-  }
-
-  .topbar-search {
-    display: none;
-  }
-}
-
-@media (max-width: 720px) {
-  .topbar {
-    gap: 6px;
-    padding: 0 10px;
-  }
-
-  .brand-title,
-  .top-listen-btn span,
-  #viewDoubleBtn,
-  .player-time,
-  .player-speed-btn {
-    display: none;
-  }
-
-  .seg-btn {
-    padding: 5px 7px;
-    font-size: 0.71rem;
-  }
-
-  .reader-main {
-    padding: calc(var(--topbar-h) + 14px) 12px 92px;
-  }
-
-  .mushaf-page-frame,
-  .herkul-meal-col {
-    padding: 14px 14px 16px;
-  }
-
-  .juz-strip {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .player-inner {
-    grid-template-columns: 1fr auto auto;
-    padding: 0 8px;
-    gap: 6px;
-  }
-}
 
 /* ==========================================================================
    Hafızlık Modu & Ücretsiz Kıraat Kontrolü
@@ -3029,4 +2959,422 @@ input[type="range"] {
   filter: none;
   opacity: 0.9;
 }
+
+/* ==========================================================================
+   Responsive Tablet & Smartphone Layout
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .topbar-search {
+    max-width: 185px;
+  }
+  .surah-trigger-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .herkul-split {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  /* On mobile/tablet, put Mushaf page FIRST above the Meal column */
+  .herkul-mushaf-col {
+    order: -1;
+  }
+
+  .mushaf-spread {
+    grid-template-columns: 1fr;
+  }
+
+  .mushaf-spread::after {
+    display: none;
+  }
+
+  .mushaf-spread .mushaf-flow {
+    font-size: var(--arabic-size);
+  }
+
+  .juz-strip {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+
+  .mobile-search-btn {
+    display: inline-flex;
+  }
+
+  .topbar-search {
+    display: none;
+  }
+
+  .topbar-search.mobile-open {
+    display: block;
+    max-width: none;
+    width: 100%;
+  }
+
+  .search-kbd {
+    display: none;
+  }
+
+  .search-dropdown {
+    left: 0;
+    right: 0;
+    min-width: 0;
+    max-height: min(56vh, 360px);
+  }
+}
+
+@media (max-width: 860px) {
+  /* Two-row ergonomic mobile topbar: zero horizontal overflow, 100% buttons reachable */
+  .topbar {
+    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 8px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 7px;
+  }
+
+  .topbar-actions {
+    display: contents;
+  }
+
+  .topbar-left {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .topbar-utility-btns {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 4px;
+  }
+
+  .topbar-search.mobile-open {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 2px;
+  }
+
+  .topbar-modes-strip {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .topbar-modes-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brand-title,
+  #viewDoubleBtn,
+  #topPlayBtn {
+    display: none;
+  }
+
+  /* Show full Turkish labels on Ok & Hafızlık pills on phones! */
+  .pill-toggle-label {
+    display: inline;
+  }
+
+  .surah-trigger-btn {
+    height: 32px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 0.76rem;
+    max-width: 118px;
+  }
+
+  .surah-trigger-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .top-page-stepper {
+    height: 32px;
+    padding: 0 2px;
+    flex-shrink: 0;
+  }
+
+  .top-page-stepper .stepper-btn {
+    width: 24px;
+    height: 26px;
+  }
+
+  .top-page-stepper input {
+    width: 32px;
+    font-size: 0.77rem;
+    padding: 0;
+  }
+
+  .stepper-total {
+    white-space: nowrap;
+    font-size: 0.7rem;
+  }
+
+  .topbar-utility-btns .icon-btn,
+  .topbar-utility-btns .aa-settings-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .topbar-toggles-pair {
+    gap: 4px;
+  }
+
+  .seg-btn {
+    padding: 5px 7px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .pill-toggle-btn {
+    height: 29px;
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 0.71rem;
+    flex-shrink: 0;
+  }
+
+  .reader-main {
+    padding: calc(98px + env(safe-area-inset-top, 0px)) 10px calc(102px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Prevent iOS Safari zoom on input focus */
+  .search-input-box input,
+  .sidebar-filter input,
+  .modal-search input,
+  .player-reciter-head input {
+    font-size: 16px;
+  }
+
+  /* Fit popovers cleanly inside mobile viewport */
+  .surah-popover {
+    position: fixed;
+    top: calc(50px + env(safe-area-inset-top, 0px));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: min(72vh, 500px);
+  }
+
+  .settings-drawer {
+    width: min(380px, 100vw);
+  }
+}
+
+@media (max-width: 600px) {
+  .mushaf-page-outer-border {
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  .mushaf-page-frame {
+    padding: 12px 11px 14px;
+  }
+
+  .herkul-meal-col {
+    padding: 13px 13px 15px;
+  }
+
+  /* Proportional Arabic scaling on narrow smartphone screens while honoring Aa slider */
+  .mushaf-flow,
+  .ayah-arabic {
+    font-size: clamp(22px, calc(var(--arabic-size) * 0.8), 38px);
+    line-height: 2.25;
+  }
+
+  .bismillah-banner,
+  .mushaf-inline-bismillah {
+    font-size: clamp(21px, calc(var(--arabic-size) * 0.75), 32px);
+  }
+
+  .mushaf-surah-band {
+    padding: 7px 10px;
+    margin: 8px 0 10px;
+  }
+
+  .mushaf-surah-band-title {
+    font-size: 1.25rem;
+  }
+
+  .ayah-card {
+    padding: 13px 13px 15px;
+  }
+
+  .ayah-card-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Hafızlık & Kıraat Kontrolü thumb-friendly mobile layout */
+  .hafizlik-panel {
+    padding: 11px 12px;
+    gap: 9px;
+  }
+
+  .hafiz-primary-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hafiz-mic-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 9px 14px;
+    font-size: 0.82rem;
+  }
+
+  .hafiz-seg-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .hafiz-seg-btn {
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 0.72rem;
+  }
+
+  .hafiz-range-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .hafiz-range-box {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    padding: 5px 10px;
+  }
+
+  .hafiz-select {
+    max-width: 46%;
+  }
+
+  .hafiz-extra-tools {
+    width: 100%;
+    gap: 6px;
+  }
+
+  /* Mushaf Position & 30-Juz Strip */
+  .mushaf-position-card {
+    padding: 12px;
+  }
+
+  .position-top-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .juz-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  /* Floating Bottom Audio Player optimized for smartphones */
+  .audio-player {
+    width: calc(100vw - 16px);
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    border-radius: 14px;
+  }
+
+  .player-inner {
+    height: 52px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .player-time,
+  .player-speed-btn,
+  #playerMuteBtn {
+    display: none;
+  }
+
+  .reciter-avatar {
+    width: 29px;
+    height: 29px;
+    font-size: 0.69rem;
+  }
+
+  .reciter-name {
+    font-size: 0.76rem;
+  }
+
+  .track-ayah {
+    font-size: 0.67rem;
+  }
+
+  .player-controls {
+    gap: 2px;
+  }
+
+  .player-btn {
+    width: 29px;
+    height: 29px;
+  }
+
+  .player-play-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .player-reciter-popover {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: min(58vh, 390px);
+  }
+
+  .mushaf-inspector {
+    width: calc(100vw - 16px);
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 14px;
+  }
+
+  .player-mini-pill {
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast {
+    text-align: center;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 370px) {
+  .seg-btn {
+    padding: 5px 6px;
+    font-size: 0.69rem;
+  }
+
+  .pill-toggle-btn {
+    padding: 0 7px;
+    font-size: 0.69rem;
+  }
+
+  #playerRepeatBtn {
+    display: none;
+  }
+}
+
 

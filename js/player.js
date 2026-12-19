@@ -95,20 +95,18 @@ class SpeechEnvelopeAnalyzer {
   constructor() {
     this.cache = new Map(); // url -> Float32Array(201) | null
     this.inFlight = new Set();
-    this.ctx = null;
     this.bins = 200;
   }
 
-  _getCtx() {
-    if (this.ctx) return this.ctx;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
+  _createOfflineDecoder() {
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OfflineCtx) return null;
     try {
-      this.ctx = new AudioCtx();
+      // Pure in-memory offline context: never opens hardware audio device or alters OS audio routing
+      return new OfflineCtx(1, 1, 44100);
     } catch {
-      this.ctx = null;
+      return null;
     }
-    return this.ctx;
   }
 
   getCurve(url) {
@@ -129,8 +127,8 @@ class SpeechEnvelopeAnalyzer {
 
   async warm(url) {
     if (!url || this.cache.has(url) || this.inFlight.has(url)) return;
-    const ctx = this._getCtx();
-    if (!ctx) return;
+    const offlineCtx = this._createOfflineDecoder();
+    if (!offlineCtx) return;
 
     this.inFlight.add(url);
     try {
@@ -140,7 +138,7 @@ class SpeechEnvelopeAnalyzer {
         return;
       }
       const arrayBuf = await res.arrayBuffer();
-      const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const audioBuf = await offlineCtx.decodeAudioData(arrayBuf.slice(0));
       const ch = audioBuf.getChannelData(0);
       const totalSamples = ch.length;
       if (totalSamples < 400) {
@@ -488,6 +486,9 @@ export class RecitationPlayer {
   constructor(callbacks = {}) {
     this.audio = new Audio();
     this.audio.preload = 'auto';
+    this.audio.preservesPitch = true;
+    this.audio.mozPreservesPitch = true;
+    this.audio.webkitPreservesPitch = true;
     this.preloader = new Audio();
     this.preloader.preload = 'auto';
 
@@ -1249,6 +1250,9 @@ export class RecitationPlayer {
 
   async loadIndex(index, autoPlay = true) {
     if (!this.playlist.length || !this.reciter) return;
+    if (autoPlay) {
+      this.callbacks.onBeforePlay?.();
+    }
     const bounded = clamp(index, 0, this.playlist.length - 1);
     this.currentIndex = bounded;
     const item = this.playlist[bounded];
@@ -1502,6 +1506,7 @@ export class RecitationPlayer {
   }
 
   play() {
+    this.callbacks.onBeforePlay?.();
     if (this.isCustomMode && this.audio.src) {
       this.audio.playbackRate = this.playbackRate;
       this.audio.play().catch(() => {});
@@ -1547,6 +1552,7 @@ export class RecitationPlayer {
   }
 
   playAyahIndex(index) {
+    this.callbacks.onBeforePlay?.();
     if (this._isYouTubeActive()) {
       const bounded = clamp(index, 0, Math.max(0, this.playlist.length - 1));
       this.currentIndex = bounded;
