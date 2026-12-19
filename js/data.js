@@ -196,15 +196,15 @@ export const MEHMET_CEVIK_ARCHIVE = {
     18: { id: 'BF5_qOXWNdk', title: '18. Cüz — Kurra Hafız Mehmet Çevik' },
     19: { id: 'fbEhGs7U-GU', title: '19. Cüz — Kurra Hafız Mehmet Çevik' },
     20: { id: 'WssnbJqL3Kk', title: '20. Cüz — Kurra Hafız Mehmet Çevik' },
-    21: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    21: { id: 'Ww6zBKyuXZk', title: '21. Cüz — Kurra Hafız Mehmet Çevik' },
     22: { id: 'luh-60-pYh8', title: '22. Cüz — Kurra Hafız Mehmet Çevik' },
     23: { id: 'EoJW8BymMpg', title: '23. Cüz — Kurra Hafız Mehmet Çevik' },
-    24: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
-    25: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
-    26: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
-    27: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
-    28: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
-    29: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim (3. Kısım) — Mehmet Çevik' },
+    24: { id: '-ZxGkJcUPmc', title: '24. Cüz — Kurra Hafız Mehmet Çevik' },
+    25: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
+    26: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
+    27: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
+    28: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
+    29: { id: 'W4rDyX9X5a0', title: '21–30. Cüz Hatim — Mehmet Çevik' },
     30: { id: 'KZgvbAmlarY', title: '30. Cüz — Kurra Hafız Mehmet Çevik' }
   }
 };
@@ -225,8 +225,8 @@ export const RECITERS = [
     name: 'Kurra Hafız Mehmet Çevik Hoca',
     ar: 'الحافظ محمد چويك',
     initials: 'MÇ',
-    style: 'İstanbul Tavrı · Cüz Hatmi & Özel MP3',
-    mode: 'hatim',
+    style: 'İstanbul Tavrı · Cüz Hatmi',
+    mode: 'youtube-hatim',
     everyAyah: null,
     islamicNet: null,
     localBase: 'audio/mehmet-cevik'
