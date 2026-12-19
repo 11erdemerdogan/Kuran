@@ -6,11 +6,14 @@
  * Default Turkish translation: Prof. Dr. Suat Yıldırım (tr.yildirim)
  */
 
-import { FALLBACK_FATIHA } from './data.js';
+import { FALLBACK_FATIHA, tokenizeArabicWords, computeArabicWordWeight } from './data.js';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
+const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
 const CACHE_PREFIX = 'kuran_cache_v2_';
 const memoryCache = new Map();
+const surahTimingCache = new Map();
+const juzWeightCache = new Map();
 
 function stripPrependedBismillah(arabicText, surahNumber, ayahInSurah) {
   if (surahNumber === 1 || surahNumber === 9 || ayahInSurah !== 1) {
@@ -246,3 +249,158 @@ export async function searchMealText(query, translationId = 'tr.yildirim', signa
     return [];
   }
 }
+
+function isFiniteMs(v) {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0;
+}
+
+/**
+ * Fetches full-surah gapless MP3 URL + real millisecond word-by-word timing segments
+ * from QuranCDN (api.qurancdn.com) for reciters with a `cdnId`.
+ * Returns null gracefully if unavailable so caller can fall back to per-ayah MP3s.
+ */
+export async function fetchQuranCdnSurahAudio(cdnReciterId, surahNumber, signal) {
+  if (!cdnReciterId || !surahNumber) return null;
+  const ch = Math.max(1, Math.min(114, Number(surahNumber) || 1));
+  const cacheKey = `${cdnReciterId}:${ch}`;
+
+  if (surahTimingCache.has(cacheKey)) {
+    return surahTimingCache.get(cacheKey);
+  }
+
+  const url = `${QURANCDN_AUDIO_API}/${encodeURIComponent(cdnReciterId)}/audio_files?chapter=${ch}&segments=true`;
+  try {
+    const res = await fetch(url, { signal });
+    if (!res.ok) return null;
+    const payload = await res.json();
+    const file = payload?.audio_files?.[0];
+    if (!file || !file.audio_url || !Array.isArray(file.verse_timings) || !file.verse_timings.length) {
+      return null;
+    }
+
+    let audioUrl = String(file.audio_url).trim();
+    if (audioUrl.startsWith('//')) audioUrl = `https:${audioUrl}`;
+    if (!audioUrl.startsWith('https://')) return null;
+
+    const rawList = file.verse_timings;
+    const durationMs = isFiniteMs(file.duration) && file.duration > 0 ? file.duration : null;
+    const timingsByKey = new Map();
+    const ordered = [];
+
+    for (let i = 0; i < rawList.length; i++) {
+      const vt = rawList[i];
+      if (!vt || !vt.verse_key || !isFiniteMs(vt.timestamp_from)) continue;
+
+      const rawSegs = Array.isArray(vt.segments) ? vt.segments : [];
+      const segments = [];
+      let maxWordPos = 0;
+      for (const seg of rawSegs) {
+        if (Array.isArray(seg) && Number.isInteger(seg[0]) && seg[0] >= 1 && isFiniteMs(seg[1]) && isFiniteMs(seg[2])) {
+          segments.push({ wordIndex: seg[0] - 1, from: seg[1], to: seg[2] });
+          if (seg[0] > maxWordPos) maxWordPos = seg[0];
+        }
+      }
+
+      const entry = {
+        verseKey: vt.verse_key,
+        timestampFrom: vt.timestamp_from,
+        timestampTo: isFiniteMs(vt.timestamp_to) ? vt.timestamp_to : null,
+        segments,
+        maxWordPos
+      };
+      ordered.push(entry);
+    }
+
+    // Repair missing or overlapping timestampTo values using next verse's timestampFrom
+    for (let i = 0; i < ordered.length; i++) {
+      const cur = ordered[i];
+      const next = ordered[i + 1];
+      let end = cur.timestampTo;
+      if (next && (end === null || end > next.timestampFrom || end <= cur.timestampFrom)) {
+        end = next.timestampFrom;
+      }
+      if (end === null || end <= cur.timestampFrom) {
+        const lastSegEnd = cur.segments.length ? cur.segments[cur.segments.length - 1].to : null;
+        end = lastSegEnd && lastSegEnd > cur.timestampFrom ? lastSegEnd : durationMs;
+      }
+      if (!end || end <= cur.timestampFrom) {
+        end = cur.timestampFrom + 1000;
+      }
+      cur.timestampTo = end;
+      timingsByKey.set(cur.verseKey, cur);
+    }
+
+    const result = {
+      cdnReciterId,
+      surahNumber: ch,
+      audioUrl,
+      durationMs: durationMs || ordered[ordered.length - 1]?.timestampTo || 0,
+      timingsByKey
+    };
+
+    surahTimingCache.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    return null;
+  }
+}
+
+/**
+ * Fetches exact phonetic recitation weights per Mushaf page for an entire Cüz (1..30)
+ * from AlQuran Cloud (/v1/juz/{j}/quran-uthmani), cached permanently in localStorage.
+ * Used to give Kurra Hafız Mehmet Çevik Hoca true spoken-density page boundaries!
+ */
+export async function fetchJuzPageWeights(juzNumber, signal) {
+  const juz = Math.max(1, Math.min(30, Number(juzNumber) || 1));
+  const cacheKey = `juz_weights_v1_${juz}`;
+
+  if (juzWeightCache.has(juz)) {
+    return juzWeightCache.get(juz);
+  }
+
+  const stored = readLocalCache(cacheKey);
+  if (stored && typeof stored === 'object' && Object.keys(stored).length > 0) {
+    juzWeightCache.set(juz, stored);
+    return stored;
+  }
+
+  try {
+    const data = await fetchJson(`${API_BASE}/juz/${juz}/quran-uthmani`, signal);
+    const ayahs = Array.isArray(data?.ayahs) ? data.ayahs : [];
+    if (!ayahs.length) return null;
+
+    const weightsByPage = {};
+    for (const a of ayahs) {
+      const p = Number(a.page);
+      if (!p) continue;
+      const sNum = a.surah?.number || 1;
+      const cleanArabic = stripPrependedBismillah(a.text, sNum, a.numberInSurah);
+      const words = tokenizeArabicWords(cleanArabic);
+
+      let w = 0;
+      for (let i = 0; i < words.length; i++) {
+        w += computeArabicWordWeight(words[i], i === words.length - 1);
+      }
+
+      // Account for Surah-opening Besmele & transition pause recited in continuous Hatim
+      if (a.numberInSurah === 1 && sNum !== 1 && sNum !== 9) {
+        w += 18;
+      }
+      // Account for Eûzü-Besmele at the very opening of Cüz 1 (Fâtiha)
+      if (juz === 1 && sNum === 1 && a.numberInSurah === 1) {
+        w += 16;
+      }
+
+      weightsByPage[p] = (weightsByPage[p] || 0) + Math.max(4, w);
+    }
+
+    juzWeightCache.set(juz, weightsByPage);
+    writeLocalCache(cacheKey, weightsByPage);
+    return weightsByPage;
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    return null;
+  }
+}
+

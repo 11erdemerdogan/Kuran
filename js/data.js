@@ -190,6 +190,7 @@ export const MEHMET_CEVIK_ARCHIVE = {
     10: { id: 'OynNkXfa08k', title: '10. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
     11: { id: '3hZFeleE7mU', title: '11. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
     12: { id: 'CAmJAFqHybs', title: '12. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
+    13: { id: 'GISfUPK39Y4', title: '13. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
     14: { id: 'rhY1jAwn_2U', title: '14. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
     15: { id: '76rRodJD8gQ', title: '15. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
     16: { id: 'KKHOgxf13YY', title: '16. Cüz — Kurra Hafız Mehmet Çevik', introSec: 2 },
@@ -216,10 +217,12 @@ export const RECITERS = [
     name: 'Mişari Raşid el-Afasi',
     ar: 'مشاري راشد العفاسي',
     initials: 'MA',
-    style: 'Ayet Ayet · Murattal · Kuveyt',
+    style: 'Kelime Senkronlu · Murattal · Kuveyt',
     mode: 'ayah',
+    cdnId: 7,
     everyAyah: 'Alafasy_128kbps',
-    islamicNet: { edition: 'ar.alafasy', bitrate: 128 }
+    islamicNet: { edition: 'ar.alafasy', bitrate: 128 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.92 }
   },
   {
     id: 'mehmet_cevik',
@@ -228,39 +231,47 @@ export const RECITERS = [
     initials: 'MÇ',
     style: 'İstanbul Tavrı · Cüz Hatmi',
     mode: 'youtube-hatim',
+    cdnId: null,
     everyAyah: null,
     islamicNet: null,
-    localBase: 'audio/mehmet-cevik'
+    localBase: 'audio/mehmet-cevik',
+    syncProfile: { activeStart: 0.0, activeEnd: 0.97 }
   },
   {
     id: 'abdulbasit_murattal',
     name: 'Abdulbasit Abdussamed',
     ar: 'عبد الباسط عبد الصمد',
     initials: 'AA',
-    style: 'Ayet Ayet · Murattal · Mısır',
+    style: 'Kelime Senkronlu · Murattal · Mısır',
     mode: 'ayah',
+    cdnId: 2,
     everyAyah: 'Abdul_Basit_Murattal_192kbps',
-    islamicNet: { edition: 'ar.abdulbasitmurattal', bitrate: 192 }
+    islamicNet: { edition: 'ar.abdulbasitmurattal', bitrate: 192 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.91 }
   },
   {
     id: 'abdulbasit_mujawwad',
     name: 'Abdulbasit Abdussamed (Mücevved)',
     ar: 'عبد الباسط — مجود',
     initials: 'AM',
-    style: 'Ayet Ayet · Mücevved · Mısır',
+    style: 'Kelime Senkronlu · Mücevved · Mısır',
     mode: 'ayah',
+    cdnId: 1,
     everyAyah: 'Abdul_Basit_Mujawwad_128kbps',
-    islamicNet: { edition: 'ar.abdulbasitmujawwad', bitrate: 128 }
+    islamicNet: { edition: 'ar.abdulbasitmujawwad', bitrate: 128 },
+    syncProfile: { activeStart: 0.025, activeEnd: 0.90 }
   },
   {
     id: 'husary',
     name: 'Mahmud Halil el-Husari',
     ar: 'محمود خليل الحصري',
     initials: 'MH',
-    style: 'Ayet Ayet · Murattal · Mısır',
+    style: 'Kelime Senkronlu · Murattal · Mısır',
     mode: 'ayah',
+    cdnId: 6,
     everyAyah: 'Husary_128kbps',
-    islamicNet: { edition: 'ar.husary', bitrate: 128 }
+    islamicNet: { edition: 'ar.husary', bitrate: 128 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.92 }
   },
   {
     id: 'husary_mujawwad',
@@ -269,18 +280,22 @@ export const RECITERS = [
     initials: 'HM',
     style: 'Ayet Ayet · Mücevved · Mısır',
     mode: 'ayah',
+    cdnId: null,
     everyAyah: 'Husary_128kbps_Mujawwad',
-    islamicNet: { edition: 'ar.husarymujawwad', bitrate: 128 }
+    islamicNet: { edition: 'ar.husarymujawwad', bitrate: 128 },
+    syncProfile: { activeStart: 0.025, activeEnd: 0.90 }
   },
   {
     id: 'minshawi',
     name: 'Muhammed Sıddık el-Minşavi',
     ar: 'محمد صديق المنشاوي',
     initials: 'MM',
-    style: 'Ayet Ayet · Murattal · Mısır',
+    style: 'Kelime Senkronlu · Murattal · Mısır',
     mode: 'ayah',
+    cdnId: 9,
     everyAyah: 'Minshawy_Murattal_128kbps',
-    islamicNet: { edition: 'ar.minshawi', bitrate: 128 }
+    islamicNet: { edition: 'ar.minshawi', bitrate: 128 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.91 }
   },
   {
     id: 'maher',
@@ -289,38 +304,46 @@ export const RECITERS = [
     initials: 'MK',
     style: 'Ayet Ayet · Murattal · Mekke',
     mode: 'ayah',
+    cdnId: null,
     everyAyah: 'MaherAlMuaiqly128kbps',
-    islamicNet: { edition: 'ar.mahermuaiqly', bitrate: 128 }
+    islamicNet: { edition: 'ar.mahermuaiqly', bitrate: 128 },
+    syncProfile: { activeStart: 0.015, activeEnd: 0.94 }
   },
   {
     id: 'sudais',
     name: 'Abdurrahman es-Sudeys',
     ar: 'عبد الرحمن السديس',
     initials: 'AS',
-    style: 'Ayet Ayet · Kâbe İmamı',
+    style: 'Kelime Senkronlu · Kâbe İmamı',
     mode: 'ayah',
+    cdnId: 3,
     everyAyah: 'Abdurrahmaan_As-Sudais_192kbps',
-    islamicNet: { edition: 'ar.abdurrahmaansudais', bitrate: 192 }
+    islamicNet: { edition: 'ar.abdurrahmaansudais', bitrate: 192 },
+    syncProfile: { activeStart: 0.015, activeEnd: 0.93 }
   },
   {
     id: 'shuraym',
     name: 'Suud eş-Şureym',
     ar: 'سعود الشريم',
     initials: 'SŞ',
-    style: 'Ayet Ayet · Kâbe İmamı',
+    style: 'Kelime Senkronlu · Kâbe İmamı',
     mode: 'ayah',
+    cdnId: 10,
     everyAyah: 'Saood_ash-Shuraym_128kbps',
-    islamicNet: { edition: 'ar.saoodshuraym', bitrate: 128 }
+    islamicNet: { edition: 'ar.saoodshuraym', bitrate: 128 },
+    syncProfile: { activeStart: 0.015, activeEnd: 0.94 }
   },
   {
     id: 'dosari',
     name: 'Yasser el-Dosari',
     ar: 'ياسر الدوسري',
     initials: 'YD',
-    style: 'Ayet Ayet · Kâbe İmamı',
+    style: 'Kelime Senkronlu · Kâbe İmamı',
     mode: 'ayah',
+    cdnId: 97,
     everyAyah: 'Yasser_Ad-Dussary_128kbps',
-    islamicNet: null
+    islamicNet: null,
+    syncProfile: { activeStart: 0.02, activeEnd: 0.93 }
   },
   {
     id: 'hudhaify',
@@ -329,18 +352,22 @@ export const RECITERS = [
     initials: 'AH',
     style: 'Ayet Ayet · Medine',
     mode: 'ayah',
+    cdnId: null,
     everyAyah: 'Hudhaify_128kbps',
-    islamicNet: { edition: 'ar.hudhaify', bitrate: 128 }
+    islamicNet: { edition: 'ar.hudhaify', bitrate: 128 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.92 }
   },
   {
     id: 'shaatree',
     name: 'Ebu Bekir eş-Şatri',
     ar: 'أبو بكر الشاطري',
     initials: 'EŞ',
-    style: 'Ayet Ayet · Cidde',
+    style: 'Kelime Senkronlu · Cidde',
     mode: 'ayah',
+    cdnId: 4,
     everyAyah: 'Abu_Bakr_Ash-Shaatree_128kbps',
-    islamicNet: { edition: 'ar.shaatree', bitrate: 128 }
+    islamicNet: { edition: 'ar.shaatree', bitrate: 128 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.92 }
   },
   {
     id: 'tr_vakfi_audio',
@@ -349,8 +376,10 @@ export const RECITERS = [
     initials: 'TR',
     style: 'Ayet Ayet · Türkçe Sesli Meal',
     mode: 'ayah',
+    cdnId: null,
     everyAyah: null,
-    islamicNet: { edition: 'tr.vakfi-audio', bitrate: 128 }
+    islamicNet: { edition: 'tr.vakfi-audio', bitrate: 128 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.95 }
   }
 ];
 
@@ -544,8 +573,15 @@ export function getPageWeightInJuz(pageNumber) {
 /**
  * Computes [startSec, endSec] windows for every Mushaf page covered by a Hatim video.
  * Handles both single-Juz videos and multi-Juz combined fallback recordings.
+ * When `realPageWeightsMap` (computed from the Cüz's actual Arabic text) is supplied,
+ * each page's share matches its true phonetic spoken density rather than uniform 1.0 guesses.
  */
-export function computeHatimPageTimeline(juzNumber, totalDurationSec, videoRec = null) {
+export function computeHatimPageTimeline(
+  juzNumber,
+  totalDurationSec,
+  videoRec = null,
+  realPageWeightsMap = null
+) {
   const dur = Number(totalDurationSec) || 0;
   if (dur <= 0) return [];
 
@@ -560,10 +596,25 @@ export function computeHatimPageTimeline(juzNumber, totalDurationSec, videoRec =
   const outroSec = Math.min(3, dur * 0.02);
   const usableDur = Math.max(1, dur - introSec - outroSec);
 
+  // Average real page weight for normalization when mixing real weights (current Cüz)
+  // with estimated weights (other Cüzs in a multi-Juz combined recording)
+  let avgRealWeight = 0;
+  if (realPageWeightsMap) {
+    const vals = Object.values(realPageWeightsMap).filter((v) => Number.isFinite(v) && v > 0);
+    if (vals.length) {
+      avgRealWeight = vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+  }
+
   const pageWeights = [];
   let totalWeight = 0;
   for (let p = firstPage; p <= lastPage; p++) {
-    const w = getPageWeightInJuz(p);
+    let w;
+    if (realPageWeightsMap && Number.isFinite(realPageWeightsMap[p]) && realPageWeightsMap[p] > 0) {
+      w = avgRealWeight > 0 ? realPageWeightsMap[p] / avgRealWeight : realPageWeightsMap[p];
+    } else {
+      w = getPageWeightInJuz(p);
+    }
     pageWeights.push({ page: p, weight: w });
     totalWeight += w;
   }

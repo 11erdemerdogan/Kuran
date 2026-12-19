@@ -247,6 +247,9 @@ const dom = {
   playerSpinner: document.getElementById('playerSpinner'),
   playerNextBtn: document.getElementById('playerNextBtn'),
   playerSpeedBtn: document.getElementById('playerSpeedBtn'),
+  hatimSyncWrap: document.getElementById('hatimSyncWrap'),
+  hatimSyncBackBtn: document.getElementById('hatimSyncBackBtn'),
+  hatimSyncFwdBtn: document.getElementById('hatimSyncFwdBtn'),
   playerTimeLabel: document.getElementById('playerTimeLabel'),
   playerMuteBtn: document.getElementById('playerMuteBtn'),
   playerCollapseBtn: document.getElementById('playerCollapseBtn'),
@@ -293,14 +296,14 @@ function buildWordSpansHtml(arabicText, ayahIdx) {
     .join(' ');
 }
 
-function getWordIndexForProgress(ayahIdx, rawProgress, isContinuousHatim = false) {
+function getWordIndexForProgress(ayahIdx, rawProgress) {
   const thresholds = state.wordWeightsByAyah[ayahIdx];
   if (!thresholds || !thresholds.length) return 0;
 
-  // Balanced active-speech window: trims only the real ~6–8% tail silence of ayah clips
-  // without rushing ahead of the reciter's voice.
-  const activeStart = isContinuousHatim ? 0.0 : 0.02;
-  const activeEnd = isContinuousHatim ? 0.97 : 0.92;
+  const reciter = getReciterById(state.prefs.reciterId);
+  const profile = reciter?.syncProfile || { activeStart: 0.02, activeEnd: 0.92 };
+  const activeStart = profile.activeStart;
+  const activeEnd = profile.activeEnd;
   const lead = (Number(state.prefs.okSyncFineTune) || 0) / 100;
 
   const normalized = (rawProgress - activeStart) / Math.max(0.1, activeEnd - activeStart);
@@ -357,6 +360,8 @@ function applyOkTakibiSettings() {
   const enabled = state.prefs.okTakibi;
   const color = state.prefs.okColor || 'red';
   const offset = Number.isFinite(Number(state.prefs.okSyncFineTune)) ? Number(state.prefs.okSyncFineTune) : 0;
+
+  player.setFineTunePercent(offset);
 
   dom.okTakibiToggleBtn.classList.toggle('active', enabled);
   dom.okTakibiToggleBtn.setAttribute('aria-pressed', String(enabled));
@@ -415,10 +420,25 @@ const player = new RecitationPlayer({
       loadPage(p, null, null, true, { keepHatimPosition: true });
     }
   },
+  onExactWord: (ayahIdx, rawWordIdx, segMaxWord) => {
+    if (!state.prefs.okTakibi) return;
+    const thresholds = state.wordWeightsByAyah[ayahIdx];
+    const domCount = thresholds ? thresholds.length : 0;
+    if (!domCount) return;
+
+    let mappedIdx = rawWordIdx;
+    if (segMaxWord && segMaxWord !== domCount && segMaxWord > 1) {
+      mappedIdx = Math.round((rawWordIdx / (segMaxWord - 1)) * (domCount - 1));
+    }
+    mappedIdx = Math.max(0, Math.min(domCount - 1, mappedIdx));
+
+    if (state.okPosition.ayahIdx !== ayahIdx || state.okPosition.wordIdx !== mappedIdx) {
+      positionOkPointer(ayahIdx, mappedIdx);
+    }
+  },
   onProgressFrame: (progress, ayahIdx) => {
     if (!state.prefs.okTakibi) return;
-    const isContinuous = player._isYouTubeActive();
-    const wordIdx = getWordIndexForProgress(ayahIdx, progress, isContinuous);
+    const wordIdx = getWordIndexForProgress(ayahIdx, progress);
     if (state.okPosition.ayahIdx !== ayahIdx || state.okPosition.wordIdx !== wordIdx) {
       positionOkPointer(ayahIdx, wordIdx);
     }
@@ -1379,6 +1399,9 @@ function updatePlayerUI(pState) {
   dom.playerRepeatBtn.classList.toggle('active', pState.repeatMode !== 'none');
   dom.repeatBadge.classList.toggle('hidden', pState.repeatMode !== 'ayah');
   dom.playerSpeedBtn.textContent = `${pState.playbackRate}x`;
+  if (dom.hatimSyncWrap) {
+    dom.hatimSyncWrap.classList.toggle('hidden', !pState.isYouTubeHatim);
+  }
 
   const volOn = dom.playerMuteBtn.querySelector('.icon-vol-on');
   const volOff = dom.playerMuteBtn.querySelector('.icon-vol-off');
@@ -2011,7 +2034,22 @@ function bindEvents() {
 
     const wordSpan = e.target.closest('.q-word');
     if (wordSpan && state.prefs.okTakibi) {
-      positionOkPointer(Number(wordSpan.dataset.ayahIdx), Number(wordSpan.dataset.wordIdx));
+      const aIdx = Number(wordSpan.dataset.ayahIdx);
+      const wIdx = Number(wordSpan.dataset.wordIdx);
+      positionOkPointer(aIdx, wIdx);
+
+      // While Mehmet Çevik Hoca is actively reciting, clicking any Arabic word
+      // immediately locks Ok Takibi onto that exact word WITHOUT interrupting the audio!
+      if (player._isYouTubeActive() && player.isPlaying && state.currentData?.ayahs?.[aIdx]) {
+        const ayah = state.currentData.ayahs[aIdx];
+        const thresholds = state.wordWeightsByAyah[aIdx] || [];
+        const wordFrac = wIdx > 0 && thresholds[wIdx - 1] ? thresholds[wIdx - 1] : 0;
+        if (player.syncHatimToWord(ayah.page, aIdx, wordFrac)) {
+          highlightPlayingAyah();
+          showToast('Ok bu kelimeye hizalandı');
+          return;
+        }
+      }
     }
 
     const mushafSpan = e.target.closest('[data-mushaf-index]');
@@ -2109,6 +2147,18 @@ function bindEvents() {
     const rate = player.cyclePlaybackRate();
     showToast(`Tilavet hızı: ${rate}x`);
   });
+  if (dom.hatimSyncBackBtn) {
+    dom.hatimSyncBackBtn.addEventListener('click', () => {
+      const off = player.nudgeHatimSync(-2);
+      showToast(`Ok hizalama: ${off >= 0 ? '+' : ''}${Math.round(off)} sn`);
+    });
+  }
+  if (dom.hatimSyncFwdBtn) {
+    dom.hatimSyncFwdBtn.addEventListener('click', () => {
+      const off = player.nudgeHatimSync(2);
+      showToast(`Ok hizalama: ${off >= 0 ? '+' : ''}${Math.round(off)} sn`);
+    });
+  }
   dom.playerMuteBtn.addEventListener('click', () => player.toggleMute());
   dom.playerCollapseBtn.addEventListener('click', () => applyPlayerCollapsed(true));
   dom.playerExpandBtn.addEventListener('click', () => applyPlayerCollapsed(false));
