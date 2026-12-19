@@ -289,6 +289,7 @@ export class HafizlikController {
 
     this.callbacks.onBeforeListen?.();
     this._shouldKeepListening = true;
+    setAudioSession('play-and-record');
     this._initAndStartRecognition();
   }
 
@@ -391,6 +392,7 @@ export class HafizlikController {
       this.recordedAudioEl.pause();
       this.recordedAudioEl.currentTime = 0;
     }
+    setAudioSession('playback');
     return hadMic;
   }
 
@@ -566,27 +568,8 @@ export class HafizlikController {
     }
   }
 
-  _playTone(freq = 260, durationSec = 0.15, type = 'sine') {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    try {
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.07, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationSec);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.onended = () => {
-        ctx.close().catch(() => {});
-      };
-      osc.start();
-      osc.stop(ctx.currentTime + durationSec);
-    } catch {
-      // Ignore audio alert errors
-    }
+  _playTone() {
+    // Bilerek boş: AudioContext açmak telefonlarda ses yönlendirmesini bozup sesi boğuklaştırabiliyor.
   }
 
   // ==========================================================================
@@ -608,7 +591,10 @@ export class HafizlikController {
     try {
       this.stopListening();
       this.callbacks.onBeforeListen?.();
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setAudioSession('play-and-record');
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
       this._activeStream = stream;
       this._recordChunks = [];
       const recorder = new MediaRecorder(stream);
@@ -619,6 +605,7 @@ export class HafizlikController {
 
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        setAudioSession('playback');
         if (this._activeStream === stream) {
           this._activeStream = null;
         }
@@ -678,3 +665,13 @@ export class HafizlikController {
     this.callbacks.onUpdate?.(this.getStats());
   }
 }
+
+export function setAudioSession(type) {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = type;
+  } catch {
+    // desteklenmiyor
+  }
+}
+
+setAudioSession('playback');

@@ -3378,3 +3378,54 @@ input[type="range"] {
 }
 
 
+
+/* ===== Gerçek kitap sayfası çevirme ===== */
+.page-turn-leaf {
+  position: absolute;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  perspective: 1800px;
+  backface-visibility: hidden;
+  background: var(--bg, #fbf6e9);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  will-change: transform;
+}
+.page-turn-leaf.turn-next {
+  transform-origin: right center;
+  animation: pageTurnNext 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+}
+.page-turn-leaf.turn-prev {
+  transform-origin: left center;
+  animation: pageTurnPrev 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+}
+.page-turn-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 40%, rgba(255, 255, 255, 0.2));
+  animation: pageTurnShade 0.8s ease-in forwards;
+}
+.turn-prev .page-turn-shade {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 40%, rgba(255, 255, 255, 0.2));
+}
+@keyframes pageTurnNext {
+  0% { transform: perspective(1800px) rotateY(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: perspective(1800px) rotateY(-100deg); opacity: 0; }
+}
+@keyframes pageTurnPrev {
+  0% { transform: perspective(1800px) rotateY(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: perspective(1800px) rotateY(100deg); opacity: 0; }
+}
+@keyframes pageTurnShade {
+  from { opacity: 0.1; }
+  to { opacity: 1; }
+}
+.page-turn-under {
+  animation: pageTurnReveal 0.8s ease-out;
+}
+@keyframes pageTurnReveal {
+  from { filter: brightness(0.9); }
+  to { filter: brightness(1); }
+}

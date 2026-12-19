@@ -1134,6 +1134,42 @@ function hideStatusBanner() {
 // ============================================================================
 // Data Loading: Single Page, 2-Page Spread (1..604), & Full Surah (1..114)
 // ============================================================================
+function startPageTurn(fromPage, toPage) {
+  try {
+    const host = dom.versesContent;
+    if (!host || !fromPage || fromPage === toPage) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!host.firstElementChild || host.querySelector('.skeleton')) return;
+    const parent = host.parentElement;
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+    parent.querySelectorAll('.page-turn-leaf').forEach((n) => n.remove());
+    const forward = toPage > fromPage;
+    const leaf = document.createElement('div');
+    leaf.className = `page-turn-leaf ${forward ? 'turn-next' : 'turn-prev'}`;
+    leaf.style.top = `${host.offsetTop}px`;
+    leaf.style.left = `${host.offsetLeft}px`;
+    leaf.style.width = `${host.offsetWidth}px`;
+    leaf.style.height = `${Math.min(host.offsetHeight, 1400)}px`;
+    const clone = host.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    leaf.appendChild(clone);
+    const shade = document.createElement('div');
+    shade.className = 'page-turn-shade';
+    leaf.appendChild(shade);
+    parent.appendChild(leaf);
+    host.classList.add('page-turn-under');
+    const done = () => {
+      leaf.remove();
+      host.classList.remove('page-turn-under');
+    };
+    leaf.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 1100);
+  } catch {
+    // animasyon opsiyonel
+  }
+}
+
 async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null, updateHash = true, options = {}) {
   const doubleMode = isDoublePageMode(state.prefs.viewMode);
   const startPage = doubleMode
@@ -1148,6 +1184,10 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
       history.replaceState(null, '', nextHash);
     }
   }
+
+  const prevPageForTurn = state.lastRenderedPage;
+  startPageTurn(prevPageForTurn, startPage);
+  state.lastRenderedPage = startPage;
 
   closeMushafInspector();
   closeSurahPopover();
