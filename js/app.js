@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl } from './pageflip.js';
+import { createCurl, playPageTurnSound } from './pageflip.js';
 import {
   SURAHS,
   JUZ_LIST,
@@ -50,6 +50,9 @@ const DEFAULT_PREFS = {
   showTranslation: true,
   showTransliteration: false,
   autoScroll: true,
+  pageTurnSound: true,
+  volume: 1,
+  layers: { arabic: true, meal: true, tafsir: false },
   arabicSize: 32,
   mealSize: 15,
   bookmarks: [],
@@ -103,16 +106,35 @@ function escapeHtml(str) {
 
 const VIEW_MODE_LABELS = {
   'mushaf-meal': 'Mushaf + Meal',
-  mushaf: 'Tek Sayfa',
+  mushaf: 'Sadece Arapça',
   'mushaf-double': '2 Sayfa',
-  'arabic-only': 'Sadece Arapça',
+  'arabic-only': 'Sure Akışı',
   'meal-only': 'Sadece Meal',
   'tafsir-only': 'Sadece Tefsir',
+  'combined-layers': 'Arapça + Meal + Tefsir',
   ayah: 'Ayetler'
 };
 
+function getDynamicModeLabel(mode) {
+  if (mode === 'combined-layers') {
+    const l = state.prefs.layers || { arabic: true, meal: true, tafsir: true };
+    const parts = [];
+    if (l.arabic) parts.push('Arapça');
+    if (l.meal) parts.push('Meal');
+    if (l.tafsir) parts.push('Tefsir');
+    return parts.join(' + ') || 'Mushaf + Meal';
+  }
+  return VIEW_MODE_LABELS[mode] || 'Görünüm';
+}
+
 function isPageBasedMode(mode) {
-  return mode === 'mushaf' || mode === 'mushaf-double' || mode === 'mushaf-meal' || mode === 'meal-only';
+  return (
+    mode === 'mushaf' ||
+    mode === 'mushaf-double' ||
+    mode === 'mushaf-meal' ||
+    mode === 'meal-only' ||
+    mode === 'combined-layers'
+  );
 }
 
 function isDoublePageMode(mode) {
@@ -181,6 +203,9 @@ const dom = {
   viewModeTriggerLabel: document.getElementById('viewModeTriggerLabel'),
   viewModePopover: document.getElementById('viewModePopover'),
   viewModeItems: document.querySelectorAll('.view-mode-item'),
+  layerArabicCheck: document.getElementById('layerArabicCheck'),
+  layerMealCheck: document.getElementById('layerMealCheck'),
+  layerTafsirCheck: document.getElementById('layerTafsirCheck'),
   topPlayBtn: document.getElementById('topPlayBtn'),
   topPlayLabel: document.getElementById('topPlayLabel'),
   okTakibiToggleBtn: document.getElementById('okTakibiToggleBtn'),
@@ -243,6 +268,7 @@ const dom = {
   toggleOkTakibi: document.getElementById('toggleOkTakibi'),
   okSpeedRange: document.getElementById('okSpeedRange'),
   okSpeedValue: document.getElementById('okSpeedValue'),
+  togglePageTurnSound: document.getElementById('togglePageTurnSound'),
   toggleMushafLines: document.getElementById('toggleMushafLines'),
   toggleTranslation: document.getElementById('toggleTranslation'),
   toggleTransliteration: document.getElementById('toggleTransliteration'),
@@ -299,6 +325,7 @@ const dom = {
   playerTimeLabel: document.getElementById('playerTimeLabel'),
   playerMuteBtn: document.getElementById('playerMuteBtn'),
   playerVolumeSlider: document.getElementById('playerVolumeSlider'),
+  playerVolumePct: document.getElementById('playerVolumePct'),
   playerCollapseBtn: document.getElementById('playerCollapseBtn'),
 
   playerMiniPill: document.getElementById('playerMiniPill'),
@@ -831,24 +858,70 @@ function closeViewModePopover() {
   dom.viewModeTriggerBtn?.setAttribute('aria-expanded', 'false');
 }
 
-function applyViewMode(mode, reloadData = true) {
+function syncLayerCheckboxesFromMode(mode) {
+  let arabic = true;
+  let meal = true;
+  let tafsir = false;
+  if (mode === 'combined-layers') {
+    const l = state.prefs.layers || { arabic: true, meal: true, tafsir: true };
+    arabic = Boolean(l.arabic);
+    meal = Boolean(l.meal);
+    tafsir = Boolean(l.tafsir);
+  } else if (mode === 'mushaf-meal' || mode === 'ayah') {
+    arabic = true; meal = true; tafsir = false;
+  } else if (mode === 'mushaf' || mode === 'mushaf-double' || mode === 'arabic-only') {
+    arabic = true; meal = false; tafsir = false;
+  } else if (mode === 'meal-only') {
+    arabic = false; meal = true; tafsir = false;
+  } else if (mode === 'tafsir-only') {
+    arabic = false; meal = false; tafsir = true;
+  }
+  state.prefs.layers = { arabic, meal, tafsir };
+  if (dom.layerArabicCheck) dom.layerArabicCheck.checked = arabic;
+  if (dom.layerMealCheck) dom.layerMealCheck.checked = meal;
+  if (dom.layerTafsirCheck) dom.layerTafsirCheck.checked = tafsir;
+}
+
+function applyLayerSelection(changedCheckbox) {
+  const arabic = Boolean(dom.layerArabicCheck?.checked);
+  const meal = Boolean(dom.layerMealCheck?.checked);
+  const tafsir = Boolean(dom.layerTafsirCheck?.checked);
+
+  if (!arabic && !meal && !tafsir) {
+    if (changedCheckbox) changedCheckbox.checked = true;
+    showToast('En az bir bölüm (Arapça, Meal veya Tefsir) açık olmalıdır.');
+    return;
+  }
+
+  state.prefs.layers = { arabic, meal, tafsir };
+  savePrefs(state.prefs);
+
+  if (arabic && meal && !tafsir) applyViewMode('mushaf-meal', true, false);
+  else if (arabic && !meal && !tafsir) applyViewMode('mushaf', true, false);
+  else if (!arabic && meal && !tafsir) applyViewMode('meal-only', true, false);
+  else if (!arabic && !meal && tafsir) applyViewMode('tafsir-only', true, false);
+  else applyViewMode('combined-layers', true, false);
+}
+
+function applyViewMode(mode, reloadData = true, closeMenu = true) {
   const prevMode = state.prefs.viewMode;
   const prevWasPage = isPageBasedMode(prevMode);
   const nextIsPage = isPageBasedMode(mode);
   const spreadChanged = isDoublePageMode(prevMode) !== isDoublePageMode(mode);
 
   state.prefs.viewMode = mode;
+  syncLayerCheckboxesFromMode(mode);
   savePrefs(state.prefs);
 
   if (dom.viewModeTriggerLabel) {
-    dom.viewModeTriggerLabel.textContent = VIEW_MODE_LABELS[mode] || 'Görünüm';
+    dom.viewModeTriggerLabel.textContent = getDynamicModeLabel(mode);
   }
   dom.viewModeItems.forEach((item) => {
     const active = item.dataset.view === mode;
     item.classList.toggle('active', active);
     item.setAttribute('aria-checked', String(active));
   });
-  closeViewModePopover();
+  if (closeMenu) closeViewModePopover();
 
   dom.layoutChips.forEach((chip) => {
     chip.classList.toggle('active', chip.dataset.setLayout === mode);
@@ -1206,6 +1279,7 @@ function beginButtonPageTurn(fromPage, toPage) {
     const grabY = Math.min(host.offsetHeight - 60, Math.max(80, window.innerHeight * 0.72 - host.getBoundingClientRect().top));
     const curl = createCurl(host, toPage > fromPage, grabY);
     state.curl = curl;
+    if (state.prefs.pageTurnSound) playPageTurnSound();
     return curl;
   } catch {
     state.curl = null;
@@ -1298,6 +1372,7 @@ function initPageDrag() {
     };
     const flickForward = cur.forward ? cur.vx > 0.35 : cur.vx < -0.35;
     if (curl.progress > 0.24 || flickForward) {
+      if (state.prefs.pageTurnSound) playPageTurnSound();
       const remMs = Math.max(220, Math.round((1 - curl.progress) * 480));
       curl.animateTo(1, remMs, finish);
     } else {
@@ -1722,6 +1797,41 @@ function renderVerses() {
       ayahs: data.ayahs
     };
     dom.versesContent.innerHTML = buildSingleMushafPageHtml(pageObj, 0);
+  } else if (mode === 'combined-layers') {
+    const pageObj = state.currentPages[0] || {
+      pageNumber: state.currentPageNumber,
+      juz: state.currentJuzNumber,
+      ayahs: data.ayahs
+    };
+    const layers = state.prefs.layers || { arabic: true, meal: true, tafsir: true };
+    const surahNum = pageObj.ayahs?.[0]?.surahNumber || state.currentSurahNumber || 1;
+    const sMeta = getSurahMeta(surahNum);
+    const src = getTafsirSource('elmalili-azim');
+    const embeddedTafsirHtml = `
+      <section class="embedded-tafsir-col" aria-label="${escapeHtml(sMeta.tr)} Suresi Tefsiri">
+        <div class="herkul-meal-header">
+          <h2 class="herkul-meal-title">Tefsir · ${escapeHtml(sMeta.tr)}</h2>
+          <span class="herkul-meal-badge">${escapeHtml(src.shortName)}</span>
+        </div>
+        <input type="search" id="embeddedTafsirSearch" class="tafsir-search-input embedded-tafsir-search" placeholder="Tefsirde ara..." aria-label="Tefsirde ara" />
+        <div class="embedded-tafsir-body" id="embeddedTafsirBody">
+          <p class="tafsir-loading">Elmalılı (Azim Yayınları) tefsiri yükleniyor...</p>
+        </div>
+      </section>
+    `;
+
+    if (layers.arabic && layers.meal && layers.tafsir) {
+      const mealHtml = buildHerkulMealColumnHtml(pageObj);
+      const mushafHtml = `<div class="herkul-mushaf-col">${buildSingleMushafPageHtml(pageObj, 0)}</div>`;
+      dom.versesContent.innerHTML = `<div class="combined-three-wrap"><div class="herkul-split">${mealHtml}${mushafHtml}</div>${embeddedTafsirHtml}</div>`;
+    } else if (layers.arabic && layers.tafsir) {
+      const mushafHtml = `<div class="herkul-mushaf-col">${buildSingleMushafPageHtml(pageObj, 0)}</div>`;
+      dom.versesContent.innerHTML = `<div class="herkul-split">${embeddedTafsirHtml}${mushafHtml}</div>`;
+    } else {
+      const mealHtml = buildHerkulMealColumnHtml(pageObj);
+      dom.versesContent.innerHTML = `<div class="herkul-split">${embeddedTafsirHtml}${mealHtml}</div>`;
+    }
+    hydrateEmbeddedTafsir(surahNum);
   } else if (mode === 'meal-only') {
     const pageObj = state.currentPages[0] || {
       pageNumber: state.currentPageNumber,
@@ -1742,6 +1852,27 @@ function renderVerses() {
   syncHafizlikDomState();
   if (state.prefs.okTakibi) {
     requestAnimationFrame(() => positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx));
+  }
+}
+
+async function hydrateEmbeddedTafsir(surahNum) {
+  if (state.tafsirController) state.tafsirController.abort();
+  state.tafsirController = new AbortController();
+  try {
+    const result = await fetchSurahTafsir(surahNum, 'elmalili-azim', state.tafsirController.signal);
+    const bodyEl = document.getElementById('embeddedTafsirBody');
+    const searchEl = document.getElementById('embeddedTafsirSearch');
+    if (!bodyEl) return;
+    bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, '');
+    searchEl?.addEventListener('input', () => {
+      bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, searchEl.value);
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+    const bodyEl = document.getElementById('embeddedTafsirBody');
+    if (bodyEl) {
+      bodyEl.innerHTML = `<p class="tafsir-empty">Tefsir şu an yüklenemedi.</p>`;
+    }
   }
 }
 
@@ -2029,7 +2160,9 @@ function updatePlayerUI(pState) {
   volOn.classList.toggle('hidden', pState.isMuted);
   volOff.classList.toggle('hidden', !pState.isMuted);
   if (dom.playerVolumeSlider) {
-    dom.playerVolumeSlider.value = pState.isMuted ? '0' : String(pState.volume ?? 1);
+    const shownVol = pState.isMuted ? 0 : (pState.volume ?? 1);
+    dom.playerVolumeSlider.value = String(shownVol);
+    if (dom.playerVolumePct) dom.playerVolumePct.textContent = `${Math.round(shownVol * 100)}%`;
   }
 
   highlightPlayingAyah();
@@ -2465,6 +2598,10 @@ function bindEvents() {
     });
   });
 
+  [dom.layerArabicCheck, dom.layerMealCheck, dom.layerTafsirCheck].forEach((chk) => {
+    chk?.addEventListener('change', () => applyLayerSelection(chk));
+  });
+
   document.addEventListener('click', (e) => {
     if (dom.viewModeDropdown && !dom.viewModeDropdown.contains(e.target)) {
       closeViewModePopover();
@@ -2528,6 +2665,13 @@ function bindEvents() {
 
   dom.themeChips.forEach((chip) => {
     chip.addEventListener('click', () => applyTheme(chip.dataset.setTheme));
+  });
+
+  dom.togglePageTurnSound?.addEventListener('change', (e) => {
+    state.prefs.pageTurnSound = e.target.checked;
+    savePrefs(state.prefs);
+    if (state.prefs.pageTurnSound) playPageTurnSound();
+    showToast(state.prefs.pageTurnSound ? 'Sayfa çevirme sesi açıldı' : 'Sayfa çevirme sesi kapatıldı');
   });
 
   dom.toggleMushafLines.addEventListener('change', (e) => {
@@ -2936,10 +3080,12 @@ function bindEvents() {
   if (dom.playerVolumeSlider) {
     const savedVol = Number.isFinite(Number(state.prefs.volume)) ? Number(state.prefs.volume) : 1;
     dom.playerVolumeSlider.value = String(savedVol);
+    if (dom.playerVolumePct) dom.playerVolumePct.textContent = `${Math.round(savedVol * 100)}%`;
     player.setVolume(savedVol);
     dom.playerVolumeSlider.addEventListener('input', (e) => {
       const v = Math.max(0, Math.min(1, Number(e.target.value)));
       player.setVolume(v);
+      if (dom.playerVolumePct) dom.playerVolumePct.textContent = `${Math.round(v * 100)}%`;
       state.prefs.volume = v;
       savePrefs(state.prefs);
     });
@@ -3024,6 +3170,7 @@ function init() {
   applyOkTakibiSettings();
   applyPlayerCollapsed(state.prefs.playerCollapsed);
 
+  if (dom.togglePageTurnSound) dom.togglePageTurnSound.checked = Boolean(state.prefs.pageTurnSound);
   dom.toggleMushafLines.checked = state.prefs.mushafLines;
   dom.toggleTranslation.checked = state.prefs.showTranslation;
   dom.toggleTransliteration.checked = state.prefs.showTransliteration;

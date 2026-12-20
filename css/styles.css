@@ -3318,15 +3318,31 @@ input[type="range"] {
   }
 
   .player-inner {
-    height: 52px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    padding: 0 8px;
-    gap: 6px;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 9px 7px;
+    gap: 5px 6px;
+  }
+
+  .player-extras {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  .player-extras .player-volume-wrap {
+    flex: 1 1 auto;
+  }
+
+  .player-extras .player-volume-slider {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: 180px;
   }
 
   .player-time,
-  .player-speed-btn,
-  #playerMuteBtn {
+  .player-speed-btn {
     display: none;
   }
 
@@ -4250,4 +4266,89 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   .player-volume-slider {
     width: 54px;
   }
+}
+
+/* ===== Ayarlanabilir Katmanlar (Arapça / Meal / Tefsir) & Ses Yüzdesi ===== */
+.view-layer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.view-layer-row:hover {
+  background: var(--bg-surface-soft, rgba(0, 0, 0, 0.04));
+}
+
+.view-layer-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.view-layer-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.view-layer-text strong {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.view-layer-text span {
+  font-size: 0.71rem;
+  color: var(--ink-secondary);
+}
+
+.combined-three-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.embedded-tafsir-col {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 14px);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.embedded-tafsir-search {
+  width: 100%;
+  flex: none;
+}
+
+.embedded-tafsir-body {
+  max-height: 760px;
+  overflow-y: auto;
+  padding-right: 6px;
+  font-size: 0.94rem;
+  line-height: 1.76;
+  color: var(--ink-primary);
+}
+
+.player-volume-pct {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  min-width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-volume-slider {
+  width: 84px;
+  height: 5px;
 }

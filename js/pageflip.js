@@ -265,3 +265,93 @@ export function createCurl(host, forward, grabY) {
     width: W
   };
 }
+
+// ============================================================================
+// Gerçekçi Kâğıt Sayfa Çevirme Sesi (Sıfır AudioContext, Sıfır Repo Boyutu)
+// Bellekte 0.36 sn'lik filtrelenmiş kâğıt hışırtısı WAV oluşturup <audio> ile çalar.
+// ============================================================================
+let _pageTurnAudioUrl = null;
+let _pageTurnAudioEl = null;
+
+function buildPaperFlipWavUrl() {
+  if (_pageTurnAudioUrl) return _pageTurnAudioUrl;
+  const sampleRate = 16000;
+  const durationSec = 0.36;
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+
+  // Deterministik yumuşak kâğıt hışırtısı (bant geçiren filtre + doğal yaprak zarfı)
+  let seed = 133791;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed / 1073741823.5) - 1;
+  };
+
+  let lp1 = 0;
+  let lp2 = 0;
+  let hpPrev = 0;
+  let hpOut = 0;
+
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / numSamples;
+    const white = rand();
+    // 1.5 - 3.6 kHz arası sıcak kâğıt tınısı
+    lp1 += 0.36 * (white - lp1);
+    lp2 += 0.22 * (lp1 - lp2);
+    hpOut = 0.78 * (hpOut + lp2 - hpPrev);
+    hpPrev = lp2;
+
+    // İki aşamalı doğal zarf: sayfa kalkışı (0..0.32) + çevrilme hışırtısı (0.32..0.72) + oturma (0.72..1)
+    let env = 0;
+    if (t < 0.14) {
+      env = (t / 0.14) * 0.48;
+    } else if (t < 0.58) {
+      const u = (t - 0.14) / 0.44;
+      env = 0.48 + 0.52 * Math.sin(u * Math.PI);
+    } else {
+      const u = (t - 0.58) / 0.42;
+      env = 0.48 * Math.pow(1 - u, 1.8);
+    }
+
+    const sample = Math.max(-1, Math.min(1, hpOut * env * 2.4));
+    view.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+  }
+
+  const blob = new Blob([buffer], { type: 'audio/wav' });
+  _pageTurnAudioUrl = URL.createObjectURL(blob);
+  return _pageTurnAudioUrl;
+}
+
+export function playPageTurnSound(volume = 0.42) {
+  try {
+    const url = buildPaperFlipWavUrl();
+    if (!_pageTurnAudioEl) {
+      _pageTurnAudioEl = new Audio(url);
+      _pageTurnAudioEl.preload = 'auto';
+    }
+    _pageTurnAudioEl.volume = Math.max(0, Math.min(1, volume));
+    _pageTurnAudioEl.currentTime = 0;
+    const p = _pageTurnAudioEl.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch {
+    // sessizce yok say
+  }
+}

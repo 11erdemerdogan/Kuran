@@ -124,36 +124,41 @@
           </button>
 
           <div class="view-mode-popover hidden" id="viewModePopover" role="menu" aria-label="Okuma görünümleri">
-            <div class="view-mode-group-label">Mushaf &amp; Arapça</div>
-            <button type="button" class="view-mode-item active" role="menuitemradio" aria-checked="true" data-view="mushaf-meal">
-              <strong>Mushaf + Meal</strong>
-              <span>Yan yana açık kitap</span>
-            </button>
-            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="mushaf">
-              <strong>Sadece Arapça (Tek Sayfa)</strong>
-              <span>Mushaf sayfası (1–604)</span>
-            </button>
+            <div class="view-mode-group-label">Görünecek Bölümler (İstediğini Aç / Kapa)</div>
+            <label class="view-layer-row">
+              <input type="checkbox" id="layerArabicCheck" checked />
+              <span class="view-layer-text">
+                <strong>Arapça (Mushaf)</strong>
+                <span>Kur'an-ı Kerim metni</span>
+              </span>
+            </label>
+            <label class="view-layer-row">
+              <input type="checkbox" id="layerMealCheck" checked />
+              <span class="view-layer-text">
+                <strong>Türkçe Meal</strong>
+                <span>Suat Yıldırım / Diyanet / Elmalılı</span>
+              </span>
+            </label>
+            <label class="view-layer-row">
+              <input type="checkbox" id="layerTafsirCheck" />
+              <span class="view-layer-text">
+                <strong>Tefsir (Elmalılı · Azim)</strong>
+                <span>Hak Dini Kur'an Dili</span>
+              </span>
+            </label>
+
+            <div class="view-mode-group-label">Özel Düzenler</div>
             <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="mushaf-double">
               <strong>2 Sayfa Açık Mushaf</strong>
-              <span>Yan yana iki Mushaf sayfası</span>
-            </button>
-            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="arabic-only">
-              <strong>Sadece Arapça (Sure Akışı)</strong>
-              <span>Tüm sure kesintisiz Arapça</span>
-            </button>
-
-            <div class="view-mode-group-label">Meal &amp; Tefsir</div>
-            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="meal-only">
-              <strong>Sadece Meal</strong>
-              <span>Yalnızca Türkçe meal (sayfa sayfa)</span>
-            </button>
-            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="tafsir-only">
-              <strong>Sadece Tefsir</strong>
-              <span>Elmalılı Hamdi Yazır (Azim Yayınları)</span>
+              <span>Yan yana iki Arapça sayfa</span>
             </button>
             <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="ayah">
               <strong>Ayet Ayet Liste</strong>
               <span>Arapça + Meal alt alta kartlar</span>
+            </button>
+            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="arabic-only">
+              <strong>Kesintisiz Sure (Arapça)</strong>
+              <span>Tüm sure tek akışta</span>
             </button>
           </div>
         </div>
@@ -455,6 +460,11 @@
         <label class="setting-label">Gösterim Seçenekleri</label>
         <div class="toggle-list">
           <label class="toggle-row">
+            <span>Sayfa Çevirme Sesi</span>
+            <input type="checkbox" id="togglePageTurnSound" checked />
+            <span class="toggle-switch"></span>
+          </label>
+          <label class="toggle-row">
             <span>Mushaf Satır Çizgileri</span>
             <input type="checkbox" id="toggleMushafLines" />
             <span class="toggle-switch"></span>
@@ -700,6 +710,7 @@
             aria-label="Ses seviyesi"
             title="Ses seviyesi"
           />
+          <span class="player-volume-pct" id="playerVolumePct">100%</span>
         </div>
 
         <button type="button" class="player-btn player-collapse-btn" id="playerCollapseBtn" aria-label="Çaları küçült" title="Çaları Gizle / Küçült">
