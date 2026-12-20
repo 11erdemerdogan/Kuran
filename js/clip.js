@@ -154,7 +154,12 @@ function pickSupportedMime() {
 }
 
 async function fetchAyahAudioBuffer(audioCtx, reciter, ayah) {
-  const candidates = buildAudioCandidates(reciter, ayah);
+  const normalizedItem = {
+    surahNumber: ayah.surahNumber,
+    ayahInSurah: ayah.ayahInSurah ?? ayah.numberInSurah,
+    globalNumber: ayah.globalNumber ?? ayah.number
+  };
+  const candidates = buildAudioCandidates(reciter, normalizedItem);
   let lastErr = null;
   for (const url of candidates) {
     try {
