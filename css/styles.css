@@ -5324,3 +5324,341 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     animation: none !important;
   }
 }
+
+/* ===== Mobil (<= 640px) Düzenli, Eşit Boy Açık-Kitap, Temiz Üst Çubuk & Şık Oynatıcı ===== */
+@media (max-width: 640px) {
+  /* 1) Üst Çubuk: Dengeli 2 satır, eşit ikon boyutları */
+  .topbar {
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+    gap: 6px 6px;
+  }
+
+  .topbar-left {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .brand {
+    padding: 0;
+  }
+
+  .brand-emblem {
+    width: 26px;
+    height: 26px;
+  }
+
+  .surah-trigger-btn {
+    height: 30px;
+    padding: 0 6px;
+    font-size: 0.72rem;
+    max-width: 84px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .surah-trigger-btn > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .top-page-stepper {
+    height: 30px;
+    padding: 0 4px;
+    gap: 1px;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .top-page-stepper .stepper-btn {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+  }
+
+  .top-page-stepper input {
+    width: 24px;
+    padding: 0;
+    font-size: 0.73rem;
+  }
+
+  .top-page-stepper .page-total,
+  .top-page-stepper span {
+    font-size: 0.68rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .topbar-utility-btns {
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .topbar-utility-btns .icon-btn,
+  .topbar-utility-btns .aa-settings-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .topbar-modes-strip {
+    gap: 6px;
+    align-items: center;
+  }
+
+  .view-mode-trigger {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 0.75rem;
+  }
+
+  .topbar-toggles-pair {
+    gap: 5px;
+  }
+
+  .pill-toggle-btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 0.73rem;
+  }
+
+  /* 2) Eşit Yükseklikli Gerçek Açık Kitap (Mushaf + Meal) */
+  .reader-main {
+    padding-top: 90px !important;
+  }
+
+  .reader-container {
+    padding-top: 4px !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    padding-bottom: 108px !important;
+  }
+
+  .herkul-split {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+    align-items: stretch;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .herkul-split::after {
+    left: 42%;
+    width: 16px;
+  }
+
+  .herkul-split .herkul-meal-col,
+  .herkul-split .herkul-mushaf-col,
+  .herkul-split .mushaf-book-page,
+  .herkul-split .mushaf-page-outer-border,
+  .herkul-split .mushaf-page-frame {
+    height: 100%;
+  }
+
+  .herkul-split .herkul-mushaf-col,
+  .herkul-split .mushaf-book-page,
+  .herkul-split .mushaf-page-outer-border,
+  .herkul-split .mushaf-page-frame {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .herkul-split .mushaf-page-footer {
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  .herkul-split .herkul-meal-col {
+    padding: 9px 10px 12px 8px;
+    border-radius: 12px 0 0 12px;
+  }
+
+  .herkul-split .herkul-meal-verse {
+    padding: 4px 3px;
+    font-size: 0.74rem;
+    line-height: 1.45;
+  }
+
+  .herkul-split .mushaf-page-frame {
+    padding: 8px 8px 10px;
+  }
+
+  .herkul-split .mushaf-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+  }
+
+  .herkul-split .mushaf-page-header > span {
+    white-space: nowrap;
+    font-size: 0.66rem;
+    flex-shrink: 0;
+  }
+
+  .herkul-split .mushaf-page-header > span:nth-child(2) {
+    font-size: 0.88rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .herkul-split .mushaf-surah-band {
+    justify-content: center;
+    text-align: center;
+    padding: 4px 8px;
+    margin: 4px 0 6px;
+  }
+
+  .herkul-split .mushaf-flow {
+    font-size: clamp(1.06rem, 4.6vw, 1.26rem);
+    line-height: 2.02;
+    text-align: justify;
+  }
+
+  .herkul-split .mushaf-juz-mark {
+    font-size: 0.44em;
+    padding: 0 4px;
+    margin: 0 2px;
+  }
+
+  .herkul-split .mushaf-hizb-mark {
+    font-size: 0.8em;
+    margin-left: 2px;
+  }
+
+  .herkul-split .mushaf-legend-btn {
+    padding: 1px 6px;
+    font-size: 0.64rem;
+  }
+
+  .ok-pointer {
+    transform-origin: top center;
+    scale: 0.82;
+  }
+
+  /* 3) Daha İnce ve Şık Alt Oynatıcı */
+  .audio-player {
+    width: calc(100vw - 12px);
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px;
+  }
+
+  .player-inner {
+    padding: 5px 8px 6px;
+    gap: 4px 6px;
+  }
+
+  .player-extras {
+    padding-top: 3px;
+  }
+
+  .player-play-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .player-btn {
+    width: 27px;
+    height: 27px;
+  }
+
+  /* 4) Giriş Sayfası Tek Telefon Ekranına Tam Otursun */
+  .landing-screen {
+    padding: 10px 10px;
+    align-items: flex-start;
+  }
+
+  .landing-card {
+    padding: 12px 14px 14px;
+    gap: 8px;
+    border-radius: 20px;
+  }
+
+  .landing-mihrab-crown {
+    margin: -4px 0 -10px;
+  }
+
+  .landing-mihrab-crown svg {
+    width: 240px;
+    height: 34px;
+  }
+
+  .landing-ornament svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .landing-besmele {
+    font-size: 1.48rem;
+  }
+
+  .landing-title {
+    font-size: 1.65rem;
+  }
+
+  .landing-subtitle {
+    font-size: 0.74rem;
+    margin: -2px 0 0;
+  }
+
+  .landing-ayah-quote {
+    font-size: 0.88rem;
+  }
+
+  .landing-resume-box {
+    padding: 11px 12px;
+    gap: 7px;
+    border-radius: 14px;
+  }
+
+  .landing-resume-pos {
+    font-size: 0.82rem;
+  }
+
+  .landing-resume-question {
+    font-size: 0.86rem;
+  }
+
+  .landing-btn-primary,
+  .landing-btn-secondary {
+    padding: 8px 14px;
+    font-size: 0.8rem;
+  }
+
+  .landing-dont-ask {
+    font-size: 0.72rem;
+  }
+
+  .landing-modes-grid {
+    gap: 6px;
+  }
+
+  .landing-mode-card {
+    padding: 8px 6px;
+    border-radius: 11px;
+  }
+
+  .landing-mode-ico {
+    font-size: 1.05rem;
+  }
+
+  .landing-mode-card strong {
+    font-size: 0.75rem;
+  }
+
+  .landing-mode-card span {
+    font-size: 0.64rem;
+  }
+
+  .landing-quick-surahs {
+    gap: 4px;
+    padding-top: 6px;
+  }
+
+  .landing-surah-pill {
+    padding: 4px 9px;
+    font-size: 0.71rem;
+  }
+}
