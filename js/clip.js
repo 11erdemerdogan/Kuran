@@ -393,80 +393,93 @@ export class ClipStudio {
 
     let arFontPx = Math.round(Math.min(W, H) * (H > W ? 0.072 : 0.068));
     let layout = null;
-    while (arFontPx >= 24) {
+    while (arFontPx >= 15) {
       ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
-      const lh = Math.round(arFontPx * 1.75);
-      const sp = Math.round(arFontPx * 0.34);
+      const lh = Math.round(arFontPx * (arFontPx < 24 ? 1.55 : 1.72));
+      const sp = Math.round(arFontPx * 0.32);
       layout = layoutRtlWords(ctx, wordsWithEnd, W / 2, arAreaTop, maxArWidth, lh, sp);
       if (layout.totalHeight <= arAreaHeight) break;
-      arFontPx -= 3;
+      arFontPx -= 2;
     }
 
     const arBlockOffsetY = Math.max(0, (arAreaHeight - layout.totalHeight) / 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad + 14, arAreaTop - 16, W - (pad + 14) * 2, arAreaHeight + 24);
+    ctx.clip();
+
     ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     // Kelimeleri çiz
     for (const item of layout.positioned) {
-      const yPos = item.y + arBlockOffsetY + arFontPx * 0.6;
+      const yPos = item.y + arBlockOffsetY + arFontPx * 0.58;
       const isCurrent = showOk && item.idx === activeWordIdx && item.idx < words.length;
       if (isCurrent) {
         ctx.fillStyle = th.activeBg;
-        drawRoundedRect(ctx, item.xLeft - 8, yPos - arFontPx * 0.58, item.w + 16, arFontPx * 1.15, 10);
+        drawRoundedRect(ctx, item.xLeft - 6, yPos - arFontPx * 0.56, item.w + 12, arFontPx * 1.12, 8);
         ctx.fill();
 
         // Ok Takibi kırmızı/altın ok ucu (kelimenin hemen üstünde)
         ctx.fillStyle = th.pointer;
         const ax = item.xCenter;
-        const ay = yPos - arFontPx * 0.72;
+        const ay = yPos - arFontPx * 0.7;
+        const arrowS = Math.max(5, Math.min(9, Math.round(arFontPx * 0.2)));
         ctx.beginPath();
-        ctx.moveTo(ax, ay + 12);
-        ctx.lineTo(ax - 9, ay - 4);
-        ctx.lineTo(ax + 9, ay - 4);
+        ctx.moveTo(ax, ay + arrowS + 2);
+        ctx.lineTo(ax - arrowS, ay - 3);
+        ctx.lineTo(ax + arrowS, ay - 3);
         ctx.closePath();
         ctx.fill();
       }
       ctx.fillStyle = isCurrent ? th.activeText : th.arabic;
       ctx.fillText(item.text, item.xCenter, yPos);
     }
+    ctx.restore();
 
     // Türkçe Meal (isteğe bağlı)
     if (showMeal && ayah.translation) {
-      const mealTop = arAreaTop + arAreaHeight + 20;
-      const maxMealW = W - pad * 2 - 84;
-      const mealAvailH = H - pad - 88 - mealTop;
+      const mealTop = arAreaTop + arAreaHeight + 18;
+      const maxMealW = W - pad * 2 - 76;
+      const mealAvailH = H - pad - 82 - mealTop;
 
       // İnce ayırıcı çizgi
       ctx.strokeStyle = th.frame;
       ctx.globalAlpha = 0.4;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(W * 0.25, mealTop - 10);
-      ctx.lineTo(W * 0.75, mealTop - 10);
+      ctx.moveTo(W * 0.25, mealTop - 9);
+      ctx.lineTo(W * 0.75, mealTop - 9);
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      let mealFontPx = Math.round(Math.min(W, H) * 0.032);
+      let mealFontPx = Math.round(Math.min(W, H) * 0.031);
       let mealLines = [];
-      while (mealFontPx >= 14) {
+      while (mealFontPx >= 11) {
         ctx.font = `400 ${mealFontPx}px "Inter", system-ui, sans-serif`;
         mealLines = wrapLtrLines(ctx, `"${ayah.translation}"`, maxMealW);
-        if (mealLines.length * mealFontPx * 1.48 <= mealAvailH) break;
-        mealFontPx -= 2;
+        if (mealLines.length * mealFontPx * 1.42 <= mealAvailH - 22) break;
+        mealFontPx -= 1;
       }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad + 18, mealTop, W - (pad + 18) * 2, Math.max(24, mealAvailH));
+      ctx.clip();
 
       ctx.fillStyle = th.meal;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      const mealLH = Math.round(mealFontPx * 1.48);
+      const mealLH = Math.round(mealFontPx * 1.42);
       mealLines.forEach((ln, i) => {
-        ctx.fillText(ln, W / 2, mealTop + 8 + i * mealLH);
+        ctx.fillText(ln, W / 2, mealTop + 6 + i * mealLH);
       });
 
       ctx.fillStyle = th.sub;
-      ctx.font = `600 ${Math.max(12, Math.round(mealFontPx * 0.72))}px "Inter", system-ui, sans-serif`;
-      ctx.fillText(`— ${mealName}`, W / 2, Math.min(H - pad - 56, mealTop + 14 + mealLines.length * mealLH));
+      ctx.font = `600 ${Math.max(11, Math.round(mealFontPx * 0.74))}px "Inter", system-ui, sans-serif`;
+      ctx.fillText(`— ${mealName}`, W / 2, Math.min(mealTop + mealAvailH - 18, mealTop + 12 + mealLines.length * mealLH));
+      ctx.restore();
     }
 
     // Alt ilerleme çubuğu
@@ -592,23 +605,44 @@ export class ClipStudio {
         await audioCtx.resume();
       }
 
-      const startAt = audioCtx.currentTime + 0.08;
+      const startAt = audioCtx.currentTime + 0.12;
       const sources = [];
-      for (const seg of segments) {
+      let lastSourceEnded = false;
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i];
         const src = audioCtx.createBufferSource();
         src.buffer = seg.buf;
         src.connect(dest);
+        if (i === segments.length - 1) {
+          src.onended = () => {
+            lastSourceEnded = true;
+          };
+        }
         src.start(startAt + seg.startSec);
         sources.push(src);
       }
 
+      // İlk kareyi kayıttan hemen önce çiz
+      this._drawFrame(segments[0].ayah, 0, 0);
       recorder.start(250);
 
-      // 30fps senkron çizim döngüsü
+      // 30fps senkron çizim döngüsü (setInterval destekli: uzun kliplerde son ayet kesilmez)
+      const tailSec = 0.65;
+      const firstNum = selected[0].numberInSurah;
+      const lastNum = selected[selected.length - 1].numberInSurah;
       await new Promise((resolve) => {
+        let finished = false;
+        const finishLoop = () => {
+          if (finished) return;
+          finished = true;
+          clearInterval(timerId);
+          resolve();
+        };
+
         const tick = () => {
+          if (finished) return;
           if (this.abortFlag) {
-            resolve();
+            finishLoop();
             return;
           }
           const elapsed = Math.max(0, audioCtx.currentTime - startAt);
@@ -624,15 +658,17 @@ export class ClipStudio {
           if (wIdx < 0) wIdx = Math.max(0, seg.thresholds.length - 1);
 
           this._drawFrame(seg.ayah, wIdx, pct);
+          const pctNum = Math.round(pct * 100);
           this.progressFill.style.width = `${Math.round(20 + pct * 80)}%`;
+          this.statusEl.textContent = `Kaydediliyor: Ayet ${seg.ayah.numberInSurah} (${firstNum}–${lastNum}) · %${pctNum} — Lütfen sekmede kalın`;
 
-          if (elapsed >= totalDur + 0.15) {
-            resolve();
-          } else {
-            requestAnimationFrame(tick);
+          if ((lastSourceEnded && elapsed >= totalDur + tailSec) || elapsed >= totalDur + tailSec + 0.8) {
+            finishLoop();
           }
         };
-        requestAnimationFrame(tick);
+
+        const timerId = setInterval(tick, 33);
+        tick();
       });
 
       sources.forEach((s) => {
@@ -644,6 +680,12 @@ export class ClipStudio {
       });
 
       if (recorder.state !== 'inactive') {
+        try {
+          recorder.requestData();
+        } catch {
+          // yok say
+        }
+        await new Promise((r) => setTimeout(r, 140));
         recorder.stop();
       }
       await donePromise;
