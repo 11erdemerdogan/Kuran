@@ -104,11 +104,58 @@
     <!-- Right Controls -->
     <div class="topbar-actions">
       <div class="topbar-modes-strip">
-        <div class="segmented-control" role="group" aria-label="Sayfa düzeni">
-          <button type="button" class="seg-btn active" id="viewMushafMealBtn" data-view="mushaf-meal" title="Herkülnağme düzeni: Mushaf sayfası ve Suat Yıldırım meali yan yana">Mushaf + Meal</button>
-          <button type="button" class="seg-btn" id="viewMushafBtn" data-view="mushaf" title="Tek Mushaf Sayfası (1–604)">Tek Sayfa</button>
-          <button type="button" class="seg-btn" id="viewDoubleBtn" data-view="mushaf-double" title="2 Sayfa Yan Yana (Açık Mushaf)">2 Sayfa</button>
-          <button type="button" class="seg-btn" id="viewAyahBtn" data-view="ayah" title="Ayet ayet liste görünümü">Ayetler</button>
+        <div class="view-mode-dropdown" id="viewModeDropdown">
+          <button
+            type="button"
+            class="view-mode-trigger"
+            id="viewModeTriggerBtn"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            title="Okuma görünümünü seç: Mushaf, Meal, Tefsir, Arapça"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+            <span id="viewModeTriggerLabel">Mushaf + Meal</span>
+            <svg class="view-mode-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <div class="view-mode-popover hidden" id="viewModePopover" role="menu" aria-label="Okuma görünümleri">
+            <div class="view-mode-group-label">Mushaf &amp; Arapça</div>
+            <button type="button" class="view-mode-item active" role="menuitemradio" aria-checked="true" data-view="mushaf-meal">
+              <strong>Mushaf + Meal</strong>
+              <span>Yan yana açık kitap</span>
+            </button>
+            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="mushaf">
+              <strong>Sadece Arapça (Tek Sayfa)</strong>
+              <span>Mushaf sayfası (1–604)</span>
+            </button>
+            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="mushaf-double">
+              <strong>2 Sayfa Açık Mushaf</strong>
+              <span>Yan yana iki Mushaf sayfası</span>
+            </button>
+            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="arabic-only">
+              <strong>Sadece Arapça (Sure Akışı)</strong>
+              <span>Tüm sure kesintisiz Arapça</span>
+            </button>
+
+            <div class="view-mode-group-label">Meal &amp; Tefsir</div>
+            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="meal-only">
+              <strong>Sadece Meal</strong>
+              <span>Yalnızca Türkçe meal (sayfa sayfa)</span>
+            </button>
+            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="tafsir-only">
+              <strong>Sadece Tefsir</strong>
+              <span>Elmalılı Hamdi Yazır (Azim Yayınları)</span>
+            </button>
+            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="ayah">
+              <strong>Ayet Ayet Liste</strong>
+              <span>Arapça + Meal alt alta kartlar</span>
+            </button>
+          </div>
         </div>
 
         <button type="button" class="top-listen-btn" id="topPlayBtn" title="Tilaveti başlat / duraklat">
@@ -330,6 +377,14 @@
             <strong>Ayet Ayet Liste</strong>
             <span>Her ayet ayrı kartta meal &amp; okunuşla</span>
           </button>
+          <button type="button" class="layout-chip" data-set-layout="meal-only">
+            <strong>Sadece Meal</strong>
+            <span>Yalnızca Türkçe meal görünümü</span>
+          </button>
+          <button type="button" class="layout-chip" data-set-layout="tafsir-only">
+            <strong>Sadece Tefsir</strong>
+            <span>Elmalılı Hamdi Yazır (Azim Yayınları)</span>
+          </button>
           <button type="button" class="layout-chip layout-chip-wide" data-set-layout="arabic-only">
             <strong>Sadece Arapça (Sure)</strong>
             <span>Tüm sure kesintisiz Arapça metin olarak</span>
@@ -517,6 +572,7 @@
       <span class="inspector-ref" id="inspectorRef">Fâtiha · 1. Ayet</span>
       <div class="inspector-actions">
         <button type="button" class="mini-pill-btn" id="inspectorPlayBtn">▶ Dinle</button>
+        <button type="button" class="mini-pill-btn" id="inspectorTafsirBtn">📖 Tefsir</button>
         <button type="button" class="mini-pill-btn" id="inspectorClipBtn">🎬 Klip</button>
         <button type="button" class="mini-pill-btn" id="inspectorBookmarkBtn">★ Yer İmi</button>
         <button type="button" class="icon-btn-sm" id="inspectorCloseBtn" aria-label="Kapat">✕</button>

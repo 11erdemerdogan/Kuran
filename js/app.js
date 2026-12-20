@@ -30,6 +30,7 @@ import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api
 import { RecitationPlayer } from './player.js';
 import { HafizlikController } from './hafizlik.js';
 import { ClipStudio } from './clip.js';
+import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -100,8 +101,18 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+const VIEW_MODE_LABELS = {
+  'mushaf-meal': 'Mushaf + Meal',
+  mushaf: 'Tek Sayfa',
+  'mushaf-double': '2 Sayfa',
+  'arabic-only': 'Sadece Arapça',
+  'meal-only': 'Sadece Meal',
+  'tafsir-only': 'Sadece Tefsir',
+  ayah: 'Ayetler'
+};
+
 function isPageBasedMode(mode) {
-  return mode === 'mushaf' || mode === 'mushaf-double' || mode === 'mushaf-meal';
+  return mode === 'mushaf' || mode === 'mushaf-double' || mode === 'mushaf-meal' || mode === 'meal-only';
 }
 
 function isDoublePageMode(mode) {
@@ -165,10 +176,11 @@ const dom = {
   globalSearchWrap: document.getElementById('globalSearchWrap'),
   globalSearchInput: document.getElementById('globalSearchInput'),
   globalSearchDropdown: document.getElementById('globalSearchDropdown'),
-  viewMushafMealBtn: document.getElementById('viewMushafMealBtn'),
-  viewMushafBtn: document.getElementById('viewMushafBtn'),
-  viewDoubleBtn: document.getElementById('viewDoubleBtn'),
-  viewAyahBtn: document.getElementById('viewAyahBtn'),
+  viewModeDropdown: document.getElementById('viewModeDropdown'),
+  viewModeTriggerBtn: document.getElementById('viewModeTriggerBtn'),
+  viewModeTriggerLabel: document.getElementById('viewModeTriggerLabel'),
+  viewModePopover: document.getElementById('viewModePopover'),
+  viewModeItems: document.querySelectorAll('.view-mode-item'),
   topPlayBtn: document.getElementById('topPlayBtn'),
   topPlayLabel: document.getElementById('topPlayLabel'),
   okTakibiToggleBtn: document.getElementById('okTakibiToggleBtn'),
@@ -813,6 +825,11 @@ function updateTrackSummaryLabel() {
   dom.miniPlayerLabel.textContent = `${meta.tr} · S.${pageNum}`;
 }
 
+function closeViewModePopover() {
+  dom.viewModePopover?.classList.add('hidden');
+  dom.viewModeTriggerBtn?.setAttribute('aria-expanded', 'false');
+}
+
 function applyViewMode(mode, reloadData = true) {
   const prevMode = state.prefs.viewMode;
   const prevWasPage = isPageBasedMode(prevMode);
@@ -822,18 +839,26 @@ function applyViewMode(mode, reloadData = true) {
   state.prefs.viewMode = mode;
   savePrefs(state.prefs);
 
-  dom.viewMushafMealBtn.classList.toggle('active', mode === 'mushaf-meal');
-  dom.viewMushafBtn.classList.toggle('active', mode === 'mushaf');
-  dom.viewDoubleBtn.classList.toggle('active', mode === 'mushaf-double');
-  dom.viewAyahBtn.classList.toggle('active', mode === 'ayah');
+  if (dom.viewModeTriggerLabel) {
+    dom.viewModeTriggerLabel.textContent = VIEW_MODE_LABELS[mode] || 'Görünüm';
+  }
+  dom.viewModeItems.forEach((item) => {
+    const active = item.dataset.view === mode;
+    item.classList.toggle('active', active);
+    item.setAttribute('aria-checked', String(active));
+  });
+  closeViewModePopover();
 
   dom.layoutChips.forEach((chip) => {
     chip.classList.toggle('active', chip.dataset.setLayout === mode);
   });
 
-  dom.readerContainer.classList.toggle('mushaf-width', mode === 'mushaf');
+  dom.readerContainer.classList.toggle('mushaf-width', mode === 'mushaf' || mode === 'meal-only');
   dom.readerContainer.classList.toggle('double-width', mode === 'mushaf-double');
-  dom.readerContainer.classList.toggle('ayah-width', mode === 'ayah' || mode === 'arabic-only');
+  dom.readerContainer.classList.toggle(
+    'ayah-width',
+    mode === 'ayah' || mode === 'arabic-only' || mode === 'tafsir-only'
+  );
 
   dom.topPageStepper.classList.toggle('hidden', !nextIsPage);
 
@@ -841,7 +866,13 @@ function applyViewMode(mode, reloadData = true) {
     closeMushafInspector();
   }
 
-  if (reloadData && (prevWasPage !== nextIsPage || spreadChanged)) {
+  if (mode === 'tafsir-only') {
+    updateHeaderAndPositionBar();
+    renderTafsirOnlyView();
+    return;
+  }
+
+  if (reloadData && (prevWasPage !== nextIsPage || spreadChanged || prevMode === 'tafsir-only')) {
     if (nextIsPage) loadPage(state.currentPageNumber);
     else loadSurah(state.currentSurahNumber);
   } else {
@@ -1406,6 +1437,19 @@ async function loadSurah(surahNumber, targetAyah = null, updateHash = true) {
   state.currentPageNumber = meta.page;
   state.currentJuzNumber = meta.juz;
 
+  if (state.prefs.viewMode === 'tafsir-only') {
+    if (updateHash) {
+      const nextHash = `#surah/${num}`;
+      if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
+    }
+    closeMushafInspector();
+    closeSurahPopover();
+    hideStatusBanner();
+    updateHeaderAndPositionBar();
+    renderTafsirOnlyView();
+    return;
+  }
+
   if (isPageBasedMode(state.prefs.viewMode) && !targetAyah) {
     return loadPage(meta.page, num, 1, updateHash);
   }
@@ -1677,6 +1721,16 @@ function renderVerses() {
       ayahs: data.ayahs
     };
     dom.versesContent.innerHTML = buildSingleMushafPageHtml(pageObj, 0);
+  } else if (mode === 'meal-only') {
+    const pageObj = state.currentPages[0] || {
+      pageNumber: state.currentPageNumber,
+      juz: state.currentJuzNumber,
+      ayahs: data.ayahs
+    };
+    dom.versesContent.innerHTML = `<div class="meal-only-wrap">${buildHerkulMealColumnHtml(pageObj)}</div>`;
+  } else if (mode === 'tafsir-only') {
+    renderTafsirOnlyView();
+    return;
   } else if (mode === 'arabic-only') {
     renderArabicOnlySurah(data);
   } else {
@@ -1687,6 +1741,82 @@ function renderVerses() {
   syncHafizlikDomState();
   if (state.prefs.okTakibi) {
     requestAnimationFrame(() => positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx));
+  }
+}
+
+async function renderTafsirOnlyView() {
+  hideOkPointer();
+  const surahNum = state.currentSurahNumber || 1;
+  const meta = getSurahMeta(surahNum);
+  const src = getTafsirSource('elmalili-azim');
+
+  if (state.tafsirController) state.tafsirController.abort();
+  state.tafsirController = new AbortController();
+
+  dom.versesContent.innerHTML = `
+    <article class="tafsir-reader-card">
+      <div class="tafsir-header">
+        <div class="tafsir-header-titles">
+          <div class="tafsir-kicker">${escapeHtml(src.bookTitle)} · ${escapeHtml(src.publisher)}</div>
+          <h1 class="tafsir-surah-title">${surahNum}. ${escapeHtml(meta.tr)} Suresi Tefsiri</h1>
+          <div class="tafsir-surah-ar" dir="rtl" lang="ar">سُورَةُ ${escapeHtml(meta.ar)}</div>
+        </div>
+        <div class="tafsir-header-actions">
+          <button type="button" class="mini-pill-btn" id="tafsirBackMushafBtn">📖 Mushaf'a Dön</button>
+        </div>
+      </div>
+      <div class="tafsir-toolbar">
+        <input type="search" id="tafsirSearchInput" class="tafsir-search-input" placeholder="Bu surenin tefsirinde ara (kelime veya ayet no)..." aria-label="Tefsir içinde ara" />
+        <span class="tafsir-source-badge">${escapeHtml(src.name)}</span>
+      </div>
+      <div class="tafsir-body" id="tafsirBody">
+        <p class="tafsir-loading">Elmalılı Hamdi Yazır (Azim Yayınları) tefsiri yükleniyor...</p>
+      </div>
+      <div class="tafsir-footer-nav">
+        <button type="button" class="pos-nav-btn" id="tafsirPrevSurahBtn" ${surahNum <= 1 ? 'disabled' : ''}>← Önceki Sure</button>
+        <span class="tafsir-footer-info">${surahNum} / 114 · ${escapeHtml(meta.tr)}</span>
+        <button type="button" class="pos-nav-btn" id="tafsirNextSurahBtn" ${surahNum >= 114 ? 'disabled' : ''}>Sonraki Sure →</button>
+      </div>
+    </article>
+  `;
+
+  document.getElementById('tafsirBackMushafBtn')?.addEventListener('click', () => {
+    applyViewMode('mushaf-meal');
+  });
+  document.getElementById('tafsirPrevSurahBtn')?.addEventListener('click', () => {
+    if (surahNum > 1) loadSurah(surahNum - 1);
+  });
+  document.getElementById('tafsirNextSurahBtn')?.addEventListener('click', () => {
+    if (surahNum < 114) loadSurah(surahNum + 1);
+  });
+
+  try {
+    const result = await fetchSurahTafsir(surahNum, 'elmalili-azim', state.tafsirController.signal);
+    if (state.prefs.viewMode !== 'tafsir-only' || state.currentSurahNumber !== surahNum) return;
+
+    const bodyEl = document.getElementById('tafsirBody');
+    const searchEl = document.getElementById('tafsirSearchInput');
+    if (bodyEl) {
+      bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, '');
+    }
+    searchEl?.addEventListener('input', () => {
+      if (bodyEl) {
+        bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, searchEl.value);
+      }
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+    const bodyEl = document.getElementById('tafsirBody');
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div class="tafsir-error">
+          <p>Tefsir metni şu an yüklenemedi (${escapeHtml(err?.message || 'Bağlantı hatası')}).</p>
+          <button type="button" class="mini-pill-btn" id="tafsirRetryBtn">Tekrar Dene</button>
+        </div>
+      `;
+      document.getElementById('tafsirRetryBtn')?.addEventListener('click', () => renderTafsirOnlyView());
+    }
   }
 }
 
@@ -2316,11 +2446,26 @@ function bindEvents() {
     }
   });
 
-  // Topbar layout switcher
-  dom.viewMushafMealBtn.addEventListener('click', () => applyViewMode('mushaf-meal'));
-  dom.viewMushafBtn.addEventListener('click', () => applyViewMode('mushaf'));
-  dom.viewDoubleBtn.addEventListener('click', () => applyViewMode('mushaf-double'));
-  dom.viewAyahBtn.addEventListener('click', () => applyViewMode('ayah'));
+  // Unified Reading Mode Dropdown (Mushaf, Arapça, Meal, Tefsir)
+  dom.viewModeTriggerBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = dom.viewModePopover.classList.contains('hidden');
+    closeSurahPopover();
+    dom.viewModePopover.classList.toggle('hidden', !isHidden);
+    dom.viewModeTriggerBtn.setAttribute('aria-expanded', String(isHidden));
+  });
+
+  dom.viewModeItems.forEach((item) => {
+    item.addEventListener('click', () => {
+      applyViewMode(item.dataset.view);
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (dom.viewModeDropdown && !dom.viewModeDropdown.contains(e.target)) {
+      closeViewModePopover();
+    }
+  });
 
   // Topbar Dinle button
   dom.topPlayBtn.addEventListener('click', () => player.togglePlayPause());
@@ -2670,6 +2815,14 @@ function bindEvents() {
   document.getElementById('clipOpenBtn')?.addEventListener('click', () => {
     const idx = state.selectedMushafAyah?.index ?? player.currentIndex ?? 0;
     clipStudio.open(idx);
+  });
+
+  document.getElementById('inspectorTafsirBtn')?.addEventListener('click', () => {
+    if (state.selectedMushafAyah?.surahNumber) {
+      state.currentSurahNumber = state.selectedMushafAyah.surahNumber;
+    }
+    closeMushafInspector();
+    applyViewMode('tafsir-only');
   });
 
   document.getElementById('inspectorClipBtn')?.addEventListener('click', () => {
