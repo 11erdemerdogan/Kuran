@@ -181,6 +181,8 @@ const dom = {
   sidebarTabs: document.querySelectorAll('.sidebar-tab'),
   sidebarFilterWrap: document.getElementById('sidebarFilterWrap'),
   surahFilterInput: document.getElementById('surahFilterInput'),
+  surahFilterAyahInput: document.getElementById('surahFilterAyahInput'),
+  surahFilterGoBtn: document.getElementById('surahFilterGoBtn'),
   sidebarList: document.getElementById('sidebarList'),
   bookmarkCountBadge: document.getElementById('bookmarkCountBadge'),
   lastReadBar: document.getElementById('lastReadBar'),
@@ -1095,6 +1097,57 @@ function saveLastRead(pageNumber, surahNumber, ayahInSurah) {
   updateLastReadBanner();
 }
 
+function parseSurahAyahInput(rawQuery, explicitAyahVal) {
+  const raw = String(rawQuery || '').trim();
+  const explicitAyah = Number(explicitAyahVal) > 0 ? Math.floor(Number(explicitAyahVal)) : null;
+
+  // 1) "2:255", "2 255", "2/255", "2.255", "2-255"
+  const numPair = raw.match(/^(\d{1,3})\s*[:/.\-\s]\s*(\d{1,3})$/);
+  if (numPair) {
+    const sNum = Number(numPair[1]);
+    const aNum = Number(numPair[2]);
+    const meta = SURAHS.find((s) => s.number === sNum);
+    if (meta && aNum >= 1) {
+      return { surah: meta, ayah: Math.min(aNum, meta.ayahs), clamped: aNum > meta.ayahs, requestedAyah: aNum, textQuery: '' };
+    }
+  }
+
+  // 2) "Bakara 255", "yasin:58", "kehf 10", "al-i imran 190", "bakara suresi 255"
+  const textNum = raw.match(/^(.+?)\s*[:/.\s]+\s*(\d{1,3})$/);
+  if (textNum) {
+    const namePart = normalizeTurkish(textNum[1].replace(/\bsuresi\b/gi, '').trim());
+    const aNum = Number(textNum[2]);
+    if (namePart && aNum >= 1) {
+      const exact = SURAHS.find((s) => normalizeTurkish(s.tr) === namePart);
+      const starts = exact || SURAHS.find((s) => normalizeTurkish(s.tr).startsWith(namePart));
+      const incl = starts || SURAHS.find((s) => normalizeTurkish(s.tr).includes(namePart) || normalizeTurkish(s.meaning).includes(namePart));
+      if (incl) {
+        return { surah: incl, ayah: Math.min(aNum, incl.ayahs), clamped: aNum > incl.ayahs, requestedAyah: aNum, textQuery: namePart };
+      }
+    }
+  }
+
+  // 3) Sadece ayet kutusu doluysa (veya sure kutusu + ayet kutusu birlikte)
+  if (explicitAyah) {
+    const qNorm = normalizeTurkish(raw.replace(/\bsuresi\b/gi, '').trim());
+    let target = null;
+    if (qNorm) {
+      target =
+        SURAHS.find((s) => String(s.number) === qNorm) ||
+        SURAHS.find((s) => normalizeTurkish(s.tr) === qNorm) ||
+        SURAHS.find((s) => normalizeTurkish(s.tr).startsWith(qNorm)) ||
+        SURAHS.find((s) => normalizeTurkish(s.tr).includes(qNorm));
+    } else {
+      target = getSurahMeta(state.currentSurahNumber || 1);
+    }
+    if (target) {
+      return { surah: target, ayah: Math.min(explicitAyah, target.ayahs), clamped: explicitAyah > target.ayahs, requestedAyah: explicitAyah, textQuery: qNorm };
+    }
+  }
+
+  return null;
+}
+
 function renderSidebar() {
   const tab = state.activeSidebarTab;
   dom.sidebarTabs.forEach((btn) => {
@@ -1106,7 +1159,9 @@ function renderSidebar() {
   dom.sidebarFilterWrap.classList.toggle('hidden', tab !== 'surahs');
 
   if (tab === 'surahs') {
-    const q = normalizeTurkish(state.surahFilterQuery);
+    const explicitAyah = dom.surahFilterAyahInput?.value || '';
+    const parsedJump = parseSurahAyahInput(state.surahFilterQuery, explicitAyah);
+    const q = parsedJump ? parsedJump.textQuery : normalizeTurkish(state.surahFilterQuery);
     const filtered = SURAHS.filter((s) => {
       if (!q) return true;
       return (
@@ -1117,26 +1172,49 @@ function renderSidebar() {
       );
     });
 
-    if (!filtered.length) {
-      dom.sidebarList.innerHTML = `<div class="sidebar-empty">Eşleşen sure bulunamadı.</div>`;
+    const jumpHtml = parsedJump
+      ? `
+        <button type="button" class="surah-item surah-ayah-jump-card" data-jump-surah="${parsedJump.surah.number}" data-jump-ayah="${parsedJump.ayah}">
+          <span class="surah-num-badge">${parsedJump.surah.number}:${parsedJump.ayah}</span>
+          <span class="surah-item-info">
+            <div class="surah-item-name">${escapeHtml(parsedJump.surah.tr)} · ${parsedJump.ayah}. Ayet'e Git</div>
+            <div class="surah-item-sub">${
+              parsedJump.clamped
+                ? `${escapeHtml(parsedJump.surah.tr)} Suresi ${parsedJump.surah.ayahs} ayettir (son ayete gider)`
+                : `Enter ile doğrudan bu ayete atla · ${parsedJump.surah.ayahs} ayet`
+            }</div>
+          </span>
+          <span class="surah-item-ar" dir="rtl" lang="ar">${escapeHtml(parsedJump.surah.ar)}</span>
+        </button>
+      `
+      : '';
+
+    if (!filtered.length && !jumpHtml) {
+      dom.sidebarList.innerHTML = `<div class="sidebar-empty">Eşleşen sure veya ayet bulunamadı.</div>`;
       return;
     }
 
-    dom.sidebarList.innerHTML = filtered
-      .map((s) => {
-        const activeClass = s.number === state.currentSurahNumber ? ' active' : '';
-        return `
-          <button type="button" class="surah-item${activeClass}" data-surah="${s.number}">
-            <span class="surah-num-badge">${s.number}</span>
-            <span class="surah-item-info">
-              <div class="surah-item-name">${escapeHtml(s.tr)}</div>
-              <div class="surah-item-sub">Sayfa ${s.page} · ${s.ayahs} ayet</div>
-            </span>
-            <span class="surah-item-ar" dir="rtl" lang="ar">${escapeHtml(s.ar)}</span>
-          </button>
-        `;
-      })
-      .join('');
+    const activeExplicitAyah = Number(explicitAyah) > 0 ? Math.floor(Number(explicitAyah)) : null;
+    dom.sidebarList.innerHTML =
+      jumpHtml +
+      filtered
+        .map((s) => {
+          const activeClass = s.number === state.currentSurahNumber ? ' active' : '';
+          const ayahSuffix = activeExplicitAyah
+            ? ` · ${Math.min(activeExplicitAyah, s.ayahs)}. ayete git`
+            : '';
+          return `
+            <button type="button" class="surah-item${activeClass}" data-surah="${s.number}">
+              <span class="surah-num-badge">${s.number}</span>
+              <span class="surah-item-info">
+                <div class="surah-item-name">${escapeHtml(s.tr)}</div>
+                <div class="surah-item-sub">Sayfa ${s.page} · ${s.ayahs} ayet${ayahSuffix}</div>
+              </span>
+              <span class="surah-item-ar" dir="rtl" lang="ar">${escapeHtml(s.ar)}</span>
+            </button>
+          `;
+        })
+        .join('');
     return;
   }
 
@@ -2851,10 +2929,44 @@ function bindEvents() {
     });
   });
 
+  const executeSurahAyahJump = () => {
+    const parsed = parseSurahAyahInput(dom.surahFilterInput.value, dom.surahFilterAyahInput?.value);
+    if (parsed) {
+      closeSurahPopover();
+      loadSurah(parsed.surah.number, parsed.ayah);
+      return true;
+    }
+    const firstSurahBtn = dom.sidebarList.querySelector('[data-surah]');
+    if (firstSurahBtn) {
+      const sNum = Number(firstSurahBtn.dataset.surah);
+      const aVal = Number(dom.surahFilterAyahInput?.value) || null;
+      closeSurahPopover();
+      loadSurah(sNum, aVal);
+      return true;
+    }
+    return false;
+  };
+
   dom.surahFilterInput.addEventListener('input', (e) => {
     state.surahFilterQuery = e.target.value;
     renderSidebar();
   });
+
+  dom.surahFilterInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      executeSurahAyahJump();
+    }
+  });
+
+  dom.surahFilterAyahInput?.addEventListener('input', () => renderSidebar());
+  dom.surahFilterAyahInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      executeSurahAyahJump();
+    }
+  });
+  dom.surahFilterGoBtn?.addEventListener('click', () => executeSurahAyahJump());
 
   dom.lastReadBtn.addEventListener('click', () => {
     const lr = state.prefs.lastRead;
@@ -2867,6 +2979,13 @@ function bindEvents() {
   });
 
   dom.sidebarList.addEventListener('click', (e) => {
+    const jumpBtn = e.target.closest('[data-jump-surah]');
+    if (jumpBtn) {
+      closeSurahPopover();
+      loadSurah(Number(jumpBtn.dataset.jumpSurah), Number(jumpBtn.dataset.jumpAyah));
+      return;
+    }
+
     const delBtn = e.target.closest('[data-del-bm]');
     if (delBtn) {
       const [s, a] = delBtn.dataset.delBm.split(':').map(Number);
@@ -2876,7 +2995,10 @@ function bindEvents() {
 
     const surahBtn = e.target.closest('[data-surah]');
     if (surahBtn) {
-      loadSurah(Number(surahBtn.dataset.surah));
+      const sNum = Number(surahBtn.dataset.surah);
+      const explicitAyah = Number(dom.surahFilterAyahInput?.value) || null;
+      closeSurahPopover();
+      loadSurah(sNum, explicitAyah);
       return;
     }
 

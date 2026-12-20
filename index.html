@@ -178,13 +178,26 @@
               </button>
             </div>
             <div class="sidebar-filter" id="sidebarFilterWrap">
-              <input
-                type="search"
-                id="surahFilterInput"
-                placeholder="Sure ara (ör. Bakara, Yasin, 36)..."
-                autocomplete="off"
-                aria-label="Sure listesinde filtrele"
-              />
+              <div class="sidebar-filter-row">
+                <input
+                  type="search"
+                  id="surahFilterInput"
+                  placeholder="Sure veya ayet (ör. Bakara 255, 2:255)..."
+                  autocomplete="off"
+                  aria-label="Sure veya ayet ara"
+                />
+                <input
+                  type="number"
+                  id="surahFilterAyahInput"
+                  class="sidebar-ayah-input"
+                  min="1"
+                  max="286"
+                  placeholder="Ayet"
+                  aria-label="Ayet numarası"
+                  title="Gitmek istediğiniz ayet numarası"
+                />
+                <button type="button" id="surahFilterGoBtn" class="sidebar-go-btn" title="Sure ve ayete git">Git</button>
+              </div>
             </div>
           </div>
 
@@ -1013,6 +1026,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261220q"></script>
+  <script type="module" src="js/app.js?v=20261220r"></script>
 </body>
 </html>

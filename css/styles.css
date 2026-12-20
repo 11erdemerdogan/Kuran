@@ -5788,3 +5788,64 @@ body.page-dragging * {
   }
 }
 
+/* ===== Sure Arama Çubuğu + Doğrudan Ayet Atlama ===== */
+.sidebar-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sidebar-filter-row input[type="search"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-ayah-input {
+  width: 62px !important;
+  flex: 0 0 62px;
+  padding: 7px 6px !important;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.sidebar-go-btn {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.sidebar-go-btn:hover {
+  background: var(--accent-hover);
+}
+
+.surah-ayah-jump-card {
+  background: var(--gold-soft) !important;
+  border: 1px solid var(--gold-border) !important;
+  margin-bottom: 6px;
+}
+
+.surah-ayah-jump-card .surah-num-badge {
+  background: var(--accent);
+  color: #ffffff;
+  min-width: 44px;
+  width: auto;
+  padding: 0 6px;
+  font-size: 0.72rem;
+}
+
+
