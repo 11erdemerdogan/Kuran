@@ -110,7 +110,7 @@ function escapeHtml(str) {
 
 const VIEW_MODE_LABELS = {
   'mushaf-meal': 'Mushaf + Meal',
-  mushaf: 'Sadece Arapça',
+  mushaf: 'Tek Sayfa',
   'mushaf-double': '2 Sayfa',
   'arabic-only': 'Sure Akışı',
   'meal-only': 'Sadece Meal',
