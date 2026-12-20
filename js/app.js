@@ -1357,6 +1357,31 @@ function prefetchAdjacentPages(centerPage) {
   }, 350);
 }
 
+function isMobileViewport() {
+  return window.innerWidth <= 768;
+}
+
+function animateMobilePageTurn(forward) {
+  const host = dom.versesContent;
+  if (!host || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (state.prefs.pageTurnSound) playPageTurnSound();
+  const dir = forward ? -1 : 1;
+  host.style.transition = 'none';
+  host.style.transformOrigin = forward ? 'left center' : 'right center';
+  host.style.transform = `perspective(1200px) translate3d(${dir * 38}px, 0, 0) rotateY(${dir * -10}deg)`;
+  host.style.opacity = '0.55';
+  void host.offsetWidth;
+  host.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out';
+  host.style.transform = 'perspective(1200px) translate3d(0, 0, 0) rotateY(0deg)';
+  host.style.opacity = '1';
+  setTimeout(() => {
+    host.style.transition = '';
+    host.style.transform = '';
+    host.style.transformOrigin = '';
+    host.style.opacity = '';
+  }, 280);
+}
+
 function beginButtonPageTurn(fromPage, toPage) {
   try {
     const host = dom.versesContent;
@@ -1364,6 +1389,20 @@ function beginButtonPageTurn(fromPage, toPage) {
     if (!host || !fromPage || fromPage === toPage) return null;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     if (!host.firstElementChild || host.querySelector('.skeleton-list')) return null;
+
+    // Mobilde ağır DOM kopyalamalı clip-path yerine 60fps GPU 3B sayfa geçişi (donmayı sıfırlar)
+    if (isMobileViewport()) {
+      const forward = toPage > fromPage;
+      return {
+        refreshBack: () => {},
+        animateTo: (_target, _ms, done) => {
+          animateMobilePageTurn(forward);
+          done?.();
+        },
+        destroy: () => {}
+      };
+    }
+
     const grabY = Math.min(host.offsetHeight - 60, Math.max(80, window.innerHeight * 0.72 - host.getBoundingClientRect().top));
     const curl = createCurl(host, toPage > fromPage, grabY);
     state.curl = curl;
@@ -1379,61 +1418,48 @@ function initPageDrag() {
   const host = dom.versesContent;
   let ds = null;
 
-  const startDrag = (clientX, clientY, id, isTouch, target) => {
+  // 1) Masaüstü (geniş ekran) fare ile gerçek kıvrılma sürüklemesi
+  host.addEventListener('pointerdown', (e) => {
+    if (isMobileViewport() || e.pointerType === 'touch' || e.button > 0) return;
     if (!isPageBasedMode(state.prefs.viewMode) || state.curl) return;
-    if (target?.closest('button, a, input, select, .mushaf-legend-popover')) return;
+    if (e.target.closest('button, a, input, select, .mushaf-legend-popover')) return;
     const rect = host.getBoundingClientRect();
-    const x = clientX - rect.left;
+    const x = e.clientX - rect.left;
     const zone = Math.max(58, rect.width * 0.28);
     let forward = null;
     if (x <= zone) forward = true;
     else if (x >= rect.width - zone) forward = false;
-
-    // Dokunmatik cihazlarda (telefon/tablet) sayfanın herhangi bir yerinden yatay kaydırarak çevirme açılır
-    const allowAnywhere = isTouch || window.innerWidth <= 820;
-    if (forward === null && !allowAnywhere) return;
-
+    if (forward === null) return;
     ds = {
-      x0: clientX,
-      y0: clientY,
-      lastX: clientX,
+      x0: e.clientX,
+      y0: e.clientY,
+      lastX: e.clientX,
       lastT: performance.now(),
       vx: 0,
-      forward, // null ise ilk yatay harekette yön (sağa = ileri, sola = geri) belirlenir
-      fromEdge: forward !== null,
+      forward,
       rect,
       started: false,
-      id,
-      isTouch,
+      id: e.pointerId,
       origPage: state.currentPageNumber
     };
-  };
+  });
 
-  const moveDrag = (clientX, clientY, id, preventDefaultFn) => {
-    if (!ds || id !== ds.id) return;
+  host.addEventListener('pointermove', (e) => {
+    if (!ds || e.pointerType === 'touch' || e.pointerId !== ds.id) return;
     const now = performance.now();
     const dt = Math.max(1, now - ds.lastT);
-    ds.vx = (clientX - ds.lastX) / dt;
-    ds.lastX = clientX;
+    ds.vx = (e.clientX - ds.lastX) / dt;
+    ds.lastX = e.clientX;
     ds.lastT = now;
 
-    const dx = clientX - ds.x0;
-    const dy = clientY - ds.y0;
+    const dx = e.clientX - ds.x0;
+    const dy = e.clientY - ds.y0;
     if (!ds.started) {
-      const thresh = ds.isTouch ? 7 : 8;
-      if (Math.abs(dx) < thresh && Math.abs(dy) < thresh) return;
-      if (ds.forward === null) {
-        if (Math.abs(dy) > Math.abs(dx) * 0.95) {
-          ds = null;
-          return;
-        }
-        ds.forward = dx > 0;
-      } else {
-        const rightWay = ds.forward ? dx > 0 : dx < 0;
-        if (!rightWay || Math.abs(dy) > Math.abs(dx) * 1.15) {
-          ds = null;
-          return;
-        }
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      const rightWay = ds.forward ? dx > 0 : dx < 0;
+      if (!rightWay || Math.abs(dy) > Math.abs(dx) * 1.15) {
+        ds = null;
+        return;
       }
       const maxPage = isDoublePageMode(state.prefs.viewMode) ? 603 : 604;
       if (ds.forward ? state.currentPageNumber >= maxPage : state.currentPageNumber <= 1) {
@@ -1441,12 +1467,10 @@ function initPageDrag() {
         return;
       }
       ds.started = true;
-      if (!ds.isTouch) {
-        try {
-          host.setPointerCapture(id);
-        } catch {
-          // yok say
-        }
+      try {
+        host.setPointerCapture(e.pointerId);
+      } catch {
+        // yok say
       }
       document.body.classList.add('page-dragging');
       state.curl = createCurl(host, ds.forward, ds.y0 - ds.rect.top);
@@ -1456,20 +1480,14 @@ function initPageDrag() {
       state.suppressTurn = false;
     }
 
-    let p;
-    if (ds.fromEdge) {
-      const dist = ds.forward ? clientX - ds.rect.left : ds.rect.right - clientX;
-      p = Math.max(0, Math.min(1, dist / Math.max(1, ds.rect.width)));
-    } else {
-      const delta = ds.forward ? clientX - ds.x0 : ds.x0 - clientX;
-      p = Math.max(0, Math.min(1, delta / Math.max(1, ds.rect.width * 0.72)));
-    }
-    state.curl?.set(p, (clientY - ds.y0) * 0.6);
-    preventDefaultFn?.();
-  };
+    const dist = ds.forward ? e.clientX - ds.rect.left : ds.rect.right - e.clientX;
+    const p = Math.max(0, Math.min(1, dist / Math.max(1, ds.rect.width)));
+    state.curl?.set(p, (e.clientY - ds.y0) * 0.75);
+    e.preventDefault();
+  });
 
-  const endDrag = (id) => {
-    if (!ds || id !== ds.id) return;
+  const endMouse = (e) => {
+    if (!ds || e.pointerType === 'touch' || e.pointerId !== ds.id) return;
     const cur = ds;
     ds = null;
     document.body.classList.remove('page-dragging');
@@ -1479,13 +1497,13 @@ function initPageDrag() {
       curl.destroy();
       if (state.curl === curl) state.curl = null;
     };
-    const flickForward = cur.forward ? cur.vx > 0.3 : cur.vx < -0.3;
-    if (curl.progress > 0.22 || flickForward) {
+    const flickForward = cur.forward ? cur.vx > 0.35 : cur.vx < -0.35;
+    if (curl.progress > 0.24 || flickForward) {
       if (state.prefs.pageTurnSound) playPageTurnSound();
-      const remMs = Math.max(220, Math.round((1 - curl.progress) * 460));
+      const remMs = Math.max(220, Math.round((1 - curl.progress) * 480));
       curl.animateTo(1, remMs, finish);
     } else {
-      const backMs = Math.max(180, Math.round(curl.progress * 360));
+      const backMs = Math.max(180, Math.round(curl.progress * 380));
       curl.animateTo(0, backMs, () => {
         finish();
         state.suppressTurn = true;
@@ -1494,57 +1512,91 @@ function initPageDrag() {
       });
     }
   };
+  host.addEventListener('pointerup', endMouse);
+  host.addEventListener('pointercancel', endMouse);
 
-  // Masaüstü fare olayları
-  host.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' || e.button > 0) return;
-    startDrag(e.clientX, e.clientY, e.pointerId, false, e.target);
-  });
-  host.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    moveDrag(e.clientX, e.clientY, e.pointerId, () => e.preventDefault());
-  });
-  host.addEventListener('pointerup', (e) => {
-    if (e.pointerType === 'touch') return;
-    endDrag(e.pointerId);
-  });
-  host.addEventListener('pointercancel', (e) => {
-    if (e.pointerType === 'touch') return;
-    endDrag(e.pointerId);
-  });
-
-  // Mobil/tablet dokunmatik olayları (passive: false ile dikey kaydırma iptalini engeller)
+  // 2) Mobil/tablet için hafif, sıfır-donma 60fps GPU 3B kaydırmalı sayfa çevirme
+  let ts = null;
   host.addEventListener(
     'touchstart',
     (e) => {
-      if (e.touches.length !== 1) return;
+      if (!isPageBasedMode(state.prefs.viewMode) || e.touches.length !== 1) return;
+      if (e.target.closest('button, a, input, select, .mushaf-legend-popover')) return;
       const t = e.touches[0];
-      startDrag(t.clientX, t.clientY, t.identifier, true, e.target);
+      ts = {
+        id: t.identifier,
+        x0: t.clientX,
+        y0: t.clientY,
+        dx: 0,
+        t0: performance.now(),
+        locked: null // 'h' | 'v'
+      };
     },
     { passive: true }
   );
+
   host.addEventListener(
     'touchmove',
     (e) => {
-      if (!ds || !ds.isTouch) return;
-      const t = Array.from(e.touches).find((tt) => tt.identifier === ds.id);
+      if (!ts) return;
+      const t = Array.from(e.touches).find((tt) => tt.identifier === ts.id);
       if (!t) return;
-      moveDrag(t.clientX, t.clientY, t.identifier, () => {
+      const dx = t.clientX - ts.x0;
+      const dy = t.clientY - ts.y0;
+      if (!ts.locked) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          ts.locked = 'h';
+          host.style.transition = 'none';
+        } else {
+          ts.locked = 'v';
+          ts = null;
+          return;
+        }
+      }
+      if (ts.locked === 'h') {
+        ts.dx = dx;
+        const clamped = Math.max(-160, Math.min(160, dx * 0.55));
+        const rot = Math.max(-14, Math.min(14, (dx / 320) * 16));
+        host.style.transformOrigin = dx > 0 ? 'right center' : 'left center';
+        host.style.transform = `perspective(1200px) translate3d(${Math.round(clamped)}px, 0, 0) rotateY(${rot.toFixed(1)}deg)`;
         if (e.cancelable) e.preventDefault();
-      });
+      }
     },
     { passive: false }
   );
-  host.addEventListener('touchend', (e) => {
-    if (!ds || !ds.isTouch) return;
-    const t = Array.from(e.changedTouches).find((tt) => tt.identifier === ds.id);
-    if (t) endDrag(t.identifier);
-  });
-  host.addEventListener('touchcancel', (e) => {
-    if (!ds || !ds.isTouch) return;
-    const t = Array.from(e.changedTouches).find((tt) => tt.identifier === ds.id);
-    if (t) endDrag(t.identifier);
-  });
+
+  const endTouch = (e) => {
+    if (!ts) return;
+    const cur = ts;
+    ts = null;
+    if (cur.locked !== 'h') return;
+    const dt = Math.max(1, performance.now() - cur.t0);
+    const vx = cur.dx / dt;
+    const threshold = Math.abs(cur.dx) > 54 || Math.abs(vx) > 0.35;
+    // Arapça kitap yönü: parmağı sağa çekmek = sonraki sayfa, sola çekmek = önceki sayfa
+    const forward = cur.dx > 0;
+    const maxPage = isDoublePageMode(state.prefs.viewMode) ? 603 : 604;
+    const canTurn = forward ? state.currentPageNumber < maxPage : state.currentPageNumber > 1;
+
+    if (threshold && canTurn) {
+      host.style.transition = '';
+      host.style.transform = '';
+      host.style.transformOrigin = '';
+      if (forward) goNextUnit();
+      else goPrevUnit();
+    } else {
+      host.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+      host.style.transform = 'perspective(1200px) translate3d(0, 0, 0) rotateY(0deg)';
+      setTimeout(() => {
+        host.style.transition = '';
+        host.style.transform = '';
+        host.style.transformOrigin = '';
+      }, 220);
+    }
+  };
+  host.addEventListener('touchend', endTouch, { passive: true });
+  host.addEventListener('touchcancel', endTouch, { passive: true });
 }
 
 async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null, updateHash = true, options = {}) {
@@ -1955,51 +2007,6 @@ function buildHerkulMealColumnHtml(pageObj) {
   `;
 }
 
-function fitMobileMushafPage() {
-  if (window.innerWidth > 640) {
-    dom.versesContent.querySelectorAll('.mushaf-flow').forEach((flow) => {
-      if (flow.dataset.mobileFitted) {
-        flow.style.fontSize = '';
-        flow.style.lineHeight = '';
-        delete flow.dataset.mobileFitted;
-      }
-    });
-    return;
-  }
-
-  const frames = dom.versesContent.querySelectorAll('.mushaf-page-frame');
-  frames.forEach((frame) => {
-    const flow = frame.querySelector('.mushaf-flow');
-    if (!flow) return;
-    // Görünmeyen (display:none) sekmede ölçüm yapma
-    const availH = flow.clientHeight;
-    if (availH < 100) return;
-
-    flow.style.fontSize = '';
-    flow.style.lineHeight = '';
-    flow.dataset.mobileFitted = '1';
-
-    let lo = 12.0;
-    let hi = 24.5;
-    let best = lo;
-    for (let i = 0; i < 9; i += 1) {
-      const mid = (lo + hi) / 2;
-      const lh = mid >= 19 ? 1.86 : mid >= 16 ? 1.72 : 1.58;
-      flow.style.fontSize = `${mid.toFixed(2)}px`;
-      flow.style.lineHeight = String(lh);
-      if (flow.scrollHeight <= availH + 2) {
-        best = mid;
-        lo = mid;
-      } else {
-        hi = mid;
-      }
-    }
-    const finalLh = best >= 19 ? 1.86 : best >= 16 ? 1.72 : 1.58;
-    flow.style.fontSize = `${best.toFixed(2)}px`;
-    flow.style.lineHeight = String(finalLh);
-  });
-}
-
 function renderVerses() {
   const data = state.currentData;
   if (!data || !Array.isArray(data.ayahs)) return;
@@ -2091,12 +2098,10 @@ function renderVerses() {
     renderAyahListView(data);
   }
 
-  fitMobileMushafPage();
   highlightPlayingAyah();
   syncHafizlikDomState();
   if (state.prefs.okTakibi) {
     requestAnimationFrame(() => {
-      fitMobileMushafPage();
       positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
     });
   }
@@ -3123,7 +3128,6 @@ function bindEvents() {
       }
       if (nextTab === 'mushaf') {
         requestAnimationFrame(() => {
-          fitMobileMushafPage();
           if (state.prefs.okTakibi) {
             positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
           }
