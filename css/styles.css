@@ -4226,3 +4226,28 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     text-align: left;
   }
 }
+
+/* ===== Oynatıcı Ses Seviyesi Kaydırıcısı & Klip Tam Sure Seçici ===== */
+.player-volume-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.player-volume-slider {
+  width: 72px;
+  height: 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+
+.clip-field-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .player-volume-slider {
+    width: 54px;
+  }
+}

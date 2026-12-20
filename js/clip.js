@@ -7,6 +7,7 @@
  */
 
 import {
+  SURAHS,
   getSurahMeta,
   getReciterById,
   getTranslationName,
@@ -14,6 +15,7 @@ import {
   computeArabicWordWeight,
   toArabicDigits
 } from './data.js';
+import { fetchSurah } from './api.js';
 import { buildAudioCandidates } from './player.js';
 
 const THEMES = {
@@ -183,6 +185,7 @@ export class ClipStudio {
 
     this.modal = document.getElementById('clipModal');
     this.closeBtn = document.getElementById('closeClipModalBtn');
+    this.surahSel = document.getElementById('clipSurahSelect');
     this.startSel = document.getElementById('clipStartAyah');
     this.endSel = document.getElementById('clipEndAyah');
     this.formatSel = document.getElementById('clipFormat');
@@ -207,7 +210,15 @@ export class ClipStudio {
     this.activeAudioCtx = null;
     this.lastBlobUrl = null;
 
+    this._populateSurahSelect();
     this._bind();
+  }
+
+  _populateSurahSelect() {
+    if (!this.surahSel) return;
+    this.surahSel.innerHTML = SURAHS.map(
+      (s) => `<option value="${s.number}">${s.number}. ${s.tr} (${s.ayahs} Ayet)</option>`
+    ).join('');
   }
 
   _bind() {
@@ -215,6 +226,11 @@ export class ClipStudio {
     this.closeBtn?.addEventListener('click', () => this.close());
     this.modal.addEventListener('click', (e) => {
       if (e.target === this.modal && !this.isRecording) this.close();
+    });
+
+    this.surahSel?.addEventListener('change', () => {
+      const sNum = Number(this.surahSel.value) || 1;
+      this._loadSurahForClip(sNum, 1);
     });
 
     const onOptChange = () => {
@@ -239,22 +255,24 @@ export class ClipStudio {
     this.cancelBtn?.addEventListener('click', () => this.cancelExport());
   }
 
-  open(initialIndex = 0) {
+  async _loadSurahForClip(surahNumber, targetAyahNumber = 1) {
     const ctx = this.getContext();
-    const list = ctx.ayahs || [];
-    if (!list.length) {
-      this.onToast?.('Klip oluşturmak için önce bir sayfa yüklenmesini bekleyin.');
-      return;
+    const meta = getSurahMeta(surahNumber);
+    this.statusEl.textContent = `${meta.tr} Suresi ayetleri yükleniyor...`;
+    try {
+      const data = await fetchSurah(surahNumber, ctx.translationId);
+      if (Number(this.surahSel?.value) !== Number(surahNumber)) return;
+      this.ayahs = data.ayahs || [];
+      this._populateAyahSelects(targetAyahNumber);
+      this.statusEl.textContent = `${meta.tr} Suresi (${this.ayahs.length} ayet) hazır. İstediğiniz aralığı seçebilirsiniz.`;
+      this.renderPreviewFrame();
+    } catch {
+      this.statusEl.textContent = 'Sure ayetleri yüklenirken hata oluştu; mevcut sayfa ayetleri gösteriliyor.';
     }
+  }
 
-    this.ayahs = list;
-    const reciter = getReciterById(ctx.reciterId);
-    const mealName = getTranslationName(ctx.translationId).replace(' (Varsayılan)', '');
-    if (this.reciterLabel) {
-      this.reciterLabel.textContent = `Kari: ${reciter?.name || 'Seçili Kari'} · Meal: ${mealName}`;
-    }
-
-    const optsHtml = list
+  _populateAyahSelects(targetAyahNumber = 1) {
+    const optsHtml = this.ayahs
       .map((a, idx) => {
         const meta = getSurahMeta(a.surahNumber);
         return `<option value="${idx}">${meta.tr} ${a.numberInSurah}. Ayet</option>`;
@@ -263,16 +281,38 @@ export class ClipStudio {
     this.startSel.innerHTML = optsHtml;
     this.endSel.innerHTML = optsHtml;
 
-    const clamped = Math.max(0, Math.min(list.length - 1, Number(initialIndex) || 0));
-    this.startSel.value = String(clamped);
-    this.endSel.value = String(clamped);
+    const foundIdx = this.ayahs.findIndex((a) => a.numberInSurah === Number(targetAyahNumber));
+    const idx = foundIdx >= 0 ? foundIdx : 0;
+    this.startSel.value = String(idx);
+    this.endSel.value = String(idx);
+  }
+
+  open(initialIndex = 0) {
+    const ctx = this.getContext();
+    const list = ctx.ayahs || [];
+    const targetAyahObj = list[Math.max(0, Math.min(list.length - 1, Number(initialIndex) || 0))];
+    const surahNum = targetAyahObj?.surahNumber || 1;
+    const ayahNum = targetAyahObj?.numberInSurah || 1;
+
+    this.ayahs = list;
+    const reciter = getReciterById(ctx.reciterId);
+    const mealName = getTranslationName(ctx.translationId).replace(' (Varsayılan)', '');
+    if (this.reciterLabel) {
+      this.reciterLabel.textContent = `Kari: ${reciter?.name || 'Seçili Kari'} · Meal: ${mealName}`;
+    }
+
+    if (this.surahSel) this.surahSel.value = String(surahNum);
+    if (list.length) {
+      this._populateAyahSelects(ayahNum);
+    }
 
     this.resultWrap?.classList.add('hidden');
     this.progressWrap?.classList.add('hidden');
-    this.statusEl.textContent = 'Önizleme hazır. Klibi oluşturmak için aşağıdaki düğmeye basın.';
-
     this.modal.classList.remove('hidden');
-    this.renderPreviewFrame();
+    if (list.length) this.renderPreviewFrame();
+
+    // Tüm surenin ayetlerini (ör. Bakara 1-286) yükle ki sayfadaki 5 ayetle sınırlı kalmasın
+    this._loadSurahForClip(surahNum, ayahNum);
   }
 
   close() {

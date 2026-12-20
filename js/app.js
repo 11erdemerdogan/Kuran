@@ -298,6 +298,7 @@ const dom = {
   hatimSyncFwdBtn: document.getElementById('hatimSyncFwdBtn'),
   playerTimeLabel: document.getElementById('playerTimeLabel'),
   playerMuteBtn: document.getElementById('playerMuteBtn'),
+  playerVolumeSlider: document.getElementById('playerVolumeSlider'),
   playerCollapseBtn: document.getElementById('playerCollapseBtn'),
 
   playerMiniPill: document.getElementById('playerMiniPill'),
@@ -2027,6 +2028,9 @@ function updatePlayerUI(pState) {
   const volOff = dom.playerMuteBtn.querySelector('.icon-vol-off');
   volOn.classList.toggle('hidden', pState.isMuted);
   volOff.classList.toggle('hidden', !pState.isMuted);
+  if (dom.playerVolumeSlider) {
+    dom.playerVolumeSlider.value = pState.isMuted ? '0' : String(pState.volume ?? 1);
+  }
 
   highlightPlayingAyah();
 }
@@ -2929,6 +2933,17 @@ function bindEvents() {
     });
   }
   dom.playerMuteBtn.addEventListener('click', () => player.toggleMute());
+  if (dom.playerVolumeSlider) {
+    const savedVol = Number.isFinite(Number(state.prefs.volume)) ? Number(state.prefs.volume) : 1;
+    dom.playerVolumeSlider.value = String(savedVol);
+    player.setVolume(savedVol);
+    dom.playerVolumeSlider.addEventListener('input', (e) => {
+      const v = Math.max(0, Math.min(1, Number(e.target.value)));
+      player.setVolume(v);
+      state.prefs.volume = v;
+      savePrefs(state.prefs);
+    });
+  }
   dom.playerCollapseBtn.addEventListener('click', () => applyPlayerCollapsed(true));
   dom.playerExpandBtn.addEventListener('click', () => applyPlayerCollapsed(false));
 

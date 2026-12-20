@@ -677,17 +677,30 @@
 
         <span class="player-time" id="playerTimeLabel">0:00 / 0:00</span>
 
-        <button type="button" class="player-btn" id="playerMuteBtn" aria-label="Sesi kapat/aç" title="Sesi Kapat / Aç">
-          <svg class="icon-vol-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-          </svg>
-          <svg class="icon-vol-off hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="23" y1="9" x2="17" y2="15" />
-            <line x1="17" y1="9" x2="23" y2="15" />
-          </svg>
-        </button>
+        <div class="player-volume-wrap">
+          <button type="button" class="player-btn" id="playerMuteBtn" aria-label="Sesi kapat/aç" title="Sesi Kapat / Aç">
+            <svg class="icon-vol-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            </svg>
+            <svg class="icon-vol-off hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+          <input
+            type="range"
+            class="player-volume-slider"
+            id="playerVolumeSlider"
+            min="0"
+            max="1"
+            step="0.02"
+            value="1"
+            aria-label="Ses seviyesi"
+            title="Ses seviyesi"
+          />
+        </div>
 
         <button type="button" class="player-btn player-collapse-btn" id="playerCollapseBtn" aria-label="Çaları küçült" title="Çaları Gizle / Küçült">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -735,6 +748,10 @@
 
       <div class="clip-modal-body">
         <div class="clip-controls-grid">
+          <label class="clip-field clip-field-wide">
+            <span>Sure (Tüm Sure Ayetleri)</span>
+            <select id="clipSurahSelect" class="clip-select"></select>
+          </label>
           <label class="clip-field">
             <span>Başlangıç Ayeti</span>
             <select id="clipStartAyah" class="clip-select"></select>
