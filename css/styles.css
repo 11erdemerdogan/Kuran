@@ -5096,3 +5096,231 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     animation: none !important;
   }
 }
+
+/* ===== Osmanlı Zümrüt-Kadife & Altın Tezhip Giriş Sayfası ===== */
+.landing-screen {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(242, 206, 118, 0.28), transparent 56%),
+    radial-gradient(ellipse at 12% 90%, rgba(16, 110, 84, 0.35), transparent 55%),
+    radial-gradient(ellipse at 88% 88%, rgba(196, 146, 46, 0.22), transparent 52%),
+    linear-gradient(165deg, #061712 0%, #0b2920 46%, #05130f 100%);
+}
+
+.landing-dome-rays {
+  position: absolute;
+  top: -35%;
+  left: 50%;
+  width: 140vw;
+  height: 140vw;
+  transform: translateX(-50%);
+  background: conic-gradient(
+    from 150deg at 50% 25%,
+    transparent 0deg,
+    rgba(244, 212, 128, 0.08) 14deg,
+    transparent 26deg,
+    rgba(244, 212, 128, 0.06) 40deg,
+    transparent 54deg,
+    rgba(244, 212, 128, 0.09) 68deg,
+    transparent 82deg
+  );
+  animation: landingRaysBreath 9s ease-in-out infinite;
+}
+
+.landing-mandala-outer {
+  width: min(860px, 145vw);
+  height: min(860px, 145vw);
+  color: #e8c772;
+  animation: landingMandalaSpin 125s linear infinite;
+}
+
+.landing-mandala-inner {
+  width: min(560px, 100vw);
+  height: min(560px, 100vw);
+  color: #f6e1a2;
+  animation: landingMandalaSpinRev 80s linear infinite;
+}
+
+.landing-motes span:nth-child(9) { left: 16%; width: 5px; height: 5px; animation-duration: 13.5s; animation-delay: 4.5s; }
+.landing-motes span:nth-child(10) { left: 82%; width: 7px; height: 7px; animation-duration: 10.2s; animation-delay: 2.6s; }
+
+.landing-card {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(235, 198, 108, 0.14), transparent 52%),
+    linear-gradient(170deg, rgba(11, 37, 29, 0.90) 0%, rgba(7, 24, 19, 0.94) 100%) !important;
+  border: 1.5px solid rgba(232, 196, 108, 0.52) !important;
+  border-radius: 26px 26px 22px 22px;
+  padding: 18px 28px 24px;
+  box-shadow:
+    0 34px 90px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(246, 222, 152, 0.16) inset,
+    0 0 56px rgba(218, 178, 86, 0.16) !important;
+  color: #faf3e2;
+  overflow: hidden;
+}
+
+.landing-mihrab-crown {
+  margin: -6px 0 -8px;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  opacity: 0.95;
+  animation: landingFadeUp 540ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.landing-mihrab-crown svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.landing-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: rgba(232, 196, 108, 0.52);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.lc-tl { top: 12px; left: 12px; border-width: 1.5px 0 0 1.5px; border-radius: 8px 0 0 0; }
+.lc-tr { top: 12px; right: 12px; border-width: 1.5px 1.5px 0 0; border-radius: 0 8px 0 0; }
+.lc-bl { bottom: 12px; left: 12px; border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 8px; }
+.lc-br { bottom: 12px; right: 12px; border-width: 0 1.5px 1.5px 0; border-radius: 0 0 8px 0; }
+
+.landing-ornament {
+  color: #f0cf7b !important;
+  filter: drop-shadow(0 0 14px rgba(240, 207, 123, 0.42));
+}
+
+.landing-ornament-ring {
+  border-color: rgba(240, 207, 123, 0.65);
+}
+
+.landing-besmele {
+  background: linear-gradient(95deg, #d8ab4c 0%, #fff3ca 38%, #e5be63 68%, #fff6d9 100%) !important;
+  background-size: 240% auto !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: drop-shadow(0 2px 12px rgba(232, 196, 108, 0.25));
+}
+
+.landing-title {
+  color: #fdf6e4;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+
+.landing-divider {
+  color: #f0cf7b;
+}
+
+.landing-divider span {
+  background: linear-gradient(to right, transparent, rgba(240, 207, 123, 0.85), transparent);
+}
+
+.landing-subtitle {
+  color: rgba(236, 229, 210, 0.78);
+}
+
+.landing-ayah-quote {
+  color: #f6e7c1;
+}
+
+.landing-ayah-quote span {
+  color: #e6bf64;
+}
+
+.landing-resume-box {
+  background: linear-gradient(135deg, rgba(240, 207, 123, 0.11), rgba(20, 118, 90, 0.18));
+  border: 1px solid rgba(240, 207, 123, 0.42);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25) inset;
+}
+
+.landing-resume-badge {
+  background: linear-gradient(135deg, #d9ab47, #f1d07a);
+  color: #082018;
+}
+
+.landing-resume-pos,
+.landing-resume-question {
+  color: #fdf6e4;
+}
+
+.landing-btn-primary {
+  background: linear-gradient(135deg, #d6a540 0%, #f3d483 52%, #c3902c 100%);
+  color: #071e17;
+  box-shadow: 0 8px 26px rgba(214, 165, 64, 0.34);
+}
+
+.landing-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(240, 207, 123, 0.36);
+  color: #f5ebd2;
+}
+
+.landing-btn-secondary:hover {
+  background: rgba(240, 207, 123, 0.14);
+  border-color: #f0cf7b;
+  color: #fff6dc;
+}
+
+.landing-dont-ask {
+  color: rgba(236, 229, 210, 0.82);
+}
+
+.landing-dont-ask input {
+  accent-color: #e6bf64;
+}
+
+.landing-mode-card {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(240, 207, 123, 0.24);
+  color: #faf2de;
+}
+
+.landing-mode-card span {
+  color: rgba(232, 224, 202, 0.72);
+}
+
+.landing-mode-card:hover {
+  background: rgba(240, 207, 123, 0.12);
+  border-color: rgba(240, 207, 123, 0.72);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32), 0 0 18px rgba(240, 207, 123, 0.14);
+}
+
+.landing-quick-surahs {
+  border-top-color: rgba(240, 207, 123, 0.22);
+}
+
+.landing-quick-label {
+  color: rgba(240, 207, 123, 0.85);
+}
+
+.landing-surah-pill {
+  border-color: rgba(240, 207, 123, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f5ecd5;
+}
+
+.landing-surah-pill:hover {
+  border-color: #f0cf7b;
+  background: rgba(240, 207, 123, 0.16);
+  color: #fff8e2;
+}
+
+@keyframes landingMandalaSpinRev {
+  from { transform: translate(-50%, -50%) rotate(360deg); }
+  to { transform: translate(-50%, -50%) rotate(0deg); }
+}
+
+@keyframes landingRaysBreath {
+  0%, 100% { opacity: 0.65; transform: translateX(-50%) scale(1); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-dome-rays,
+  .landing-mandala-outer,
+  .landing-mandala-inner {
+    animation: none !important;
+  }
+}

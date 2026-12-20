@@ -12,42 +12,74 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261220e" />
+  <link rel="stylesheet" href="css/styles.css?v=20261220g" />
 </head>
 <body>
-  <!-- Giriş Sayfası (Animasyonlu Işıltılı Mushaf Karşılama Ekranı) -->
+  <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
   <section class="landing-screen hidden" id="landingScreen" aria-label="Kur'ân-ı Kerîm Giriş Sayfası">
-    <!-- Arka plan hareketli geometrik yıldız & altın ışık zerreleri -->
+    <!-- Arka plan: Kubbe ışık huzmeleri, zıt yönlü iki Girih geometrik yıldız ve altın zerreler -->
     <div class="landing-bg-layer" aria-hidden="true">
+      <div class="landing-dome-rays"></div>
       <div class="landing-aura"></div>
-      <svg class="landing-mandala" viewBox="0 0 400 400" fill="none">
+      <svg class="landing-mandala landing-mandala-outer" viewBox="0 0 400 400" fill="none">
+        <g stroke="currentColor" stroke-width="0.8" opacity="0.26">
+          <circle cx="200" cy="200" r="190" stroke-dasharray="3 6" />
+          <circle cx="200" cy="200" r="160" />
+          <polygon points="200,14 236,64 296,50 302,110 356,142 332,198 356,254 302,286 296,346 236,332 200,386 164,332 104,346 98,286 44,254 68,198 44,142 98,110 104,50 164,64" />
+          <rect x="88" y="88" width="224" height="224" rx="4" />
+          <rect x="88" y="88" width="224" height="224" rx="4" transform="rotate(30 200 200)" />
+          <rect x="88" y="88" width="224" height="224" rx="4" transform="rotate(60 200 200)" />
+        </g>
+      </svg>
+      <svg class="landing-mandala landing-mandala-inner" viewBox="0 0 400 400" fill="none">
         <g stroke="currentColor" stroke-width="0.9" opacity="0.22">
-          <circle cx="200" cy="200" r="180" stroke-dasharray="4 6" />
-          <circle cx="200" cy="200" r="142" />
-          <rect x="98" y="98" width="204" height="204" rx="4" />
-          <rect x="98" y="98" width="204" height="204" rx="4" transform="rotate(45 200 200)" />
-          <rect x="122" y="122" width="156" height="156" rx="3" transform="rotate(22.5 200 200)" />
-          <rect x="122" y="122" width="156" height="156" rx="3" transform="rotate(67.5 200 200)" />
-          <circle cx="200" cy="200" r="76" stroke-dasharray="2 5" />
+          <circle cx="200" cy="200" r="122" stroke-dasharray="2 5" />
+          <rect x="122" y="122" width="156" height="156" rx="3" />
+          <rect x="122" y="122" width="156" height="156" rx="3" transform="rotate(45 200 200)" />
+          <circle cx="200" cy="200" r="68" />
         </g>
       </svg>
       <div class="landing-motes">
-        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
     </div>
 
     <div class="landing-card">
+      <!-- Üst Mihrap Kemeri & Tezhip Tacı -->
+      <div class="landing-mihrab-crown" aria-hidden="true">
+        <svg viewBox="0 0 360 54" width="320" height="48" fill="none">
+          <path d="M12 46 Q95 44 148 22 Q172 11 180 4 Q188 11 212 22 Q265 44 348 46" stroke="url(#goldGrad)" stroke-width="1.6" />
+          <path d="M44 48 Q112 46 156 28 Q174 19 180 13 Q186 19 204 28 Q248 46 316 48" stroke="url(#goldGrad)" stroke-width="0.9" opacity="0.65" />
+          <circle cx="180" cy="26" r="5" fill="url(#goldGrad)" />
+          <circle cx="152" cy="36" r="2.2" fill="url(#goldGrad)" opacity="0.8" />
+          <circle cx="208" cy="36" r="2.2" fill="url(#goldGrad)" opacity="0.8" />
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c99b3b" stop-opacity="0.15" />
+              <stop offset="50%" stop-color="#f7de93" stop-opacity="1" />
+              <stop offset="100%" stop-color="#c99b3b" stop-opacity="0.15" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <!-- 4 Köşe Altın Tezhip Süslemesi -->
+      <span class="landing-corner lc-tl" aria-hidden="true"></span>
+      <span class="landing-corner lc-tr" aria-hidden="true"></span>
+      <span class="landing-corner lc-bl" aria-hidden="true"></span>
+      <span class="landing-corner lc-br" aria-hidden="true"></span>
+
       <div class="landing-ornament landing-anim-1" aria-hidden="true">
         <span class="landing-ornament-ring"></span>
-        <svg viewBox="0 0 64 64" width="48" height="48">
-          <rect x="14" y="14" width="36" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
-          <rect x="14" y="14" width="36" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(45 32 32)" />
-          <circle cx="32" cy="32" r="5.5" fill="currentColor" />
+        <svg viewBox="0 0 64 64" width="46" height="46">
+          <rect x="14" y="14" width="36" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="1.9" />
+          <rect x="14" y="14" width="36" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(45 32 32)" />
+          <circle cx="32" cy="32" r="5" fill="currentColor" />
         </svg>
       </div>
       <div class="landing-besmele landing-anim-2" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>
       <h1 class="landing-title landing-anim-3">Kur'ân-ı Kerîm</h1>
-      <div class="landing-divider landing-anim-3" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+      <div class="landing-divider landing-anim-3" aria-hidden="true"><span></span><i>۞</i><span></span></div>
       <p class="landing-subtitle landing-anim-4">604 Sayfa Mushaf · Türkçe Meal · Elmalılı Tefsiri · Ok Takipli Tilavet · Hafızlık Modu</p>
       <p class="landing-ayah-quote landing-anim-4" id="landingAyahQuote">“Andolsun, Biz Kur’ân’ı öğüt alınsın diye kolaylaştırdık.” <span>— Kamer, 17</span></p>
 
