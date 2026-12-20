@@ -1210,8 +1210,14 @@ export class RecitationPlayer {
 
   setPlaylist(ayahs, initialIndex = 0, options = {}) {
     const keepHatimPosition = Boolean(options.keepHatimPosition);
+    const preserveIfPlaying = Boolean(options.preserveIfPlaying);
     const wasPlayingYt = this._isYouTubeActive() && this.isPlaying;
     const prevJuz = this.currentJuz;
+
+    // Kullanıcı sayfa çevirdiğinde kari okuyorsa sesi ve aktif çalma listesini kesinlikle durdurma
+    if (preserveIfPlaying && (this.isPlaying || this.isLoading) && this.playlist.length > 0) {
+      return;
+    }
 
     if (!this.isCustomMode && !this._isYouTubeActive()) {
       this._stopHtmlAudio();

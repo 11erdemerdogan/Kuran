@@ -27,7 +27,7 @@ import {
   WAQF_MARKS
 } from './data.js';
 import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js';
-import { RecitationPlayer } from './player.js?v=20261220';
+import { RecitationPlayer } from './player.js?v=20261220j';
 import { HafizlikController } from './hafizlik.js';
 import { ClipStudio } from './clip.js?v=20261220h';
 import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';
@@ -414,6 +414,37 @@ function hideOkPointer() {
   document.querySelectorAll('.q-word.ok-active').forEach((el) => el.classList.remove('ok-active'));
 }
 
+function getVisibleAyahIndexForItem(item) {
+  if (!item || !state.currentData?.ayahs?.length) return -1;
+  return state.currentData.ayahs.findIndex(
+    (a) => a.surahNumber === Number(item.surahNumber) && a.numberInSurah === Number(item.ayahInSurah)
+  );
+}
+
+function getVisibleAyahIndexForPlayerIndex(playerIdx) {
+  const item = player.playlist?.[playerIdx];
+  if (!item) return -1;
+  return getVisibleAyahIndexForItem(item);
+}
+
+function playVisibleAyahIndex(domIdx) {
+  const visibleAyahs = state.currentData?.ayahs || [];
+  if (!visibleAyahs.length) return;
+  const bounded = Math.max(0, Math.min(visibleAyahs.length - 1, Number(domIdx) || 0));
+  const target = visibleAyahs[bounded];
+  const samePlaylist =
+    player.playlist?.length === visibleAyahs.length &&
+    target &&
+    player.playlist[bounded]?.surahNumber === target.surahNumber &&
+    player.playlist[bounded]?.ayahInSurah === target.numberInSurah;
+  if (!samePlaylist) {
+    player.setPlaylist(visibleAyahs, bounded, { preserveIfPlaying: false });
+    player.loadIndex(bounded, true);
+  } else {
+    player.playAyahIndex(bounded);
+  }
+}
+
 function positionOkPointer(ayahIdx, wordIdx = 0) {
   state.okPosition = { ayahIdx, wordIdx };
 
@@ -435,12 +466,33 @@ function positionOkPointer(ayahIdx, wordIdx = 0) {
   });
   wordEl.classList.add('ok-active');
 
+  // Mobilde dahili kaydırmalı Mushaf alanında kelime dışarıda kaldıysa görünür alana yumuşak kaydır
+  const scrollBox = wordEl.closest('.mushaf-flow');
+  if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 4) {
+    const boxRect = scrollBox.getBoundingClientRect();
+    const wRect0 = wordEl.getBoundingClientRect();
+    if (wRect0.top < boxRect.top + 8 || wRect0.bottom > boxRect.bottom - 14) {
+      const targetTop = scrollBox.scrollTop + (wRect0.top - boxRect.top) - scrollBox.clientHeight * 0.35;
+      scrollBox.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    }
+  }
+
   const surfaceRect = dom.versesSurface.getBoundingClientRect();
   const wordRect = wordEl.getBoundingClientRect();
-  const x = wordRect.left - surfaceRect.left + wordRect.width / 2 - 11;
-  const y = wordRect.bottom - surfaceRect.top + 1;
+
+  // Kaydırılabilir Mushaf kutusu dışına taşan okun görünmemesini sağla
+  if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 4) {
+    const boxRect = scrollBox.getBoundingClientRect();
+    if (wordRect.bottom < boxRect.top + 2 || wordRect.top > boxRect.bottom - 2) {
+      dom.okPointer.classList.add('hidden');
+      return;
+    }
+  }
 
   dom.okPointer.classList.remove('hidden');
+  const ptrW = dom.okPointer.offsetWidth || 22;
+  const x = wordRect.left - surfaceRect.left + wordRect.width / 2 - ptrW / 2;
+  const y = wordRect.bottom - surfaceRect.top + 1;
   dom.okPointer.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
 }
 
@@ -526,7 +578,13 @@ const player = new RecitationPlayer({
   },
   onExactWord: (ayahIdx, rawWordIdx, segMaxWord) => {
     if (!state.prefs.okTakibi) return;
-    const thresholds = state.wordWeightsByAyah[ayahIdx];
+    const visibleIdx = getVisibleAyahIndexForPlayerIndex(ayahIdx);
+    if (visibleIdx < 0) {
+      state.lastPlayingWordIdx = rawWordIdx;
+      hideOkPointer();
+      return;
+    }
+    const thresholds = state.wordWeightsByAyah[visibleIdx];
     const domCount = thresholds ? thresholds.length : 0;
     if (!domCount) return;
 
@@ -535,16 +593,23 @@ const player = new RecitationPlayer({
       mappedIdx = Math.round((rawWordIdx / (segMaxWord - 1)) * (domCount - 1));
     }
     mappedIdx = Math.max(0, Math.min(domCount - 1, mappedIdx));
+    state.lastPlayingWordIdx = mappedIdx;
 
-    if (state.okPosition.ayahIdx !== ayahIdx || state.okPosition.wordIdx !== mappedIdx) {
-      positionOkPointer(ayahIdx, mappedIdx);
+    if (state.okPosition.ayahIdx !== visibleIdx || state.okPosition.wordIdx !== mappedIdx) {
+      positionOkPointer(visibleIdx, mappedIdx);
     }
   },
   onProgressFrame: (progress, ayahIdx, fromEnvelope = false) => {
     if (!state.prefs.okTakibi) return;
-    const wordIdx = getWordIndexForProgress(ayahIdx, progress, fromEnvelope);
-    if (state.okPosition.ayahIdx !== ayahIdx || state.okPosition.wordIdx !== wordIdx) {
-      positionOkPointer(ayahIdx, wordIdx);
+    const visibleIdx = getVisibleAyahIndexForPlayerIndex(ayahIdx);
+    if (visibleIdx < 0) {
+      hideOkPointer();
+      return;
+    }
+    const wordIdx = getWordIndexForProgress(visibleIdx, progress, fromEnvelope);
+    state.lastPlayingWordIdx = wordIdx;
+    if (state.okPosition.ayahIdx !== visibleIdx || state.okPosition.wordIdx !== wordIdx) {
+      positionOkPointer(visibleIdx, wordIdx);
     }
   },
   onTimeUpdate: (current, duration) => {
@@ -553,7 +618,26 @@ const player = new RecitationPlayer({
     dom.playerSeekBar.value = String(pct);
   },
   onError: (msg) => showToast(msg),
-  onPlaylistEnded: () => {
+  onPlaylistEnded: async () => {
+    const lastPlayed = player.playlist?.[player.playlist.length - 1];
+    const lastPlayedPage = lastPlayed?.page || state.currentPageNumber;
+    const visiblePages = state.currentPages.map((pg) => pg.pageNumber);
+    const viewingPlayingPage = !isPageBasedMode(state.prefs.viewMode) || visiblePages.includes(lastPlayedPage);
+
+    if (!viewingPlayingPage && lastPlayedPage < 604) {
+      // Kullanıcı başka bir sayfaya bakarken kari arka planda sonraki sayfadan kesintisiz devam etsin
+      try {
+        const nextBgPage = await fetchMushafPage(lastPlayedPage + 1, state.prefs.translationId);
+        if (nextBgPage?.ayahs?.length) {
+          player.setPlaylist(nextBgPage.ayahs, 0, { preserveIfPlaying: false });
+          player.loadIndex(0, true);
+          return;
+        }
+      } catch {
+        // fallback aşağıya
+      }
+    }
+
     if (isDoublePageMode(state.prefs.viewMode)) {
       const nextStart = state.currentPageNumber + 2;
       if (nextStart <= 604) {
@@ -1295,47 +1379,61 @@ function initPageDrag() {
   const host = dom.versesContent;
   let ds = null;
 
-  host.addEventListener('pointerdown', (e) => {
-    if (!isPageBasedMode(state.prefs.viewMode) || state.curl || e.button > 0) return;
-    // Etkileşimli düğmelere tıklamayı engelleme
-    if (e.target.closest('button, a, input, select, .mushaf-legend-popover')) return;
+  const startDrag = (clientX, clientY, id, isTouch, target) => {
+    if (!isPageBasedMode(state.prefs.viewMode) || state.curl) return;
+    if (target?.closest('button, a, input, select, .mushaf-legend-popover')) return;
     const rect = host.getBoundingClientRect();
-    const x = e.clientX - rect.left;
+    const x = clientX - rect.left;
     const zone = Math.max(58, rect.width * 0.28);
     let forward = null;
     if (x <= zone) forward = true;
     else if (x >= rect.width - zone) forward = false;
-    if (forward === null) return;
+
+    // Dokunmatik cihazlarda (telefon/tablet) sayfanın herhangi bir yerinden yatay kaydırarak çevirme açılır
+    const allowAnywhere = isTouch || window.innerWidth <= 820;
+    if (forward === null && !allowAnywhere) return;
+
     ds = {
-      x0: e.clientX,
-      y0: e.clientY,
-      lastX: e.clientX,
+      x0: clientX,
+      y0: clientY,
+      lastX: clientX,
       lastT: performance.now(),
       vx: 0,
-      forward,
+      forward, // null ise ilk yatay harekette yön (sağa = ileri, sola = geri) belirlenir
+      fromEdge: forward !== null,
       rect,
       started: false,
-      id: e.pointerId,
+      id,
+      isTouch,
       origPage: state.currentPageNumber
     };
-  });
+  };
 
-  host.addEventListener('pointermove', (e) => {
-    if (!ds || e.pointerId !== ds.id) return;
+  const moveDrag = (clientX, clientY, id, preventDefaultFn) => {
+    if (!ds || id !== ds.id) return;
     const now = performance.now();
     const dt = Math.max(1, now - ds.lastT);
-    ds.vx = (e.clientX - ds.lastX) / dt;
-    ds.lastX = e.clientX;
+    ds.vx = (clientX - ds.lastX) / dt;
+    ds.lastX = clientX;
     ds.lastT = now;
 
-    const dx = e.clientX - ds.x0;
-    const dy = e.clientY - ds.y0;
+    const dx = clientX - ds.x0;
+    const dy = clientY - ds.y0;
     if (!ds.started) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      const rightWay = ds.forward ? dx > 0 : dx < 0;
-      if (!rightWay || Math.abs(dy) > Math.abs(dx) * 1.15) {
-        ds = null;
-        return;
+      const thresh = ds.isTouch ? 7 : 8;
+      if (Math.abs(dx) < thresh && Math.abs(dy) < thresh) return;
+      if (ds.forward === null) {
+        if (Math.abs(dy) > Math.abs(dx) * 0.95) {
+          ds = null;
+          return;
+        }
+        ds.forward = dx > 0;
+      } else {
+        const rightWay = ds.forward ? dx > 0 : dx < 0;
+        if (!rightWay || Math.abs(dy) > Math.abs(dx) * 1.15) {
+          ds = null;
+          return;
+        }
       }
       const maxPage = isDoublePageMode(state.prefs.viewMode) ? 603 : 604;
       if (ds.forward ? state.currentPageNumber >= maxPage : state.currentPageNumber <= 1) {
@@ -1343,10 +1441,12 @@ function initPageDrag() {
         return;
       }
       ds.started = true;
-      try {
-        host.setPointerCapture(e.pointerId);
-      } catch {
-        // yok say
+      if (!ds.isTouch) {
+        try {
+          host.setPointerCapture(id);
+        } catch {
+          // yok say
+        }
       }
       document.body.classList.add('page-dragging');
       state.curl = createCurl(host, ds.forward, ds.y0 - ds.rect.top);
@@ -1356,15 +1456,20 @@ function initPageDrag() {
       state.suppressTurn = false;
     }
 
-    const dist = ds.forward ? e.clientX - ds.rect.left : ds.rect.right - e.clientX;
-    // Parmakla birebir takip (0 -> kenar, 1 -> karşı kenar)
-    const p = Math.max(0, Math.min(1, dist / Math.max(1, ds.rect.width)));
-    state.curl?.set(p, (e.clientY - ds.y0) * 0.75);
-    e.preventDefault();
-  });
+    let p;
+    if (ds.fromEdge) {
+      const dist = ds.forward ? clientX - ds.rect.left : ds.rect.right - clientX;
+      p = Math.max(0, Math.min(1, dist / Math.max(1, ds.rect.width)));
+    } else {
+      const delta = ds.forward ? clientX - ds.x0 : ds.x0 - clientX;
+      p = Math.max(0, Math.min(1, delta / Math.max(1, ds.rect.width * 0.72)));
+    }
+    state.curl?.set(p, (clientY - ds.y0) * 0.6);
+    preventDefaultFn?.();
+  };
 
-  const end = (e) => {
-    if (!ds || e.pointerId !== ds.id) return;
+  const endDrag = (id) => {
+    if (!ds || id !== ds.id) return;
     const cur = ds;
     ds = null;
     document.body.classList.remove('page-dragging');
@@ -1374,13 +1479,13 @@ function initPageDrag() {
       curl.destroy();
       if (state.curl === curl) state.curl = null;
     };
-    const flickForward = cur.forward ? cur.vx > 0.35 : cur.vx < -0.35;
-    if (curl.progress > 0.24 || flickForward) {
+    const flickForward = cur.forward ? cur.vx > 0.3 : cur.vx < -0.3;
+    if (curl.progress > 0.22 || flickForward) {
       if (state.prefs.pageTurnSound) playPageTurnSound();
-      const remMs = Math.max(220, Math.round((1 - curl.progress) * 480));
+      const remMs = Math.max(220, Math.round((1 - curl.progress) * 460));
       curl.animateTo(1, remMs, finish);
     } else {
-      const backMs = Math.max(180, Math.round(curl.progress * 380));
+      const backMs = Math.max(180, Math.round(curl.progress * 360));
       curl.animateTo(0, backMs, () => {
         finish();
         state.suppressTurn = true;
@@ -1390,8 +1495,56 @@ function initPageDrag() {
     }
   };
 
-  host.addEventListener('pointerup', end);
-  host.addEventListener('pointercancel', end);
+  // Masaüstü fare olayları
+  host.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button > 0) return;
+    startDrag(e.clientX, e.clientY, e.pointerId, false, e.target);
+  });
+  host.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    moveDrag(e.clientX, e.clientY, e.pointerId, () => e.preventDefault());
+  });
+  host.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch') return;
+    endDrag(e.pointerId);
+  });
+  host.addEventListener('pointercancel', (e) => {
+    if (e.pointerType === 'touch') return;
+    endDrag(e.pointerId);
+  });
+
+  // Mobil/tablet dokunmatik olayları (passive: false ile dikey kaydırma iptalini engeller)
+  host.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      startDrag(t.clientX, t.clientY, t.identifier, true, e.target);
+    },
+    { passive: true }
+  );
+  host.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!ds || !ds.isTouch) return;
+      const t = Array.from(e.touches).find((tt) => tt.identifier === ds.id);
+      if (!t) return;
+      moveDrag(t.clientX, t.clientY, t.identifier, () => {
+        if (e.cancelable) e.preventDefault();
+      });
+    },
+    { passive: false }
+  );
+  host.addEventListener('touchend', (e) => {
+    if (!ds || !ds.isTouch) return;
+    const t = Array.from(e.changedTouches).find((tt) => tt.identifier === ds.id);
+    if (t) endDrag(t.identifier);
+  });
+  host.addEventListener('touchcancel', (e) => {
+    if (!ds || !ds.isTouch) return;
+    const t = Array.from(e.changedTouches).find((tt) => tt.identifier === ds.id);
+    if (t) endDrag(t.identifier);
+  });
 }
 
 async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null, updateHash = true, options = {}) {
@@ -1465,7 +1618,11 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
       if (found >= 0) startIdx = found;
     }
 
-    player.setPlaylist(combinedAyahs, startIdx, { keepHatimPosition: Boolean(options.keepHatimPosition) });
+    const shouldPreserveAudio = !state.pendingAutoPlay && !options.forceResetAudio;
+    player.setPlaylist(combinedAyahs, startIdx, {
+      keepHatimPosition: Boolean(options.keepHatimPosition),
+      preserveIfPlaying: shouldPreserveAudio
+    });
     hafizlik.setAyahs(combinedAyahs);
     populateHafizRangeSelects();
     const firstAyah = combinedAyahs[startIdx] || combinedAyahs[0];
@@ -1486,16 +1643,47 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
       });
     }
 
+    // Mobilde dahili kaydırmalı Mushaf alanı kaydırıldığında Ok Takibi okunu güncel tut
+    dom.versesContent.querySelectorAll('.mushaf-flow').forEach((flowEl) => {
+      flowEl.addEventListener(
+        'scroll',
+        () => {
+          if (state.prefs.okTakibi && !dom.okPointer.classList.contains('hidden')) {
+            positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
+          }
+        },
+        { passive: true }
+      );
+    });
+
     saveLastRead(startPage, firstAyah.surahNumber, firstAyah.numberInSurah);
     prefetchAdjacentPages(startPage);
 
+    const syncOkAfterRender = () => {
+      if (player.isPlaying || player.isLoading) {
+        const playingItem = player.playlist?.[player.currentIndex];
+        const visIdx = getVisibleAyahIndexForItem(playingItem);
+        if (visIdx >= 0) {
+          highlightPlayingAyah();
+          positionOkPointer(visIdx, state.lastPlayingWordIdx || 0);
+        } else {
+          hideOkPointer();
+        }
+      } else {
+        positionOkPointer(startIdx, 0);
+      }
+    };
+
     requestAnimationFrame(() => {
-      positionOkPointer(startIdx, 0);
+      syncOkAfterRender();
       if (highlightAyah) {
         scrollToAyahKey(firstAyah.surahNumber, firstAyah.numberInSurah, 'center');
       } else if (!state.curl) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+    });
+    document.fonts?.ready?.then(() => {
+      requestAnimationFrame(syncOkAfterRender);
     });
 
     if (state.pendingAutoPlay) {
@@ -2092,13 +2280,18 @@ function scrollToAyahKey(surahNumber, ayahInSurah, block = 'center') {
 
 function handleActiveAyahChange(item, idx) {
   if (!item) return;
+  state.lastPlayingWordIdx = 0;
   updateTrackSummaryLabel();
   saveLastRead(item.page || state.currentPageNumber, item.surahNumber, item.ayahInSurah);
   highlightPlayingAyah();
-  positionOkPointer(idx, 0);
-
-  if (state.prefs.autoScroll) {
-    scrollToAyahKey(item.surahNumber, item.ayahInSurah, 'center');
+  const visibleIdx = getVisibleAyahIndexForItem(item);
+  if (visibleIdx >= 0) {
+    positionOkPointer(visibleIdx, 0);
+    if (state.prefs.autoScroll) {
+      scrollToAyahKey(item.surahNumber, item.ayahInSurah, 'center');
+    }
+  } else {
+    hideOkPointer();
   }
 }
 
@@ -2870,7 +3063,7 @@ function bindEvents() {
 
     const playBtn = e.target.closest('[data-play-index]');
     if (playBtn) {
-      player.playAyahIndex(Number(playBtn.dataset.playIndex));
+      playVisibleAyahIndex(Number(playBtn.dataset.playIndex));
       return;
     }
 
@@ -2940,14 +3133,14 @@ function bindEvents() {
       ) {
         openMushafInspector(idx);
       } else {
-        player.playAyahIndex(idx);
+        playVisibleAyahIndex(idx);
       }
       return;
     }
 
     const mealRow = e.target.closest('[data-meal-row-index]');
     if (mealRow) {
-      player.playAyahIndex(Number(mealRow.dataset.mealRowIndex));
+      playVisibleAyahIndex(Number(mealRow.dataset.mealRowIndex));
     }
   });
 

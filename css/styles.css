@@ -5421,7 +5421,7 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     font-size: 0.73rem;
   }
 
-  /* 2) Eşit Yükseklikli Gerçek Açık Kitap (Mushaf + Meal) */
+  /* 2) Gerçek Açık Kitap Oranında Sabit Ekran Boyu (Mushaf + Meal) */
   .reader-main {
     padding-top: 90px !important;
   }
@@ -5430,19 +5430,22 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     padding-top: 4px !important;
     padding-left: 6px !important;
     padding-right: 6px !important;
-    padding-bottom: 108px !important;
+    padding-bottom: 98px !important;
   }
 
   .herkul-split {
-    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
     align-items: stretch;
+    height: calc(100dvh - 190px);
+    min-height: 420px;
+    max-height: 670px;
     border-radius: 12px;
     overflow: hidden;
   }
 
   .herkul-split::after {
-    left: 42%;
-    width: 16px;
+    left: 41%;
+    width: 14px;
   }
 
   .herkul-split .herkul-meal-col,
@@ -5451,34 +5454,41 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   .herkul-split .mushaf-page-outer-border,
   .herkul-split .mushaf-page-frame {
     height: 100%;
+    min-height: 0;
   }
 
+  .herkul-split .herkul-meal-col,
   .herkul-split .herkul-mushaf-col,
   .herkul-split .mushaf-book-page,
   .herkul-split .mushaf-page-outer-border,
   .herkul-split .mushaf-page-frame {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   }
 
   .herkul-split .mushaf-page-footer {
     margin-top: auto;
-    padding-top: 8px;
+    padding-top: 5px;
+    flex-shrink: 0;
   }
 
   .herkul-split .herkul-meal-col {
-    padding: 9px 10px 12px 8px;
+    padding: 8px 8px 14px 7px;
     border-radius: 12px 0 0 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   .herkul-split .herkul-meal-verse {
-    padding: 4px 3px;
-    font-size: 0.74rem;
-    line-height: 1.45;
+    padding: 3px 2px;
+    font-size: 0.72rem;
+    line-height: 1.42;
   }
 
   .herkul-split .mushaf-page-frame {
-    padding: 8px 8px 10px;
+    padding: 7px 7px 8px;
   }
 
   .herkul-split .mushaf-page-header {
@@ -5486,18 +5496,19 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    padding-bottom: 5px;
-    margin-bottom: 5px;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+    flex-shrink: 0;
   }
 
   .herkul-split .mushaf-page-header > span {
     white-space: nowrap;
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     flex-shrink: 0;
   }
 
   .herkul-split .mushaf-page-header > span:nth-child(2) {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     overflow: hidden;
     text-overflow: ellipsis;
     flex-shrink: 1;
@@ -5507,14 +5518,21 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   .herkul-split .mushaf-surah-band {
     justify-content: center;
     text-align: center;
-    padding: 4px 8px;
-    margin: 4px 0 6px;
+    padding: 3px 8px;
+    margin: 2px 0 4px;
+    flex-shrink: 0;
   }
 
   .herkul-split .mushaf-flow {
-    font-size: clamp(1.06rem, 4.6vw, 1.26rem);
-    line-height: 2.02;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    font-size: clamp(0.95rem, 4.05vw, 1.12rem);
+    line-height: 1.84;
     text-align: justify;
+    padding-bottom: 16px;
   }
 
   .herkul-split .mushaf-juz-mark {
@@ -5534,8 +5552,14 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   }
 
   .ok-pointer {
-    transform-origin: top center;
-    scale: 0.82;
+    width: 18px;
+    height: 16px;
+  }
+
+  .ok-pointer svg {
+    width: 18px;
+    height: 16px;
+    display: block;
   }
 
   /* 3) Daha İnce ve Şık Alt Oynatıcı */
