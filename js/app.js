@@ -3359,15 +3359,49 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
     if (dontAskCheck) dontAskCheck.checked = false;
   };
 
+  const LANDING_QUOTES = [
+    ['“Andolsun, Biz Kur’ân’ı öğüt alınsın diye kolaylaştırdık.”', '— Kamer, 17'],
+    ['“Şüphesiz bu Kur’ân, en doğru yola iletir.”', '— İsrâ, 9'],
+    ['“Kalpler ancak Allah’ı anmakla huzur bulur.”', '— Ra’d, 28'],
+    ['“Kur’ân’ı ağır ağır, tane tane oku.”', '— Müzzemmil, 4'],
+    ['“Biz Kur’ân’dan mü’minler için şifa ve rahmet olacak şeyler indiriyoruz.”', '— İsrâ, 82']
+  ];
+  const quoteEl = document.getElementById('landingAyahQuote');
+  let quoteIdx = Math.floor(Math.random() * LANDING_QUOTES.length);
+  const renderQuote = () => {
+    if (!quoteEl) return;
+    const [text, ref] = LANDING_QUOTES[quoteIdx % LANDING_QUOTES.length];
+    quoteEl.style.opacity = '0';
+    setTimeout(() => {
+      quoteEl.innerHTML = `${escapeHtml(text)} <span>${escapeHtml(ref)}</span>`;
+      quoteEl.style.opacity = '0.9';
+    }, 260);
+  };
+  if (quoteEl) {
+    const [text, ref] = LANDING_QUOTES[quoteIdx];
+    quoteEl.innerHTML = `${escapeHtml(text)} <span>${escapeHtml(ref)}</span>`;
+    setInterval(() => {
+      if (screen && !screen.classList.contains('hidden')) {
+        quoteIdx = (quoteIdx + 1) % LANDING_QUOTES.length;
+        renderQuote();
+      }
+    }, 6500);
+  }
+
   const openLanding = () => {
     const lr = state.prefs.lastRead;
     const hasPos = Boolean(state.prefs.hasSavedReading && lr && (lr.page > 1 || lr.surah > 1 || lr.ayah > 1));
     syncResumeCard(lr, hasPos);
-    screen?.classList.remove('hidden');
+    screen?.classList.remove('hidden', 'landing-leaving');
   };
 
   const closeLanding = () => {
-    screen?.classList.add('hidden');
+    if (!screen || screen.classList.contains('hidden')) return;
+    screen.classList.add('landing-leaving');
+    setTimeout(() => {
+      screen.classList.add('hidden');
+      screen.classList.remove('landing-leaving');
+    }, 340);
   };
 
   // Logo tıklanınca giriş sayfasına dön

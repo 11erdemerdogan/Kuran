@@ -4827,3 +4827,272 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     width: 100%;
   }
 }
+
+/* ===== Animasyonlu Işıltılı Giriş Sayfası Katmanları ===== */
+.landing-screen {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 90, 0.22), transparent 58%),
+    radial-gradient(ellipse at 15% 85%, rgba(20, 90, 71, 0.34), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(180, 134, 48, 0.20), transparent 50%),
+    linear-gradient(160deg, #0b241d 0%, #0f3228 48%, #091d17 100%);
+  transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-screen.landing-leaving {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.landing-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.landing-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(860px, 140vw);
+  height: min(860px, 140vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(226, 190, 108, 0.16) 0%, rgba(20, 90, 71, 0.08) 45%, transparent 72%);
+  animation: landingAuraPulse 7s ease-in-out infinite;
+}
+
+.landing-mandala {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(760px, 125vw);
+  height: min(760px, 125vw);
+  color: #e6c87a;
+  transform: translate(-50%, -50%);
+  animation: landingMandalaSpin 95s linear infinite;
+}
+
+.landing-motes {
+  position: absolute;
+  inset: 0;
+}
+
+.landing-motes span {
+  position: absolute;
+  bottom: -14px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe8a3 0%, rgba(212, 175, 90, 0) 75%);
+  opacity: 0;
+  animation: landingMoteRise 11s ease-in-out infinite;
+}
+
+.landing-motes span:nth-child(1) { left: 10%; width: 6px; height: 6px; animation-duration: 10s; animation-delay: 0s; }
+.landing-motes span:nth-child(2) { left: 22%; width: 4px; height: 4px; animation-duration: 13s; animation-delay: 2s; }
+.landing-motes span:nth-child(3) { left: 36%; width: 7px; height: 7px; animation-duration: 11.5s; animation-delay: 4s; }
+.landing-motes span:nth-child(4) { left: 51%; width: 5px; height: 5px; animation-duration: 9.5s; animation-delay: 1.2s; }
+.landing-motes span:nth-child(5) { left: 64%; width: 6px; height: 6px; animation-duration: 12.5s; animation-delay: 3.1s; }
+.landing-motes span:nth-child(6) { left: 77%; width: 4px; height: 4px; animation-duration: 10.8s; animation-delay: 5.2s; }
+.landing-motes span:nth-child(7) { left: 88%; width: 6px; height: 6px; animation-duration: 14s; animation-delay: 0.7s; }
+.landing-motes span:nth-child(8) { left: 45%; width: 5px; height: 5px; animation-duration: 12s; animation-delay: 6.4s; }
+
+.landing-card {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(165deg, rgba(255, 252, 244, 0.96) 0%, rgba(248, 240, 221, 0.94) 100%);
+  border: 1.5px solid rgba(212, 175, 90, 0.55);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.5) inset,
+    0 0 42px rgba(212, 175, 90, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: landingCardEnter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="dark"] .landing-card {
+  background: linear-gradient(165deg, rgba(20, 32, 28, 0.94) 0%, rgba(13, 22, 19, 0.95) 100%);
+  border-color: rgba(212, 175, 90, 0.42);
+}
+
+.landing-ornament {
+  position: relative;
+  color: #145a47;
+  animation: landingFloat 4.6s ease-in-out infinite;
+}
+
+[data-theme="dark"] .landing-ornament {
+  color: #e6c87a;
+}
+
+.landing-ornament-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(212, 175, 90, 0.55);
+  animation: landingRingPulse 3.6s ease-out infinite;
+}
+
+.landing-besmele {
+  background: linear-gradient(95deg, #145a47 0%, #b8892d 42%, #145a47 68%, #d4a644 100%);
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: landingGoldShimmer 6s linear infinite, landingFadeUp 580ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+[data-theme="dark"] .landing-besmele {
+  background: linear-gradient(95deg, #e8cc7c 0%, #fff4cf 45%, #c9a046 75%, #f5dc93 100%);
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.landing-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(260px, 70%);
+  color: #c49635;
+  margin: -4px 0 0;
+}
+
+.landing-divider span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(196, 150, 53, 0.7), transparent);
+  transform-origin: center;
+  animation: landingLineExpand 700ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+.landing-divider i {
+  font-style: normal;
+  font-size: 0.78rem;
+}
+
+.landing-ayah-quote {
+  margin: 0;
+  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--ink-primary);
+  opacity: 0.88;
+  transition: opacity 420ms ease;
+}
+
+.landing-ayah-quote span {
+  font-family: var(--font-ui, sans-serif);
+  font-style: normal;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #b48224;
+  margin-left: 4px;
+}
+
+.landing-anim-1 { animation: landingFadeUp 520ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both, landingFloat 4.6s ease-in-out 520ms infinite; }
+.landing-anim-3 { animation: landingFadeUp 580ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
+.landing-anim-4 { animation: landingFadeUp 580ms cubic-bezier(0.22, 1, 0.36, 1) 230ms both; }
+.landing-resume-box,
+.landing-first-cta { animation: landingFadeUp 600ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both; }
+.landing-modes-grid { animation: landingFadeUp 620ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both; }
+.landing-quick-surahs { animation: landingFadeUp 640ms cubic-bezier(0.22, 1, 0.36, 1) 460ms both; }
+
+.landing-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #145a47 0%, #1c785f 100%);
+}
+
+.landing-btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-20deg);
+  animation: landingBtnSweep 4.2s ease-in-out infinite;
+}
+
+.landing-mode-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.landing-mode-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(20, 90, 71, 0.14);
+}
+
+@keyframes landingCardEnter {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes landingFadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes landingMandalaSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes landingAuraPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.96); opacity: 0.75; }
+  50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
+
+@keyframes landingMoteRise {
+  0% { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
+  18% { opacity: 0.85; }
+  80% { opacity: 0.5; }
+  100% { transform: translateY(-105vh) translateX(26px) scale(1.2); opacity: 0; }
+}
+
+@keyframes landingFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes landingRingPulse {
+  0% { transform: scale(0.88); opacity: 0.7; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+@keyframes landingGoldShimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 240% center; }
+}
+
+@keyframes landingLineExpand {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes landingBtnSweep {
+  0%, 62% { left: -75%; }
+  100% { left: 135%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-mandala,
+  .landing-aura,
+  .landing-motes span,
+  .landing-ornament,
+  .landing-ornament-ring,
+  .landing-besmele,
+  .landing-btn-primary::after,
+  .landing-card {
+    animation: none !important;
+  }
+}
