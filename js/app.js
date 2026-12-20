@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261220b';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261220c';
 import {
   SURAHS,
   JUZ_LIST,
