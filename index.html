@@ -582,6 +582,7 @@
       <span class="inspector-ref" id="inspectorRef">Fâtiha · 1. Ayet</span>
       <div class="inspector-actions">
         <button type="button" class="mini-pill-btn" id="inspectorPlayBtn">▶ Dinle</button>
+        <button type="button" class="mini-pill-btn" id="inspectorSelectBtn">☑ Tekrar Listesi</button>
         <button type="button" class="mini-pill-btn" id="inspectorTafsirBtn">📖 Tefsir</button>
         <button type="button" class="mini-pill-btn" id="inspectorClipBtn">🎬 Klip</button>
         <button type="button" class="mini-pill-btn" id="inspectorBookmarkBtn">★ Yer İmi</button>
@@ -612,6 +613,50 @@
         />
       </div>
       <div class="player-reciter-list" id="playerReciterList" role="listbox" aria-label="Kariler"></div>
+    </div>
+
+    <!-- Upward Custom Repeat Count & Individual Ayah Selection Popover -->
+    <div class="player-repeat-popover hidden" id="playerRepeatPopover" role="dialog" aria-label="Tekrar sayısı ve ayet seçimi">
+      <div class="repeat-pop-head">
+        <span class="repeat-pop-title">Tekrar &amp; Ayet Seçimi</span>
+        <button type="button" class="icon-btn-sm" id="closeRepeatPopoverBtn" aria-label="Kapat">✕</button>
+      </div>
+
+      <div class="repeat-pop-section">
+        <div class="repeat-pop-label">Her ayeti kaç kez tekrarla?</div>
+        <div class="repeat-chips-row" id="repeatCountChips">
+          <button type="button" class="repeat-chip active" data-repeat-count="1">1x</button>
+          <button type="button" class="repeat-chip" data-repeat-count="2">2x</button>
+          <button type="button" class="repeat-chip" data-repeat-count="3">3x</button>
+          <button type="button" class="repeat-chip" data-repeat-count="5">5x</button>
+          <button type="button" class="repeat-chip" data-repeat-count="7">7x</button>
+          <button type="button" class="repeat-chip" data-repeat-count="10">10x</button>
+          <button type="button" class="repeat-chip" data-repeat-count="0" title="Sonsuz tekrar">∞</button>
+        </div>
+        <div class="repeat-custom-row">
+          <label for="repeatCustomInput">Özel sayı:</label>
+          <input type="number" id="repeatCustomInput" min="1" max="99" value="1" aria-label="Özel tekrar sayısı" />
+          <label class="repeat-loop-check">
+            <input type="checkbox" id="repeatLoopCheck" />
+            <span>Liste bitince başa dön</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="repeat-pop-section">
+        <div class="repeat-pop-label-row">
+          <span class="repeat-pop-label">Tek Tek Ayet Seç (<strong id="repeatSelCount">Tümü</strong>)</span>
+          <div class="repeat-sel-tools">
+            <button type="button" class="repeat-mini-btn" id="repeatSelectAllBtn">Tümü</button>
+            <button type="button" class="repeat-mini-btn" id="repeatClearSelBtn">Temizle</button>
+          </div>
+        </div>
+        <div class="repeat-ayah-chips" id="repeatAyahChips" role="group" aria-label="Dinlenecek ayetleri seç"></div>
+      </div>
+
+      <div class="repeat-pop-footer">
+        <button type="button" class="repeat-play-btn" id="repeatPlaySelectedBtn">▶ Seçilileri Tekrarlı Dinle</button>
+      </div>
     </div>
 
     <div class="player-progress-wrap" id="playerProgressWrap" title="İlerleme çubuğu">

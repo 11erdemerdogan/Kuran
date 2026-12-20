@@ -529,6 +529,10 @@ export class RecitationPlayer {
     this.isPlaying = false;
     this.isLoading = false;
     this.repeatMode = 'none'; // 'none' | 'ayah' | 'surah'
+    this.ayahRepeatCount = 1; // 1 = tekrar yok, 2..99 = N kez tekrar, 0 = sonsuz (∞)
+    this.ayahRepeatDone = 0;
+    this.loopPlaylist = false;
+    this.selectedIndices = []; // boş = tüm sayfa/sure, dolu = yalnızca seçili ayetler
     this.playbackRate = 1;
     this.volume = 1;
     this.isMuted = false;
@@ -843,39 +847,34 @@ export class RecitationPlayer {
 
     // Check if we crossed the end of the active ayah
     if (rawMs >= vt.timestampTo - 25) {
-      if (this.repeatMode === 'ayah') {
+      if (this._shouldRepeatCurrentAyah()) {
         this.audio.currentTime = vt.timestampFrom / 1000;
         return;
       }
 
-      const nextIdx = this.currentIndex + 1;
-      if (nextIdx < this.playlist.length) {
+      const nextIdx = this._getNextPlayableIndex(this.currentIndex);
+      if (nextIdx >= 0) {
         const nextItem = this.playlist[nextIdx];
+        const nextKey = `${nextItem.surahNumber}:${nextItem.ayahInSurah}`;
         if (
           nextItem.surahNumber === curItem.surahNumber &&
+          nextIdx === this.currentIndex + 1 &&
           nextItem.ayahInSurah === curItem.ayahInSurah + 1 &&
-          this.cdnSurahData.timingsByKey.has(`${nextItem.surahNumber}:${nextItem.ayahInSurah}`)
+          this.cdnSurahData.timingsByKey.has(nextKey)
         ) {
           // Gapless transition inside same Surah MP3!
           this.currentIndex = nextIdx;
+          this.ayahRepeatDone = 0;
           this.currentJuz = nextItem.juz || this.currentJuz;
           this.callbacks.onAyahChange?.(nextItem, nextIdx);
           this._updateMediaSession(nextItem);
           this._emitState();
-          // Re-evaluate word immediately for the new ayah
           this._emitCdnWordForTime(rawMs);
           return;
         }
-        // Multi-Surah page transition (e.g. Page 604 İhlâs -> Felak -> Nâs)
+        // Selected non-contiguous ayah, loop jump, or multi-Surah page transition
         this._cdnAdvancingLock = true;
         this.loadIndex(nextIdx, true);
-        return;
-      }
-
-      // Reached end of current Mushaf page / playlist
-      if (this.repeatMode === 'surah') {
-        this._cdnAdvancingLock = true;
-        this.loadIndex(0, true);
         return;
       }
 
@@ -1005,7 +1004,7 @@ export class RecitationPlayer {
 
   _handleCdnAudioEnded() {
     const curItem = this.playlist[this.currentIndex];
-    if (this.repeatMode === 'ayah') {
+    if (this._shouldRepeatCurrentAyah()) {
       const vt = this._getCurrentCdnVerseTiming();
       if (vt) {
         this.audio.currentTime = vt.timestampFrom / 1000;
@@ -1013,13 +1012,9 @@ export class RecitationPlayer {
         return;
       }
     }
-    const nextIdx = this.currentIndex + 1;
-    if (nextIdx < this.playlist.length) {
+    const nextIdx = this._getNextPlayableIndex(this.currentIndex);
+    if (nextIdx >= 0) {
       this.loadIndex(nextIdx, true);
-      return;
-    }
-    if (this.repeatMode === 'surah') {
-      this.loadIndex(0, true);
       return;
     }
     this.isPlaying = false;
@@ -1074,6 +1069,10 @@ export class RecitationPlayer {
       currentIndex: this.currentIndex,
       currentItem: this.playlist[this.currentIndex] || null,
       repeatMode: this.repeatMode,
+      ayahRepeatCount: this.ayahRepeatCount,
+      ayahRepeatDone: this.ayahRepeatDone,
+      loopPlaylist: this.loopPlaylist,
+      selectedIndices: this.selectedIndices,
       playbackRate: this.playbackRate,
       volume: this.volume,
       isMuted: this.isMuted
@@ -1218,6 +1217,8 @@ export class RecitationPlayer {
       this._stopHtmlAudio();
     }
 
+    this.ayahRepeatDone = 0;
+    this.selectedIndices = [];
     this.playlist = ayahs.map((a) => ({
       surahNumber: a.surahNumber,
       ayahInSurah: a.numberInSurah,
@@ -1255,6 +1256,7 @@ export class RecitationPlayer {
     }
     const bounded = clamp(index, 0, this.playlist.length - 1);
     this.currentIndex = bounded;
+    this.ayahRepeatDone = 0;
     const item = this.playlist[bounded];
     this.currentJuz = item.juz || this.currentJuz;
 
@@ -1484,19 +1486,15 @@ export class RecitationPlayer {
       return;
     }
 
-    if (this.repeatMode === 'ayah') {
+    if (this._shouldRepeatCurrentAyah()) {
       this.audio.currentTime = 0;
       this.audio.play().catch(() => {});
       return;
     }
 
-    if (this.currentIndex + 1 < this.playlist.length) {
-      this.loadIndex(this.currentIndex + 1, true);
-      return;
-    }
-
-    if (this.repeatMode === 'surah') {
-      this.loadIndex(0, true);
+    const nextIdx = this._getNextPlayableIndex(this.currentIndex);
+    if (nextIdx >= 0) {
+      this.loadIndex(nextIdx, true);
       return;
     }
 
@@ -1601,8 +1599,9 @@ export class RecitationPlayer {
       this.audio.currentTime = 0;
       return;
     }
-    if (this.currentIndex > 0) {
-      this.loadIndex(this.currentIndex - 1, this.isPlaying);
+    const prevIdx = this._getPrevPlayableIndex(this.currentIndex);
+    if (prevIdx >= 0) {
+      this.loadIndex(prevIdx, this.isPlaying);
     }
   }
 
@@ -1620,8 +1619,9 @@ export class RecitationPlayer {
       return;
     }
     if (!this.playlist.length) return;
-    if (this.currentIndex + 1 < this.playlist.length) {
-      this.loadIndex(this.currentIndex + 1, this.isPlaying);
+    const nextIdx = this._getNextPlayableIndex(this.currentIndex);
+    if (nextIdx >= 0) {
+      this.loadIndex(nextIdx, this.isPlaying);
     }
   }
 
@@ -1652,10 +1652,81 @@ export class RecitationPlayer {
     }
   }
 
+  _shouldRepeatCurrentAyah() {
+    if (this.ayahRepeatCount === 0 || this.repeatMode === 'ayah') {
+      this.ayahRepeatDone += 1;
+      this._emitState();
+      return true;
+    }
+    if (this.ayahRepeatCount > 1 && this.ayahRepeatDone + 1 < this.ayahRepeatCount) {
+      this.ayahRepeatDone += 1;
+      this._emitState();
+      return true;
+    }
+    this.ayahRepeatDone = 0;
+    return false;
+  }
+
+  _getNextPlayableIndex(fromIdx) {
+    if (this.selectedIndices.length > 0) {
+      const nextSel = this.selectedIndices.find((idx) => idx > fromIdx);
+      if (nextSel !== undefined) return nextSel;
+      if (this.loopPlaylist || this.repeatMode === 'surah') return this.selectedIndices[0];
+      return -1;
+    }
+    if (fromIdx + 1 < this.playlist.length) return fromIdx + 1;
+    if (this.loopPlaylist || this.repeatMode === 'surah') return 0;
+    return -1;
+  }
+
+  _getPrevPlayableIndex(fromIdx) {
+    if (this.selectedIndices.length > 0) {
+      for (let i = this.selectedIndices.length - 1; i >= 0; i--) {
+        if (this.selectedIndices[i] < fromIdx) return this.selectedIndices[i];
+      }
+      return -1;
+    }
+    return fromIdx > 0 ? fromIdx - 1 : -1;
+  }
+
+  setAyahRepeatCount(count) {
+    const n = Number(count);
+    if (!Number.isFinite(n) || n < 0) return;
+    this.ayahRepeatCount = n === 0 ? 0 : Math.max(1, Math.min(99, Math.round(n)));
+    this.ayahRepeatDone = 0;
+    this.repeatMode = this.ayahRepeatCount === 0 ? 'ayah' : (this.loopPlaylist ? 'surah' : 'none');
+    this._emitState();
+  }
+
+  setLoopPlaylist(enabled) {
+    this.loopPlaylist = Boolean(enabled);
+    if (this.ayahRepeatCount !== 0) {
+      this.repeatMode = this.loopPlaylist ? 'surah' : 'none';
+    }
+    this._emitState();
+  }
+
+  setSelectedIndices(indices) {
+    const valid = [...new Set((indices || []).map(Number))]
+      .filter((i) => Number.isInteger(i) && i >= 0 && i < this.playlist.length)
+      .sort((a, b) => a - b);
+    this.selectedIndices = valid;
+    this._emitState();
+  }
+
+  playSelectedQueue() {
+    if (!this.selectedIndices.length) return;
+    this.ayahRepeatDone = 0;
+    this.loadIndex(this.selectedIndices[0], true);
+  }
+
   cycleRepeatMode() {
     const order = ['none', 'ayah', 'surah'];
     const nextIdx = (order.indexOf(this.repeatMode) + 1) % order.length;
     this.repeatMode = order[nextIdx];
+    this.ayahRepeatCount = this.repeatMode === 'ayah' ? 0 : 1;
+    this.loopPlaylist = this.repeatMode === 'surah';
+    this.ayahRepeatDone = 0;
     this._emitState();
     return this.repeatMode;
   }

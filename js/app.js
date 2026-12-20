@@ -2128,6 +2128,60 @@ function highlightPlayingAyah() {
   }
 }
 
+function renderRepeatAyahChips() {
+  const container = document.getElementById('repeatAyahChips');
+  if (!container) return;
+  const ayahs = state.currentData?.ayahs || [];
+  const selected = new Set(player.selectedIndices || []);
+  const multiSurah = new Set(ayahs.map((a) => a.surahNumber)).size > 1;
+
+  container.innerHTML = ayahs
+    .map((a, idx) => {
+      const lbl = multiSurah ? `${getSurahMeta(a.surahNumber).tr.slice(0, 4)} ${a.numberInSurah}` : String(a.numberInSurah);
+      return `<button type="button" class="repeat-ayah-chip${selected.has(idx) ? ' selected' : ''}" data-sel-ayah-idx="${idx}" title="${escapeHtml(getSurahMeta(a.surahNumber).tr)} ${a.numberInSurah}. Ayet">${escapeHtml(lbl)}</button>`;
+    })
+    .join('');
+
+  const countEl = document.getElementById('repeatSelCount');
+  if (countEl) {
+    countEl.textContent = selected.size > 0 ? `${selected.size} ayet seçili` : 'Tümü';
+  }
+  const playBtn = document.getElementById('repeatPlaySelectedBtn');
+  if (playBtn) {
+    const rep = player.ayahRepeatCount === 0 ? '∞' : `${player.ayahRepeatCount}x`;
+    playBtn.textContent =
+      selected.size > 0
+        ? `▶ Seçili ${selected.size} Ayeti Dinle (${rep})`
+        : `▶ Mevcut Ayeti Tekrarlı Dinle (${rep})`;
+  }
+}
+
+function syncRepeatPopoverUi(pState) {
+  const cnt = pState.ayahRepeatCount ?? 1;
+  document.querySelectorAll('#repeatCountChips [data-repeat-count]').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.repeatCount) === cnt);
+  });
+  const customInput = document.getElementById('repeatCustomInput');
+  if (customInput && cnt >= 1 && document.activeElement !== customInput) {
+    customInput.value = String(cnt);
+  }
+  const loopChk = document.getElementById('repeatLoopCheck');
+  if (loopChk) loopChk.checked = Boolean(pState.loopPlaylist);
+  const selCount = (pState.selectedIndices || []).length;
+  const countEl = document.getElementById('repeatSelCount');
+  if (countEl) countEl.textContent = selCount > 0 ? `${selCount} ayet seçili` : 'Tümü';
+}
+
+function syncSelectedAyahHighlights(selectedIndices = []) {
+  const set = new Set(selectedIndices);
+  document.querySelectorAll('.mushaf-ayah-span[data-mushaf-index]').forEach((el) => {
+    el.classList.toggle('is-selected-queue', set.has(Number(el.dataset.mushafIndex)));
+  });
+  document.querySelectorAll('.herkul-meal-verse[data-meal-row-index]').forEach((el) => {
+    el.classList.toggle('is-selected-queue', set.has(Number(el.dataset.mealRowIndex)));
+  });
+}
+
 function updatePlayerUI(pState) {
   const playIcon = dom.playerPlayPauseBtn.querySelector('.icon-play');
   const pauseIcon = dom.playerPlayPauseBtn.querySelector('.icon-pause');
@@ -2148,8 +2202,26 @@ function updatePlayerUI(pState) {
 
   updateTrackSummaryLabel();
 
-  dom.playerRepeatBtn.classList.toggle('active', pState.repeatMode !== 'none');
-  dom.repeatBadge.classList.toggle('hidden', pState.repeatMode !== 'ayah');
+  const repCount = pState.ayahRepeatCount ?? 1;
+  const selLen = (pState.selectedIndices || []).length;
+  const repeatActive = repCount !== 1 || Boolean(pState.loopPlaylist) || selLen > 0;
+  dom.playerRepeatBtn.classList.toggle('active', repeatActive);
+  if (repCount === 0) {
+    dom.repeatBadge.textContent = '∞';
+    dom.repeatBadge.classList.remove('hidden');
+  } else if (repCount > 1) {
+    const step = pState.isPlaying ? `${Math.min((pState.ayahRepeatDone || 0) + 1, repCount)}/${repCount}` : `${repCount}x`;
+    dom.repeatBadge.textContent = step;
+    dom.repeatBadge.classList.remove('hidden');
+  } else if (selLen > 0) {
+    dom.repeatBadge.textContent = String(selLen);
+    dom.repeatBadge.classList.remove('hidden');
+  } else {
+    dom.repeatBadge.classList.add('hidden');
+  }
+  syncRepeatPopoverUi(pState);
+  syncSelectedAyahHighlights(pState.selectedIndices || []);
+
   dom.playerSpeedBtn.textContent = `${pState.playbackRate}x`;
   if (dom.hatimSyncWrap) {
     dom.hatimSyncWrap.classList.toggle('hidden', !pState.isYouTubeHatim);
@@ -3055,10 +3127,100 @@ function bindEvents() {
   dom.playerPrevBtn.addEventListener('click', () => player.prev());
   dom.playerNextBtn.addEventListener('click', () => player.next());
   dom.playerSeekBar.addEventListener('input', (e) => player.seekToPercent(Number(e.target.value)));
-  dom.playerRepeatBtn.addEventListener('click', () => {
-    const mode = player.cycleRepeatMode();
-    const names = { none: 'Tekrar kapalı', ayah: 'Ayet tekrarı açık', surah: 'Sayfa / Sure tekrarı açık' };
-    showToast(names[mode]);
+  const repeatPopover = document.getElementById('playerRepeatPopover');
+  const closeRepeatPopover = () => repeatPopover?.classList.add('hidden');
+  repeatPopover?.addEventListener('click', (e) => e.stopPropagation());
+
+  dom.playerRepeatBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!repeatPopover) return;
+    const willOpen = repeatPopover.classList.contains('hidden');
+    closePlayerReciterPopover();
+    if (willOpen) {
+      renderRepeatAyahChips();
+      syncRepeatPopoverUi({
+        ayahRepeatCount: player.ayahRepeatCount,
+        loopPlaylist: player.loopPlaylist,
+        selectedIndices: player.selectedIndices
+      });
+    }
+    repeatPopover.classList.toggle('hidden', !willOpen);
+  });
+
+  document.getElementById('closeRepeatPopoverBtn')?.addEventListener('click', closeRepeatPopover);
+
+  document.getElementById('repeatCountChips')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-repeat-count]');
+    if (!btn) return;
+    const cnt = Number(btn.dataset.repeatCount);
+    player.setAyahRepeatCount(cnt);
+    showToast(cnt === 0 ? 'Sonsuz ayet tekrarı açık' : cnt === 1 ? 'Ayet tekrarı kapalı (1x)' : `Her ayet ${cnt} kez tekrarlanacak`);
+  });
+
+  document.getElementById('repeatCustomInput')?.addEventListener('change', (e) => {
+    const val = Math.max(1, Math.min(99, Number(e.target.value) || 1));
+    e.target.value = String(val);
+    player.setAyahRepeatCount(val);
+    showToast(`Her ayet ${val} kez tekrarlanacak`);
+  });
+
+  document.getElementById('repeatLoopCheck')?.addEventListener('change', (e) => {
+    player.setLoopPlaylist(e.target.checked);
+  });
+
+  document.getElementById('repeatAyahChips')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-sel-ayah-idx]');
+    if (!chip) return;
+    const idx = Number(chip.dataset.selAyahIdx);
+    const cur = new Set(player.selectedIndices || []);
+    if (cur.has(idx)) cur.delete(idx);
+    else cur.add(idx);
+    player.setSelectedIndices([...cur]);
+    renderRepeatAyahChips();
+  });
+
+  document.getElementById('repeatSelectAllBtn')?.addEventListener('click', () => {
+    const total = state.currentData?.ayahs?.length || 0;
+    player.setSelectedIndices(Array.from({ length: total }, (_, i) => i));
+    renderRepeatAyahChips();
+  });
+
+  document.getElementById('repeatClearSelBtn')?.addEventListener('click', () => {
+    player.setSelectedIndices([]);
+    renderRepeatAyahChips();
+  });
+
+  document.getElementById('repeatPlaySelectedBtn')?.addEventListener('click', () => {
+    closeRepeatPopover();
+    if (player.selectedIndices.length > 0) {
+      player.playSelectedQueue();
+      showToast(`${player.selectedIndices.length} seçili ayet tekrarlı çalınıyor`);
+    } else {
+      player.loadIndex(player.currentIndex || 0, true);
+    }
+  });
+
+  document.getElementById('inspectorSelectBtn')?.addEventListener('click', () => {
+    if (!state.selectedMushafAyah) return;
+    const idx = state.selectedMushafAyah.index;
+    const cur = new Set(player.selectedIndices || []);
+    if (cur.has(idx)) {
+      cur.delete(idx);
+      showToast('Ayet tekrar listesinden çıkarıldı');
+    } else {
+      cur.add(idx);
+      showToast(`Ayet tekrar listesine eklendi (${cur.size} ayet)`);
+    }
+    player.setSelectedIndices([...cur]);
+    renderRepeatAyahChips();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (repeatPopover && !repeatPopover.classList.contains('hidden')) {
+      if (!repeatPopover.contains(e.target) && !dom.playerRepeatBtn.contains(e.target)) {
+        closeRepeatPopover();
+      }
+    }
   });
   dom.playerSpeedBtn.addEventListener('click', () => {
     const rate = player.cyclePlaybackRate();
