@@ -224,9 +224,9 @@ export class ClipStudio {
         eIdx = sIdx;
         this.endSel.value = String(eIdx);
       }
-      if (eIdx - sIdx > 4) {
-        eIdx = sIdx + 4;
-        this.endSel.value = String(eIdx);
+      const count = eIdx - sIdx + 1;
+      if (!this.isRecording && this.statusEl) {
+        this.statusEl.textContent = `${count} ayet seçili. Klibi oluşturmak için aşağıdaki düğmeye basın.`;
       }
       this.renderPreviewFrame();
     };
