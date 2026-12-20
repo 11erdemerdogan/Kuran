@@ -12,9 +12,83 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=20261220d" />
 </head>
 <body>
+  <!-- Giriş Sayfası (Landing & Kaldığınız Yerden Devam) -->
+  <section class="landing-screen hidden" id="landingScreen" aria-label="Kur'ân-ı Kerîm Giriş Sayfası">
+    <div class="landing-card">
+      <div class="landing-ornament" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="46" height="46">
+          <rect x="14" y="14" width="36" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+          <rect x="14" y="14" width="36" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(45 32 32)" />
+          <circle cx="32" cy="32" r="5" fill="currentColor" />
+        </svg>
+      </div>
+      <div class="landing-besmele" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>
+      <h1 class="landing-title">Kur'ân-ı Kerîm</h1>
+      <p class="landing-subtitle">604 Sayfa Mushaf · Türkçe Meal · Elmalılı Tefsiri · Ok Takipli Tilavet · Hafızlık Modu</p>
+
+      <!-- Kaldığınız Yerden Devam Kartı (tarayıcıda kayıtlı yer varsa görünür) -->
+      <div class="landing-resume-box hidden" id="landingResumeBox">
+        <div class="landing-resume-head">
+          <span class="landing-resume-badge">Kaldığınız Yer</span>
+          <strong class="landing-resume-pos" id="landingResumePos">2. Bakara Suresi · Sayfa 3 · Ayet 6</strong>
+        </div>
+        <p class="landing-resume-question">Kaldığınız yerden devam edelim mi?</p>
+        <div class="landing-resume-actions">
+          <button type="button" class="landing-btn-primary" id="landingResumeBtn">📖 Kaldığım Yerden Devam Et</button>
+          <button type="button" class="landing-btn-secondary" id="landingStartOverBtn">Baştan Başla (Fâtiha)</button>
+        </div>
+        <label class="landing-dont-ask">
+          <input type="checkbox" id="landingDontAskCheck" />
+          <span>Bir daha sorma (seçimimi hatırla ve doğrudan aç)</span>
+        </label>
+      </div>
+
+      <!-- İlk kez gelenler veya doğrudan başlamak isteyenler için ana düğme -->
+      <div class="landing-first-cta" id="landingFirstCta">
+        <button type="button" class="landing-btn-primary landing-btn-lg" id="landingEnterBtn">📖 Okumaya Başla (Mushaf + Meal)</button>
+      </div>
+
+      <!-- Hızlı Giriş Kartları -->
+      <div class="landing-modes-grid">
+        <button type="button" class="landing-mode-card" data-landing-action="mushaf-meal">
+          <span class="landing-mode-ico">📖</span>
+          <strong>Mushaf + Meal</strong>
+          <span>Yan yana açık kitap</span>
+        </button>
+        <button type="button" class="landing-mode-card" data-landing-action="tafsir-only">
+          <span class="landing-mode-ico">📜</span>
+          <strong>Elmalılı Tefsiri</strong>
+          <span>Azim Yayınları</span>
+        </button>
+        <button type="button" class="landing-mode-card" data-landing-action="hafizlik">
+          <span class="landing-mode-ico">🎙</span>
+          <strong>Hafızlık Modu</strong>
+          <span>Ücretsiz kıraat kontrolü</span>
+        </button>
+        <button type="button" class="landing-mode-card" data-landing-action="surah-menu">
+          <span class="landing-mode-ico">🧭</span>
+          <strong>Sure / Cüz Seç</strong>
+          <span>114 Sure · 30 Cüz</span>
+        </button>
+      </div>
+
+      <!-- Sık Okunan Sureler -->
+      <div class="landing-quick-surahs">
+        <span class="landing-quick-label">Hızlı Erişim:</span>
+        <button type="button" class="landing-surah-pill" data-quick-surah="1" data-quick-page="1">Fâtiha</button>
+        <button type="button" class="landing-surah-pill" data-quick-surah="36" data-quick-page="440">Yâsîn</button>
+        <button type="button" class="landing-surah-pill" data-quick-surah="67" data-quick-page="562">Mülk</button>
+        <button type="button" class="landing-surah-pill" data-quick-surah="55" data-quick-page="531">Rahmân</button>
+        <button type="button" class="landing-surah-pill" data-quick-surah="18" data-quick-page="293">Kehf</button>
+        <button type="button" class="landing-surah-pill" data-quick-surah="56" data-quick-page="534">Vâkıa</button>
+        <button type="button" class="landing-surah-pill" data-quick-surah="2" data-quick-ayah="255" data-quick-page="42">Âyetel Kürsî</button>
+      </div>
+    </div>
+  </section>
+
   <!-- Compact Top Navigation & Mushaf Toolbar -->
   <header class="topbar" id="topbar">
     <div class="topbar-left">
@@ -487,6 +561,16 @@
         </div>
       </div>
 
+      <!-- Startup / Resume Behavior -->
+      <div class="setting-group">
+        <label class="setting-label" for="resumeBehaviorSelect">Açılışta Kaldığım Yer</label>
+        <select id="resumeBehaviorSelect" class="setting-select">
+          <option value="ask">Giriş sayfasında sor (Varsayılan)</option>
+          <option value="auto">Tekrar sorma — doğrudan kaldığım yerden aç</option>
+          <option value="start">Tekrar sorma — her zaman 1. sayfadan aç</option>
+        </select>
+      </div>
+
       <!-- Meal Selection -->
       <div class="setting-group">
         <label class="setting-label" for="translationSelect">Türkçe Meal Kaynağı</label>
@@ -870,6 +954,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261220c"></script>
+  <script type="module" src="js/app.js?v=20261220d"></script>
 </body>
 </html>

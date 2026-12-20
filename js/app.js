@@ -51,6 +51,8 @@ const DEFAULT_PREFS = {
   showTransliteration: false,
   autoScroll: true,
   pageTurnSound: true,
+  resumeBehavior: 'ask', // 'ask' | 'auto' | 'start'
+  hasSavedReading: false,
   volume: 1,
   layers: { arabic: true, meal: true, tafsir: false },
   arabicSize: 32,
@@ -1002,11 +1004,13 @@ function updateLastReadBanner() {
 }
 
 function saveLastRead(pageNumber, surahNumber, ayahInSurah) {
-  state.prefs.lastRead = {
-    page: Number(pageNumber) || 1,
-    surah: Number(surahNumber) || 1,
-    ayah: Number(ayahInSurah) || 1
-  };
+  const p = Number(pageNumber) || 1;
+  const s = Number(surahNumber) || 1;
+  const a = Number(ayahInSurah) || 1;
+  state.prefs.lastRead = { page: p, surah: s, ayah: a };
+  if (p > 1 || s > 1 || a > 1) {
+    state.prefs.hasSavedReading = true;
+  }
   savePrefs(state.prefs);
   updateLastReadBanner();
 }
@@ -3322,10 +3326,149 @@ function bindEvents() {
   });
 }
 
+function initLandingScreen(hadSavedReading, savedLastRead) {
+  const screen = document.getElementById('landingScreen');
+  const resumeBox = document.getElementById('landingResumeBox');
+  const resumePos = document.getElementById('landingResumePos');
+  const firstCta = document.getElementById('landingFirstCta');
+  const dontAskCheck = document.getElementById('landingDontAskCheck');
+  const resumeSelect = document.getElementById('resumeBehaviorSelect');
+
+  if (resumeSelect) {
+    resumeSelect.value = state.prefs.resumeBehavior || 'ask';
+    resumeSelect.addEventListener('change', (e) => {
+      state.prefs.resumeBehavior = e.target.value;
+      savePrefs(state.prefs);
+      showToast('Açılış tercihiniz kaydedildi');
+    });
+  }
+
+  const syncResumeCard = (lr, showResume) => {
+    if (!resumeBox || !firstCta) return;
+    if (showResume && lr) {
+      const meta = getSurahMeta(lr.surah || 1);
+      if (resumePos) {
+        resumePos.textContent = `${lr.surah || 1}. ${meta.tr} Suresi · Sayfa ${lr.page || 1} · Ayet ${lr.ayah || 1}`;
+      }
+      resumeBox.classList.remove('hidden');
+      firstCta.classList.add('hidden');
+    } else {
+      resumeBox.classList.add('hidden');
+      firstCta.classList.remove('hidden');
+    }
+    if (dontAskCheck) dontAskCheck.checked = false;
+  };
+
+  const openLanding = () => {
+    const lr = state.prefs.lastRead;
+    const hasPos = Boolean(state.prefs.hasSavedReading && lr && (lr.page > 1 || lr.surah > 1 || lr.ayah > 1));
+    syncResumeCard(lr, hasPos);
+    screen?.classList.remove('hidden');
+  };
+
+  const closeLanding = () => {
+    screen?.classList.add('hidden');
+  };
+
+  // Logo tıklanınca giriş sayfasına dön
+  document.getElementById('brandHomeLink')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    openLanding();
+  });
+
+  document.getElementById('landingResumeBtn')?.addEventListener('click', () => {
+    if (dontAskCheck?.checked) {
+      state.prefs.resumeBehavior = 'auto';
+      if (resumeSelect) resumeSelect.value = 'auto';
+      savePrefs(state.prefs);
+    }
+    const lr = state.prefs.lastRead || savedLastRead || { page: 1, surah: 1, ayah: 1 };
+    closeLanding();
+    if (isPageBasedMode(state.prefs.viewMode)) {
+      loadPage(lr.page || 1, lr.surah || null, lr.ayah || null, true);
+    } else {
+      loadSurah(lr.surah || 1, lr.ayah || 1, true);
+    }
+  });
+
+  document.getElementById('landingStartOverBtn')?.addEventListener('click', () => {
+    if (dontAskCheck?.checked) {
+      state.prefs.resumeBehavior = 'start';
+      if (resumeSelect) resumeSelect.value = 'start';
+      savePrefs(state.prefs);
+    }
+    closeLanding();
+    if (isPageBasedMode(state.prefs.viewMode)) loadPage(1, 1, 1, true);
+    else loadSurah(1, 1, true);
+  });
+
+  document.getElementById('landingEnterBtn')?.addEventListener('click', () => {
+    closeLanding();
+  });
+
+  screen?.querySelectorAll('[data-landing-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.landingAction;
+      closeLanding();
+      if (act === 'mushaf-meal') {
+        applyViewMode('mushaf-meal');
+      } else if (act === 'tafsir-only') {
+        applyViewMode('tafsir-only');
+      } else if (act === 'hafizlik') {
+        if (!hafizlik.enabled) toggleHafizlikMode();
+      } else if (act === 'surah-menu') {
+        openSurahPopover();
+      }
+    });
+  });
+
+  screen?.querySelectorAll('[data-quick-surah]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const s = Number(btn.dataset.quickSurah) || 1;
+      const a = btn.dataset.quickAyah ? Number(btn.dataset.quickAyah) : 1;
+      const p = Number(btn.dataset.quickPage) || getSurahMeta(s).page;
+      closeLanding();
+      if (isPageBasedMode(state.prefs.viewMode)) {
+        loadPage(p, s, a, true);
+      } else {
+        loadSurah(s, a, true);
+      }
+    });
+  });
+
+  // İlk açılış akışı: URL hash yoksa açılış tercihine göre karar ver
+  const hasExplicitHash = Boolean(window.location.hash && window.location.hash.length > 1);
+  const behavior = state.prefs.resumeBehavior || 'ask';
+
+  if (hasExplicitHash) {
+    return 'hash';
+  }
+  if (behavior === 'auto' && hadSavedReading && savedLastRead) {
+    const meta = getSurahMeta(savedLastRead.surah || 1);
+    showToast(`Kaldığınız yerden devam ediliyor: ${meta.tr} · Sayfa ${savedLastRead.page}`);
+    return 'auto-resume';
+  }
+  if (behavior === 'start') {
+    return 'start';
+  }
+
+  // Varsayılan ('ask'): Giriş sayfasını göster (kayıtlı yer varsa "Kaldığınız yerden devam edelim mi?" sorar)
+  syncResumeCard(savedLastRead, hadSavedReading);
+  screen?.classList.remove('hidden');
+  return 'landing';
+}
+
 // ============================================================================
 // Bootstrap
 // ============================================================================
 function init() {
+  const savedLastRead = state.prefs.lastRead ? { ...state.prefs.lastRead } : null;
+  const hadSavedReading = Boolean(
+    state.prefs.hasSavedReading &&
+      savedLastRead &&
+      (savedLastRead.page > 1 || savedLastRead.surah > 1 || savedLastRead.ayah > 1)
+  );
+
   populateTranslationSelect();
   applyTheme(state.prefs.theme);
   applyTypography();
@@ -3346,11 +3489,21 @@ function init() {
   bindEvents();
   initPageDrag();
 
-  const route = parseRouteFromHash();
-  if (route.type === 'page') {
-    loadPage(route.page, null, null, false);
+  const startupDecision = initLandingScreen(hadSavedReading, savedLastRead);
+
+  if (startupDecision === 'auto-resume' && savedLastRead) {
+    if (isPageBasedMode(state.prefs.viewMode)) {
+      loadPage(savedLastRead.page || 1, savedLastRead.surah || null, savedLastRead.ayah || null, false);
+    } else {
+      loadSurah(savedLastRead.surah || 1, savedLastRead.ayah || 1, false);
+    }
   } else {
-    loadSurah(route.surah, route.ayah, false);
+    const route = parseRouteFromHash();
+    if (route.type === 'page') {
+      loadPage(route.page, null, null, false);
+    } else {
+      loadSurah(route.surah, route.ayah, false);
+    }
   }
 
   if (document.fonts && document.fonts.ready) {

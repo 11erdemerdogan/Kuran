@@ -4551,3 +4551,279 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   border-left: 3px solid var(--accent);
   background: rgba(31, 94, 67, 0.07);
 }
+
+/* ===== Giriş Sayfası (Landing & Kaldığınız Yerden Devam) ===== */
+.landing-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 14px;
+  background: radial-gradient(circle at top, rgba(20, 90, 71, 0.12), transparent 55%),
+    var(--bg-canvas, #fbf6e9);
+}
+
+.landing-screen.hidden {
+  display: none;
+}
+
+.landing-card {
+  width: 100%;
+  max-width: 680px;
+  margin: auto;
+  background: var(--bg-surface, #fffdf8);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  padding: 28px 28px 24px;
+  box-shadow: 0 24px 64px rgba(15, 25, 20, 0.14);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.landing-ornament {
+  color: var(--accent, #145a47);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.landing-besmele {
+  font-family: var(--font-arabic, "Scheherazade New", "Amiri", serif);
+  font-size: clamp(1.55rem, 4.5vw, 2.2rem);
+  line-height: 1.4;
+  color: var(--accent, #145a47);
+}
+
+.landing-title {
+  margin: -4px 0 0;
+  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-size: clamp(1.8rem, 4.8vw, 2.45rem);
+  font-weight: 700;
+  color: var(--ink-primary);
+  letter-spacing: -0.01em;
+}
+
+.landing-subtitle {
+  margin: -4px 0 4px;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  max-width: 500px;
+  line-height: 1.5;
+}
+
+.landing-resume-box {
+  width: 100%;
+  background: linear-gradient(135deg, rgba(20, 90, 71, 0.08), rgba(180, 134, 48, 0.09));
+  border: 1.5px solid rgba(20, 90, 71, 0.35);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.landing-resume-box.hidden {
+  display: none;
+}
+
+.landing-resume-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.landing-resume-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--accent, #145a47);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+
+.landing-resume-pos {
+  font-size: 0.92rem;
+  color: var(--ink-primary);
+}
+
+.landing-resume-question {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.landing-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.landing-btn-primary {
+  padding: 10px 20px;
+  border-radius: 99px;
+  border: none;
+  background: var(--accent, #145a47);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(20, 90, 71, 0.24);
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.landing-btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.landing-btn-lg {
+  padding: 12px 26px;
+  font-size: 0.95rem;
+}
+
+.landing-btn-secondary {
+  padding: 10px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.landing-btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.landing-dont-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.landing-dont-ask input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.landing-first-cta.hidden {
+  display: none;
+}
+
+.landing-modes-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 2px;
+}
+
+.landing-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-soft, rgba(0, 0, 0, 0.025));
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
+}
+
+.landing-mode-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.landing-mode-ico {
+  font-size: 1.25rem;
+}
+
+.landing-mode-card strong {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.landing-mode-card span {
+  font-size: 0.69rem;
+  color: var(--ink-secondary);
+}
+
+.landing-quick-surahs {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.landing-quick-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-right: 2px;
+}
+
+.landing-surah-pill {
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.landing-surah-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .landing-card {
+    padding: 20px 16px 18px;
+    border-radius: 18px;
+    gap: 11px;
+  }
+
+  .landing-modes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-resume-actions {
+    flex-direction: column;
+  }
+
+  .landing-resume-actions button {
+    width: 100%;
+  }
+}
