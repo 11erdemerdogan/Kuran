@@ -267,112 +267,14 @@ export function createCurl(host, forward, grabY) {
 }
 
 // ============================================================================
-// Gerçekçi Kâğıt Sayfa Çevirme Sesi (Sıfır AudioContext, Sıfır Repo Boyutu)
-// Bellekte 0.36 sn'lik filtrelenmiş kâğıt hışırtısı WAV oluşturup <audio> ile çalar.
+// Gerçek Stüdyo Kaydı Kitap Sayfası Çevirme Sesi (assets/page-turn.mp3 — 18 KB)
 // ============================================================================
-let _pageTurnAudioUrl = null;
 let _pageTurnAudioEl = null;
 
-function buildPaperFlipWavUrl() {
-  if (_pageTurnAudioUrl) return _pageTurnAudioUrl;
-  const sampleRate = 44100;
-  const durationSec = 0.34;
-  const numSamples = Math.floor(sampleRate * durationSec);
-  const buffer = new ArrayBuffer(44 + numSamples * 2);
-  const view = new DataView(buffer);
-
-  const writeStr = (off, str) => {
-    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
-  };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + numSamples * 2, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // Mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, numSamples * 2, true);
-
-  // Deterministik pembe (1/f) gürültü üreteci — tiz cızırtı yerine yumuşak kâğıt dokusu
-  let seed = 48271;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 1073741823.5 - 1;
-  };
-  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-  const pinkNoise = () => {
-    const w = rand();
-    b0 = 0.99886 * b0 + w * 0.0555179;
-    b1 = 0.99332 * b1 + w * 0.0750759;
-    b2 = 0.96900 * b2 + w * 0.1538520;
-    b3 = 0.86650 * b3 + w * 0.3104856;
-    b4 = 0.55000 * b4 + w * 0.5329522;
-    b5 = -0.7616 * b5 - w * 0.0168980;
-    const out = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
-    b6 = w * 0.115926;
-    return out;
-  };
-
-  // Yumuşak 3-kutuplu alçak geçiren + nazik yüksek geçiren filtre (tüm sert tizleri keser)
-  let lp1 = 0;
-  let lp2 = 0;
-  let lp3 = 0;
-  let hpState = 0;
-  let thudLp = 0;
-
-  for (let i = 0; i < numSamples; i++) {
-    const t = i / numSamples; // 0..1
-    const sec = i / sampleRate;
-    const p = pinkNoise();
-
-    // Sayfa havadayken yumuşak süpürme, inerken daha sıcak ve tok ton
-    const cutoff = 0.055 + 0.075 * Math.sin(t * Math.PI);
-    lp1 += cutoff * (p - lp1);
-    lp2 += cutoff * (lp1 - lp2);
-    lp3 += (cutoff * 1.15) * (lp2 - lp3);
-
-    // 180 Hz altı uğultuyu temizle
-    hpState += 0.025 * (lp3 - hpState);
-    const paperSwish = lp3 - hpState;
-
-    // 1) Kâğıt kalkış & kayma zarfı (yumuşak eğri, ani patlama yok)
-    const swishEnv =
-      t < 0.72
-        ? Math.pow(Math.sin((t / 0.72) * Math.PI), 1.45) * 0.82
-        : 0;
-
-    // 2) Sayfanın karşı tarafa yumuşakça oturma sesi (0.62..0.96 arası hafif tok kâğıt teması)
-    let settleSample = 0;
-    if (t > 0.60 && t < 0.96) {
-      const u = (t - 0.60) / 0.36;
-      const settleEnv = Math.sin(u * Math.PI) * Math.pow(1 - u, 1.35);
-      thudLp += 0.032 * (p - thudLp);
-      const softAir = Math.sin(2 * Math.PI * (145 - 55 * u) * sec) * 0.18;
-      settleSample = (thudLp * 0.9 + softAir) * settleEnv * 0.55;
-    }
-
-    // Yumuşak başlangıç/bitiş fade (tık sesi olmasın)
-    const edgeFade = Math.min(1, t / 0.05) * Math.min(1, (1 - t) / 0.08);
-    const mixed = (paperSwish * swishEnv * 1.65 + settleSample) * edgeFade;
-    const sample = Math.max(-1, Math.min(1, mixed));
-    view.setInt16(44 + i * 2, Math.round(sample * 32767), true);
-  }
-
-  const blob = new Blob([buffer], { type: 'audio/wav' });
-  _pageTurnAudioUrl = URL.createObjectURL(blob);
-  return _pageTurnAudioUrl;
-}
-
-export function playPageTurnSound(volume = 0.28) {
+export function playPageTurnSound(volume = 0.55) {
   try {
-    const url = buildPaperFlipWavUrl();
     if (!_pageTurnAudioEl) {
-      _pageTurnAudioEl = new Audio(url);
+      _pageTurnAudioEl = new Audio('./assets/page-turn.mp3');
       _pageTurnAudioEl.preload = 'auto';
     }
     _pageTurnAudioEl.volume = Math.max(0, Math.min(1, volume));
