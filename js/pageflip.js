@@ -271,10 +271,10 @@ export function createCurl(host, forward, grabY) {
 // ============================================================================
 let _pageTurnAudioEl = null;
 
-export function playPageTurnSound(volume = 0.55) {
+export function playPageTurnSound(volume = 0.75) {
   try {
     if (!_pageTurnAudioEl) {
-      _pageTurnAudioEl = new Audio('./assets/page-turn.mp3?v=20261220');
+      _pageTurnAudioEl = new Audio('./assets/page-turn.mp3?v=20261220b');
       _pageTurnAudioEl.preload = 'auto';
     }
     _pageTurnAudioEl.volume = Math.max(0, Math.min(1, volume));
