@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261220c';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261220k';
 import {
   SURAHS,
   JUZ_LIST,
@@ -1955,6 +1955,51 @@ function buildHerkulMealColumnHtml(pageObj) {
   `;
 }
 
+function fitMobileMushafPage() {
+  if (window.innerWidth > 640) {
+    dom.versesContent.querySelectorAll('.mushaf-flow').forEach((flow) => {
+      if (flow.dataset.mobileFitted) {
+        flow.style.fontSize = '';
+        flow.style.lineHeight = '';
+        delete flow.dataset.mobileFitted;
+      }
+    });
+    return;
+  }
+
+  const frames = dom.versesContent.querySelectorAll('.mushaf-page-frame');
+  frames.forEach((frame) => {
+    const flow = frame.querySelector('.mushaf-flow');
+    if (!flow) return;
+    // Görünmeyen (display:none) sekmede ölçüm yapma
+    const availH = flow.clientHeight;
+    if (availH < 100) return;
+
+    flow.style.fontSize = '';
+    flow.style.lineHeight = '';
+    flow.dataset.mobileFitted = '1';
+
+    let lo = 12.0;
+    let hi = 24.5;
+    let best = lo;
+    for (let i = 0; i < 9; i += 1) {
+      const mid = (lo + hi) / 2;
+      const lh = mid >= 19 ? 1.86 : mid >= 16 ? 1.72 : 1.58;
+      flow.style.fontSize = `${mid.toFixed(2)}px`;
+      flow.style.lineHeight = String(lh);
+      if (flow.scrollHeight <= availH + 2) {
+        best = mid;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    const finalLh = best >= 19 ? 1.86 : best >= 16 ? 1.72 : 1.58;
+    flow.style.fontSize = `${best.toFixed(2)}px`;
+    flow.style.lineHeight = String(finalLh);
+  });
+}
+
 function renderVerses() {
   const data = state.currentData;
   if (!data || !Array.isArray(data.ayahs)) return;
@@ -1968,10 +2013,16 @@ function renderVerses() {
       juz: state.currentJuzNumber,
       ayahs: data.ayahs
     };
-    // Herkülnağme split layout: Left = Suat Yıldırım Meal, Right = Mushaf Sayfası
     const mealHtml = buildHerkulMealColumnHtml(pageObj);
     const mushafHtml = `<div class="herkul-mushaf-col">${buildSingleMushafPageHtml(pageObj, 0)}</div>`;
-    dom.versesContent.innerHTML = `<div class="herkul-split">${mealHtml}${mushafHtml}</div>`;
+    const activeTab = state.mobileBookTab === 'meal' ? 'meal' : 'mushaf';
+    const mobileTabsHtml = `
+      <div class="mobile-book-tabs" role="tablist" aria-label="Sayfa Görünümü">
+        <button type="button" class="mobile-book-tab${activeTab === 'mushaf' ? ' active' : ''}" data-mobile-book-tab="mushaf" role="tab" aria-selected="${activeTab === 'mushaf'}">📖 Mushaf · Sayfa ${pageObj.pageNumber}</button>
+        <button type="button" class="mobile-book-tab${activeTab === 'meal' ? ' active' : ''}" data-mobile-book-tab="meal" role="tab" aria-selected="${activeTab === 'meal'}">📝 Türkçe Meal</button>
+      </div>
+    `;
+    dom.versesContent.innerHTML = `<div class="herkul-split" data-mobile-tab="${activeTab}">${mobileTabsHtml}${mealHtml}${mushafHtml}</div>`;
   } else if (mode === 'mushaf-double' && state.currentPages.length > 0) {
     if (state.currentPages.length === 2) {
       const rightPage = state.currentPages[0];
@@ -2040,10 +2091,14 @@ function renderVerses() {
     renderAyahListView(data);
   }
 
+  fitMobileMushafPage();
   highlightPlayingAyah();
   syncHafizlikDomState();
   if (state.prefs.okTakibi) {
-    requestAnimationFrame(() => positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx));
+    requestAnimationFrame(() => {
+      fitMobileMushafPage();
+      positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
+    });
   }
 }
 
@@ -3053,6 +3108,32 @@ function bindEvents() {
 
   // Verses Surface delegation
   dom.versesContent.addEventListener('click', (e) => {
+    const mobileTabBtn = e.target.closest('[data-mobile-book-tab]');
+    if (mobileTabBtn) {
+      const nextTab = mobileTabBtn.dataset.mobileBookTab === 'meal' ? 'meal' : 'mushaf';
+      state.mobileBookTab = nextTab;
+      const splitEl = mobileTabBtn.closest('.herkul-split');
+      if (splitEl) {
+        splitEl.dataset.mobileTab = nextTab;
+        splitEl.querySelectorAll('[data-mobile-book-tab]').forEach((b) => {
+          const isAct = b.dataset.mobileBookTab === nextTab;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-selected', String(isAct));
+        });
+      }
+      if (nextTab === 'mushaf') {
+        requestAnimationFrame(() => {
+          fitMobileMushafPage();
+          if (state.prefs.okTakibi) {
+            positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
+          }
+        });
+      } else {
+        hideOkPointer();
+      }
+      return;
+    }
+
     const legendBtn = e.target.closest('[data-toggle-legend]');
     if (legendBtn) {
       const frame = legendBtn.closest('.mushaf-page-frame');

@@ -42,7 +42,7 @@ export function createCurl(host, forward, grabY) {
   }
   const W = host.offsetWidth;
   const H = host.offsetHeight;
-  const L = Math.max(W, H) * 4 + 2000;
+  const L = Math.max(W, H) * 2.5 + 400;
   const { isSpread, spineX } = detectSpine(host, W);
 
   const gy = Math.max(48, Math.min(H - 48, grabY ?? Math.min(H - 60, window.innerHeight * 0.65)));
@@ -84,7 +84,7 @@ export function createCurl(host, forward, grabY) {
       flapLeafClip.style.cssText = `position:absolute;top:0;left:${spineX}px;width:${W - spineX}px;height:${H}px;overflow:hidden;`;
     }
   } else {
-    flapLeafClip.style.cssText = `position:absolute;top:0;left:0;width:${W}px;height:${H}px;overflow:hidden;`;
+    flapLeafClip.style.cssText = `position:absolute;top:0;left:0;width:${W}px;height:${H}px;overflow:hidden;background:var(--bg-surface, #fbf7ec);`;
   }
 
   const flapBack = document.createElement('div');
@@ -111,11 +111,11 @@ export function createCurl(host, forward, grabY) {
   }
   parent.appendChild(root);
 
-  // İlk anda bile kıvrılan yaprağın arkası asla boş beyaz görünmesin (tek sayfada eski sayfanın ters baskısı)
+  // İlk anda bile kıvrılan yaprağın arkası asla boş beyaz görünmesin (tek sayfada eski sayfanın gerçek kâğıt arka baskısı)
   function populateSinglePageBack(sourceEl) {
     flapBack.innerHTML = '';
     const c = makeClone(sourceEl);
-    c.style.opacity = '0.32';
+    c.style.opacity = '0.24';
     flapBack.appendChild(c);
   }
 
@@ -200,7 +200,9 @@ export function createCurl(host, forward, grabY) {
       [mx - L * lx + L * nx, my - L * ly + L * ny],
       [mx + L * lx + L * nx, my + L * ly + L * ny]
     ];
-    front.style.clipPath = `polygon(${frontPts.map((q) => `${q[0]}px ${q[1]}px`).join(',')})`;
+    const frontPoly = `polygon(${frontPts.map((q) => `${q[0]}px ${q[1]}px`).join(',')})`;
+    front.style.webkitClipPath = frontPoly;
+    front.style.clipPath = frontPoly;
 
     // Kıvrılan yaprağın yansıma matrisi (kıvrım çizgisine göre 2D ayna simetrisi)
     const dot = mx * nx + my * ny;
@@ -215,7 +217,9 @@ export function createCurl(host, forward, grabY) {
       [mx - L * lx - L * nx, my - L * ly - L * ny],
       [mx + L * lx - L * nx, my + L * ly - L * ny]
     ];
-    flap.style.clipPath = `polygon(${flapPts.map((q) => `${q[0]}px ${q[1]}px`).join(',')})`;
+    const flapPoly = `polygon(${flapPts.map((q) => `${q[0]}px ${q[1]}px`).join(',')})`;
+    flap.style.webkitClipPath = flapPoly;
+    flap.style.clipPath = flapPoly;
 
     // Kıvrım hattı boyunca kâğıt kavis ışığı ve alttaki sayfaya düşen gölge
     const shadowAlpha = Math.sin(progress * Math.PI);

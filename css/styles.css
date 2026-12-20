@@ -5325,7 +5325,11 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   }
 }
 
-/* ===== Mobil (<= 640px) Düzenli, Eşit Boy Açık-Kitap, Temiz Üst Çubuk & Şık Oynatıcı ===== */
+.mobile-book-tabs {
+  display: none;
+}
+
+/* ===== Mobil (<= 640px) Diyanet / Hüsrev Hattı / Herkül Düzeni: Tek Ekran = Tam 1 Mushaf Sayfası + Ayrı Meal Sekmesi ===== */
 @media (max-width: 640px) {
   /* 1) Üst Çubuk: Dengeli 2 satır, eşit ikon boyutları */
   .topbar {
@@ -5421,134 +5425,192 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     font-size: 0.73rem;
   }
 
-  /* 2) Gerçek Açık Kitap Oranında Sabit Ekran Boyu (Mushaf + Meal) */
+  /* 2) Diyanet / Hüsrev Hattı / Herkül Mobil Düzeni: Tam Genişlik Tek Ekran Mushaf + Ayrı Meal Sekmesi */
   .reader-main {
-    padding-top: 90px !important;
+    padding-top: 88px !important;
   }
 
   .reader-container {
     padding-top: 4px !important;
     padding-left: 6px !important;
     padding-right: 6px !important;
-    padding-bottom: 98px !important;
+    padding-bottom: 96px !important;
+  }
+
+  .mobile-book-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-surface-soft);
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .mobile-book-tab {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-ui);
+    font-size: 0.76rem;
+    font-weight: 600;
+    height: 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .mobile-book-tab.active {
+    background: var(--bg-surface);
+    color: var(--accent);
+    border-color: var(--gold-border);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   }
 
   .herkul-split {
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-    align-items: stretch;
-    height: calc(100dvh - 190px);
-    min-height: 420px;
-    max-height: 670px;
-    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 188px);
+    min-height: 430px;
+    max-height: 700px;
+    border-radius: 14px;
     overflow: hidden;
   }
 
   .herkul-split::after {
-    left: 41%;
-    width: 14px;
+    display: none;
   }
 
-  .herkul-split .herkul-meal-col,
+  .herkul-split[data-mobile-tab="mushaf"] .herkul-meal-col {
+    display: none !important;
+  }
+
+  .herkul-split[data-mobile-tab="meal"] .herkul-mushaf-col {
+    display: none !important;
+  }
+
   .herkul-split .herkul-mushaf-col,
   .herkul-split .mushaf-book-page,
   .herkul-split .mushaf-page-outer-border,
-  .herkul-split .mushaf-page-frame {
+  .herkul-split .mushaf-page-frame,
+  .verses-surface > #versesContent > .mushaf-book-page {
+    flex: 1;
     height: 100%;
     min-height: 0;
-  }
-
-  .herkul-split .herkul-meal-col,
-  .herkul-split .herkul-mushaf-col,
-  .herkul-split .mushaf-book-page,
-  .herkul-split .mushaf-page-outer-border,
-  .herkul-split .mushaf-page-frame {
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
 
-  .herkul-split .mushaf-page-footer {
-    margin-top: auto;
-    padding-top: 5px;
-    flex-shrink: 0;
+  /* Mushaf sayfası tek ekrana tam oturduğundan dikey kaydırma çakışması olmaz -> gerçek dokunmatik sayfa çevirme anında çalışır */
+  .herkul-split[data-mobile-tab="mushaf"] .herkul-mushaf-col,
+  .herkul-split[data-mobile-tab="mushaf"] .mushaf-book-page,
+  .herkul-split[data-mobile-tab="mushaf"] .mushaf-flow,
+  .verses-surface > #versesContent > .mushaf-book-page {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .verses-surface > #versesContent > .mushaf-book-page {
+    height: calc(100dvh - 188px);
+    min-height: 430px;
+    max-height: 700px;
   }
 
   .herkul-split .herkul-meal-col {
-    padding: 8px 8px 14px 7px;
-    border-radius: 12px 0 0 12px;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    padding: 10px 12px 18px;
+    border-radius: 0 0 14px 14px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    touch-action: pan-y;
   }
 
   .herkul-split .herkul-meal-verse {
-    padding: 3px 2px;
-    font-size: 0.72rem;
-    line-height: 1.42;
+    padding: 6px 4px;
+    font-size: 0.88rem;
+    line-height: 1.56;
   }
 
-  .herkul-split .mushaf-page-frame {
-    padding: 7px 7px 8px;
+  .herkul-split .mushaf-page-frame,
+  .mushaf-book-page .mushaf-page-frame {
+    padding: 8px 12px 8px;
   }
 
-  .herkul-split .mushaf-page-header {
+  .herkul-split .mushaf-page-header,
+  .mushaf-book-page .mushaf-page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
+    gap: 6px;
     padding-bottom: 4px;
     margin-bottom: 4px;
     flex-shrink: 0;
   }
 
-  .herkul-split .mushaf-page-header > span {
+  .herkul-split .mushaf-page-header > span,
+  .mushaf-book-page .mushaf-page-header > span {
     white-space: nowrap;
-    font-size: 0.65rem;
+    font-size: 0.72rem;
     flex-shrink: 0;
   }
 
-  .herkul-split .mushaf-page-header > span:nth-child(2) {
-    font-size: 0.86rem;
+  .herkul-split .mushaf-page-header > span:nth-child(2),
+  .mushaf-book-page .mushaf-page-header > span:nth-child(2) {
+    font-size: 0.96rem;
     overflow: hidden;
     text-overflow: ellipsis;
     flex-shrink: 1;
     min-width: 0;
   }
 
-  .herkul-split .mushaf-surah-band {
+  .herkul-split .mushaf-surah-band,
+  .mushaf-book-page .mushaf-surah-band {
     justify-content: center;
     text-align: center;
-    padding: 3px 8px;
+    padding: 3px 10px;
     margin: 2px 0 4px;
     flex-shrink: 0;
   }
 
-  .herkul-split .mushaf-flow {
+  .herkul-split .mushaf-flow,
+  .mushaf-book-page .mushaf-flow {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    font-size: clamp(0.95rem, 4.05vw, 1.12rem);
-    line-height: 1.84;
+    overflow: hidden;
     text-align: justify;
-    padding-bottom: 16px;
+    text-align-last: center;
+    padding: 2px 2px 6px;
   }
 
-  .herkul-split .mushaf-juz-mark {
-    font-size: 0.44em;
-    padding: 0 4px;
+  .herkul-split .mushaf-page-footer,
+  .mushaf-book-page .mushaf-page-footer {
+    margin-top: auto;
+    padding-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .herkul-split .mushaf-juz-mark,
+  .mushaf-book-page .mushaf-juz-mark {
+    font-size: 0.46em;
+    padding: 0 5px;
     margin: 0 2px;
   }
 
-  .herkul-split .mushaf-hizb-mark {
-    font-size: 0.8em;
+  .herkul-split .mushaf-hizb-mark,
+  .mushaf-book-page .mushaf-hizb-mark {
+    font-size: 0.82em;
     margin-left: 2px;
   }
 
-  .herkul-split .mushaf-legend-btn {
+  .herkul-split .mushaf-legend-btn,
+  .mushaf-book-page .mushaf-legend-btn {
     padding: 1px 6px;
-    font-size: 0.64rem;
+    font-size: 0.66rem;
   }
 
   .ok-pointer {
