@@ -5726,3 +5726,65 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     font-size: 0.71rem;
   }
 }
+
+/* ===== Elle Kitap Sayfası Çevirme: Alt Köşe Kıvrılma İpucu & Sürükleme İmleci ===== */
+body.page-dragging,
+body.page-dragging * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: grabbing !important;
+}
+
+.book-corner-peel {
+  position: absolute;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  z-index: 20;
+  opacity: 0.65;
+  transition: width 0.2s ease, height 0.2s ease, opacity 0.2s ease;
+}
+
+.book-corner-peel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.book-corner-next {
+  left: 0;
+}
+
+.book-corner-next::before {
+  background: linear-gradient(45deg, rgba(169, 127, 52, 0.22) 0%, rgba(251, 247, 236, 0.92) 48%, transparent 51%);
+  border-bottom-left-radius: 12px;
+}
+
+.book-corner-prev {
+  right: 0;
+}
+
+.book-corner-prev::before {
+  background: linear-gradient(315deg, rgba(169, 127, 52, 0.22) 0%, rgba(251, 247, 236, 0.92) 48%, transparent 51%);
+  border-bottom-right-radius: 12px;
+}
+
+.book-corner-peel:hover {
+  width: 60px;
+  height: 60px;
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .book-corner-peel {
+    width: 34px;
+    height: 34px;
+    opacity: 0.55;
+  }
+}
+

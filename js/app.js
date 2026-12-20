@@ -69,9 +69,11 @@ function loadPrefs() {
     const validMeal = TRANSLATIONS.some((t) => t.id === parsed.translationId)
       ? parsed.translationId
       : DEFAULT_PREFS.translationId;
+    const validViewMode = parsed.viewMode === 'arabic-only' ? 'mushaf-meal' : (parsed.viewMode || DEFAULT_PREFS.viewMode);
     return {
       ...DEFAULT_PREFS,
       ...parsed,
+      viewMode: validViewMode,
       translationId: validMeal,
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []
     };
@@ -1415,25 +1417,25 @@ function initPageDrag() {
   const host = dom.versesContent;
   let ds = null;
 
-  // 1) Masaüstü (geniş ekran) fare ile gerçek kıvrılma sürüklemesi
+  // 1) Masaüstü (geniş ekran) fare ile kitabın herhangi bir yerinden veya köşesinden tutup sayfa çevirme
   host.addEventListener('pointerdown', (e) => {
     if (isMobileViewport() || e.pointerType === 'touch' || e.button > 0) return;
     if (!isPageBasedMode(state.prefs.viewMode) || state.curl) return;
-    if (e.target.closest('button, a, input, select, .mushaf-legend-popover')) return;
+    if (e.target.closest('button, a, input, select, textarea, .mushaf-legend-popover, .mushaf-inspector')) return;
     const rect = host.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const zone = Math.max(58, rect.width * 0.28);
+    const zone = Math.max(64, rect.width * 0.25);
     let forward = null;
     if (x <= zone) forward = true;
     else if (x >= rect.width - zone) forward = false;
-    if (forward === null) return;
     ds = {
       x0: e.clientX,
       y0: e.clientY,
       lastX: e.clientX,
       lastT: performance.now(),
       vx: 0,
-      forward,
+      forward, // null ise ilk yatay çekiş yönüne göre belirlenir (sağa = sonraki sayfa, sola = önceki sayfa)
+      fromEdge: forward !== null,
       rect,
       started: false,
       id: e.pointerId,
@@ -1453,10 +1455,17 @@ function initPageDrag() {
     const dy = e.clientY - ds.y0;
     if (!ds.started) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      const rightWay = ds.forward ? dx > 0 : dx < 0;
-      if (!rightWay || Math.abs(dy) > Math.abs(dx) * 1.15) {
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
         ds = null;
         return;
+      }
+      // Hangi yöne çekiyorsa o yöne çevir (sağa çekiş = ileri/sonraki sayfa, sola çekiş = geri/önceki sayfa)
+      const dragForward = dx > 0;
+      if (ds.forward !== null && ds.forward !== dragForward) {
+        ds.forward = dragForward;
+        ds.fromEdge = false;
+      } else if (ds.forward === null) {
+        ds.forward = dragForward;
       }
       const maxPage = isDoublePageMode(state.prefs.viewMode) ? 603 : 604;
       if (ds.forward ? state.currentPageNumber >= maxPage : state.currentPageNumber <= 1) {
@@ -1464,6 +1473,7 @@ function initPageDrag() {
         return;
       }
       ds.started = true;
+      window.getSelection?.()?.removeAllRanges?.();
       try {
         host.setPointerCapture(e.pointerId);
       } catch {
@@ -1477,9 +1487,15 @@ function initPageDrag() {
       state.suppressTurn = false;
     }
 
-    const dist = ds.forward ? e.clientX - ds.rect.left : ds.rect.right - e.clientX;
-    const p = Math.max(0, Math.min(1, dist / Math.max(1, ds.rect.width)));
-    state.curl?.set(p, (e.clientY - ds.y0) * 0.75);
+    let p;
+    if (ds.fromEdge) {
+      const dist = ds.forward ? e.clientX - ds.rect.left : ds.rect.right - e.clientX;
+      p = Math.max(0, Math.min(1, dist / Math.max(1, ds.rect.width)));
+    } else {
+      const delta = ds.forward ? e.clientX - ds.x0 : ds.x0 - e.clientX;
+      p = Math.max(0, Math.min(1, delta / Math.max(1, ds.rect.width * 0.62)));
+    }
+    state.curl?.set(p, (e.clientY - ds.y0) * 0.72);
     e.preventDefault();
   });
 
@@ -1489,18 +1505,19 @@ function initPageDrag() {
     ds = null;
     document.body.classList.remove('page-dragging');
     if (!cur.started || !state.curl) return;
+    state.justDraggedUntil = performance.now() + 280;
     const curl = state.curl;
     const finish = () => {
       curl.destroy();
       if (state.curl === curl) state.curl = null;
     };
-    const flickForward = cur.forward ? cur.vx > 0.35 : cur.vx < -0.35;
-    if (curl.progress > 0.24 || flickForward) {
+    const flickForward = cur.forward ? cur.vx > 0.3 : cur.vx < -0.3;
+    if (curl.progress > 0.2 || flickForward) {
       if (state.prefs.pageTurnSound) playPageTurnSound();
-      const remMs = Math.max(220, Math.round((1 - curl.progress) * 480));
+      const remMs = Math.max(220, Math.round((1 - curl.progress) * 460));
       curl.animateTo(1, remMs, finish);
     } else {
-      const backMs = Math.max(180, Math.round(curl.progress * 380));
+      const backMs = Math.max(180, Math.round(curl.progress * 360));
       curl.animateTo(0, backMs, () => {
         finish();
         state.suppressTurn = true;
@@ -1594,6 +1611,13 @@ function initPageDrag() {
   };
   host.addEventListener('touchend', endTouch, { passive: true });
   host.addEventListener('touchcancel', endTouch, { passive: true });
+
+  document.getElementById('bookCornerNext')?.addEventListener('click', () => {
+    if (isPageBasedMode(state.prefs.viewMode)) goNextUnit();
+  });
+  document.getElementById('bookCornerPrev')?.addEventListener('click', () => {
+    if (isPageBasedMode(state.prefs.viewMode)) goPrevUnit();
+  });
 }
 
 async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null, updateHash = true, options = {}) {
@@ -3110,6 +3134,7 @@ function bindEvents() {
 
   // Verses Surface delegation
   dom.versesContent.addEventListener('click', (e) => {
+    if (state.justDraggedUntil && performance.now() < state.justDraggedUntil) return;
     const mobileTabBtn = e.target.closest('[data-mobile-book-tab]');
     if (mobileTabBtn) {
       const nextTab = mobileTabBtn.dataset.mobileBookTab === 'meal' ? 'meal' : 'mushaf';

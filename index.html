@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261220m" />
+  <link rel="stylesheet" href="css/styles.css?v=20261220p" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -284,10 +284,6 @@
               <strong>Ayet Ayet Liste</strong>
               <span>Arapça + Meal alt alta kartlar</span>
             </button>
-            <button type="button" class="view-mode-item" role="menuitemradio" aria-checked="false" data-view="arabic-only">
-              <strong>Kesintisiz Sure (Arapça)</strong>
-              <span>Tüm sure tek akışta</span>
-            </button>
           </div>
         </div>
 
@@ -449,6 +445,8 @@
             <div class="skeleton-card"></div>
           </div>
         </div>
+        <button type="button" class="book-corner-peel book-corner-next" id="bookCornerNext" title="Sonraki sayfa (Sayfayı tutup sağa çekin veya tıklayın)" aria-label="Sonraki sayfa"></button>
+        <button type="button" class="book-corner-peel book-corner-prev" id="bookCornerPrev" title="Önceki sayfa (Sayfayı tutup sola çekin veya tıklayın)" aria-label="Önceki sayfa"></button>
       </section>
 
       <!-- Herkülnağme-style Mushaf Position & 30-Juz Quick Jump Bar -->
@@ -517,10 +515,6 @@
           <button type="button" class="layout-chip" data-set-layout="tafsir-only">
             <strong>Sadece Tefsir</strong>
             <span>Elmalılı Hamdi Yazır (Azim Yayınları)</span>
-          </button>
-          <button type="button" class="layout-chip layout-chip-wide" data-set-layout="arabic-only">
-            <strong>Sadece Arapça (Sure)</strong>
-            <span>Tüm sure kesintisiz Arapça metin olarak</span>
           </button>
         </div>
       </div>
@@ -1015,6 +1009,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261220n"></script>
+  <script type="module" src="js/app.js?v=20261220p"></script>
 </body>
 </html>
