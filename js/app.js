@@ -20,11 +20,16 @@ import {
   getReciterById,
   getTranslationName,
   tokenizeArabicWords,
-  computeArabicWordWeight
+  computeArabicWordWeight,
+  getSajdaInfo,
+  getSekteInfo,
+  getJuzStartAt,
+  WAQF_MARKS
 } from './data.js';
-import { fetchSurah, fetchMushafPage, searchMealText } from './api.js';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js';
 import { RecitationPlayer } from './player.js';
 import { HafizlikController } from './hafizlik.js';
+import { ClipStudio } from './clip.js';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -317,10 +322,19 @@ function buildWordSpansHtml(arabicText, ayahIdx) {
   });
   state.wordWeightsByAyah[ayahIdx] = thresholds;
 
+  const formatWaqfInWord = (w) => {
+    const escaped = escapeHtml(w);
+    return escaped.replace(/([\u06D6-\u06DC])/g, (ch) => {
+      const info = WAQF_MARKS[ch];
+      const tip = info ? `${info.name}: ${info.desc}` : 'Vakıf işareti';
+      return `<span class="waqf-sign" title="${escapeHtml(tip)}">${ch}</span>`;
+    });
+  };
+
   return words
     .map(
       (word, wIdx) =>
-        `<span class="q-word" data-ayah-idx="${ayahIdx}" data-word-idx="${wIdx}">${escapeHtml(word)}</span>`
+        `<span class="q-word" data-ayah-idx="${ayahIdx}" data-word-idx="${wIdx}">${formatWaqfInWord(word)}</span>`
     )
     .join(' ');
 }
@@ -1135,60 +1149,110 @@ function hideStatusBanner() {
 // ============================================================================
 // Data Loading: Single Page, 2-Page Spread (1..604), & Full Surah (1..114)
 // ============================================================================
-function startPageTurn(fromPage, toPage) {
+function prefetchAdjacentPages(centerPage) {
+  const trId = state.prefs.translationId;
+  const doubleMode = isDoublePageMode(state.prefs.viewMode);
+  const targets = doubleMode
+    ? [centerPage + 2, centerPage + 3, centerPage - 2, centerPage - 1]
+    : [centerPage + 1, centerPage - 1];
+  setTimeout(() => {
+    targets.forEach((p) => {
+      if (p >= 1 && p <= 604 && !isPageCached(p, trId)) {
+        fetchMushafPage(p, trId).catch(() => {});
+      }
+    });
+  }, 350);
+}
+
+function beginButtonPageTurn(fromPage, toPage) {
   try {
     const host = dom.versesContent;
-    if (state.suppressTurn || state.curl) return;
-    if (!host || !fromPage || fromPage === toPage) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!host.firstElementChild || host.querySelector('.skeleton-list')) return;
-    const curl = createCurl(host, toPage > fromPage, window.innerHeight * 0.75 - host.getBoundingClientRect().top);
+    if (state.suppressTurn || state.curl) return null;
+    if (!host || !fromPage || fromPage === toPage) return null;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    if (!host.firstElementChild || host.querySelector('.skeleton-list')) return null;
+    const grabY = Math.min(host.offsetHeight - 60, Math.max(80, window.innerHeight * 0.72 - host.getBoundingClientRect().top));
+    const curl = createCurl(host, toPage > fromPage, grabY);
     state.curl = curl;
-    curl.animateTo(1, 750, () => {
-      curl.destroy();
-      if (state.curl === curl) state.curl = null;
-    });
+    return curl;
   } catch {
     state.curl = null;
+    return null;
   }
 }
 
 function initPageDrag() {
   const host = dom.versesContent;
   let ds = null;
+
   host.addEventListener('pointerdown', (e) => {
     if (!isPageBasedMode(state.prefs.viewMode) || state.curl || e.button > 0) return;
+    // Etkileşimli düğmelere tıklamayı engelleme
+    if (e.target.closest('button, a, input, select, .mushaf-legend-popover')) return;
     const rect = host.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const zone = Math.max(60, rect.width * 0.2);
+    const zone = Math.max(58, rect.width * 0.28);
     let forward = null;
     if (x <= zone) forward = true;
     else if (x >= rect.width - zone) forward = false;
     if (forward === null) return;
-    ds = { x0: e.clientX, y0: e.clientY, forward, rect, started: false, id: e.pointerId, origPage: state.currentPageNumber };
+    ds = {
+      x0: e.clientX,
+      y0: e.clientY,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      vx: 0,
+      forward,
+      rect,
+      started: false,
+      id: e.pointerId,
+      origPage: state.currentPageNumber
+    };
   });
+
   host.addEventListener('pointermove', (e) => {
     if (!ds || e.pointerId !== ds.id) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - ds.lastT);
+    ds.vx = (e.clientX - ds.lastX) / dt;
+    ds.lastX = e.clientX;
+    ds.lastT = now;
+
     const dx = e.clientX - ds.x0;
     const dy = e.clientY - ds.y0;
     if (!ds.started) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       const rightWay = ds.forward ? dx > 0 : dx < 0;
-      if (!rightWay || Math.abs(dy) > Math.abs(dx)) { ds = null; return; }
+      if (!rightWay || Math.abs(dy) > Math.abs(dx) * 1.15) {
+        ds = null;
+        return;
+      }
       const maxPage = isDoublePageMode(state.prefs.viewMode) ? 603 : 604;
-      if (ds.forward ? state.currentPageNumber >= maxPage : state.currentPageNumber <= 1) { ds = null; return; }
+      if (ds.forward ? state.currentPageNumber >= maxPage : state.currentPageNumber <= 1) {
+        ds = null;
+        return;
+      }
       ds.started = true;
-      try { host.setPointerCapture(e.pointerId); } catch { /* yok say */ }
+      try {
+        host.setPointerCapture(e.pointerId);
+      } catch {
+        // yok say
+      }
       document.body.classList.add('page-dragging');
       state.curl = createCurl(host, ds.forward, ds.y0 - ds.rect.top);
       state.suppressTurn = true;
-      if (ds.forward) goNextUnit(); else goPrevUnit();
+      if (ds.forward) goNextUnit();
+      else goPrevUnit();
       state.suppressTurn = false;
     }
+
     const dist = ds.forward ? e.clientX - ds.rect.left : ds.rect.right - e.clientX;
-    state.curl?.set((Math.max(0, dist) * 1.8) / (2.15 * ds.rect.width), (e.clientY - ds.y0) * 0.8);
+    // Parmakla birebir takip (0 -> kenar, 1 -> karşı kenar)
+    const p = Math.max(0, Math.min(1, dist / Math.max(1, ds.rect.width)));
+    state.curl?.set(p, (e.clientY - ds.y0) * 0.75);
     e.preventDefault();
   });
+
   const end = (e) => {
     if (!ds || e.pointerId !== ds.id) return;
     const cur = ds;
@@ -1196,11 +1260,17 @@ function initPageDrag() {
     document.body.classList.remove('page-dragging');
     if (!cur.started || !state.curl) return;
     const curl = state.curl;
-    const finish = () => { curl.destroy(); if (state.curl === curl) state.curl = null; };
-    if (curl.progress > 0.25) {
-      curl.animateTo(1, 350, finish);
+    const finish = () => {
+      curl.destroy();
+      if (state.curl === curl) state.curl = null;
+    };
+    const flickForward = cur.forward ? cur.vx > 0.35 : cur.vx < -0.35;
+    if (curl.progress > 0.24 || flickForward) {
+      const remMs = Math.max(220, Math.round((1 - curl.progress) * 480));
+      curl.animateTo(1, remMs, finish);
     } else {
-      curl.animateTo(0, 250, () => {
+      const backMs = Math.max(180, Math.round(curl.progress * 380));
+      curl.animateTo(0, backMs, () => {
         finish();
         state.suppressTurn = true;
         loadPage(cur.origPage);
@@ -1208,6 +1278,7 @@ function initPageDrag() {
       });
     }
   };
+
   host.addEventListener('pointerup', end);
   host.addEventListener('pointercancel', end);
 }
@@ -1228,13 +1299,17 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
   }
 
   const prevPageForTurn = state.lastRenderedPage;
-  startPageTurn(prevPageForTurn, startPage);
-  state.lastRenderedPage = startPage;
+  const cached = doubleMode && startPage < 604
+    ? isPageCached(startPage, state.prefs.translationId) && isPageCached(startPage + 1, state.prefs.translationId)
+    : isPageCached(startPage, state.prefs.translationId);
 
   closeMushafInspector();
   closeSurahPopover();
   hideStatusBanner();
-  renderSkeleton();
+  // Sayfa çevirme veya önbellekli geçişte iskelet flaşı gösterme; yalnızca ilk soğuk yüklemede göster
+  if (!cached && !state.curl && !prevPageForTurn) {
+    renderSkeleton();
+  }
 
   if (state.fetchController) state.fetchController.abort();
   state.fetchController = new AbortController();
@@ -1285,15 +1360,29 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
     const firstAyah = combinedAyahs[startIdx] || combinedAyahs[0];
     updateTrackSummaryLabel();
     updateHeaderAndPositionBar();
+
+    // Düğme ile geçişte: eski sayfayı tam şu an yakala, yeni sayfayı altına çiz, arka yüzü güncelle ve çevir!
+    const btnCurl = beginButtonPageTurn(prevPageForTurn, startPage);
+    state.lastRenderedPage = startPage;
+
     renderVerses();
     state.curl?.refreshBack();
+
+    if (btnCurl) {
+      btnCurl.animateTo(1, 680, () => {
+        btnCurl.destroy();
+        if (state.curl === btnCurl) state.curl = null;
+      });
+    }
+
     saveLastRead(startPage, firstAyah.surahNumber, firstAyah.numberInSurah);
+    prefetchAdjacentPages(startPage);
 
     requestAnimationFrame(() => {
       positionOkPointer(startIdx, 0);
       if (highlightAyah) {
         scrollToAyahKey(firstAyah.surahNumber, firstAyah.numberInSurah, 'center');
-      } else {
+      } else if (!state.curl) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     });
@@ -1408,9 +1497,22 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
     }
   };
 
+  let prevHizbQuarter = pageData.ayahs[0]?.hizbQuarter || null;
+  let pageHasSajda = false;
+
   pageData.ayahs.forEach((ayah, localIdx) => {
     const globalIdx = indexOffset + localIdx;
     const sMeta = getSurahMeta(ayah.surahNumber);
+    const sajdaInfo = getSajdaInfo(ayah.surahNumber, ayah.numberInSurah) || (ayah.sajda ? { type: 'vacip', note: 'Tilavet Secdesi Ayeti' } : null);
+    const sekteInfo = getSekteInfo(ayah.surahNumber, ayah.numberInSurah);
+    const juzStart = getJuzStartAt(ayah.surahNumber, ayah.numberInSurah);
+    const isNewHizb =
+      Boolean(ayah.hizbQuarter) &&
+      ((localIdx > 0 && ayah.hizbQuarter !== prevHizbQuarter) ||
+        (localIdx === 0 && (ayah.hizbQuarter - 1) % 4 === 0 && juzStart));
+    if (ayah.hizbQuarter) prevHizbQuarter = ayah.hizbQuarter;
+    if (sajdaInfo) pageHasSajda = true;
+
     if (ayah.numberInSurah === 1) {
       flushFlow();
       segments.push(`
@@ -1427,10 +1529,29 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
       }
     }
 
+    let prefixMarks = '';
+    if (juzStart) {
+      prefixMarks += `<span class="mushaf-juz-mark" dir="ltr" title="${juzStart.juz}. Cüz Başlangıcı (${escapeHtml(juzStart.label)})">${juzStart.juz}. Cüz</span> `;
+    }
+    if (isNewHizb) {
+      const hizbNum = Math.ceil(ayah.hizbQuarter / 4);
+      const qIdx = (ayah.hizbQuarter - 1) % 4;
+      const qLabel = qIdx === 0 ? `${hizbNum}. Hizb` : `${hizbNum}. Hizb · ${qIdx}/4`;
+      prefixMarks += `<span class="mushaf-hizb-mark" title="${qLabel}">۞</span> `;
+    }
+
     const wordsHtml = buildWordSpansHtml(ayah.arabic, globalIdx);
     const marker = `﴿${toArabicDigits(ayah.numberInSurah)}﴾`;
+    const sajdaGlyph = sajdaInfo
+      ? `<span class="mushaf-sajda-mark" title="${escapeHtml(sajdaInfo.note)}">۩ <span class="mushaf-sajda-label" dir="ltr">${sajdaInfo.type === 'safii' ? 'Secde (Şâfiî)' : 'Secde'}</span></span>`
+      : '';
+    const sekteGlyph = sekteInfo
+      ? `<span class="mushaf-sekte-mark" dir="ltr" title="${escapeHtml(sekteInfo.note)}">سكتة</span>`
+      : '';
+    const extraCls = sajdaInfo ? ' is-sajda-ayah' : '';
+
     currentFlow.push(
-      `<span class="mushaf-ayah-span" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${globalIdx}" title="${escapeHtml(sMeta.tr)} ${ayah.numberInSurah}. Ayet">${wordsHtml} <span class="ayah-end-mark">${marker}</span> </span>`
+      `<span class="mushaf-ayah-span${extraCls}" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${globalIdx}" title="${escapeHtml(sMeta.tr)} ${ayah.numberInSurah}. Ayet${sajdaInfo ? ' — ' + escapeHtml(sajdaInfo.note) : ''}">${prefixMarks}${wordsHtml}${sekteGlyph} <span class="ayah-end-mark">${marker}</span>${sajdaGlyph} </span>`
     );
   });
   flushFlow();
@@ -1442,7 +1563,7 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
           <div class="mushaf-page-header">
             <span>${juzNum}. Cüz</span>
             <span class="mushaf-header-ar" dir="rtl" lang="ar">سُورَةُ ${escapeHtml(firstMeta.ar)}</span>
-            <span>Sayfa ${pageNum}</span>
+            <span>Sayfa ${pageNum}${pageHasSajda ? ' · <strong class="header-sajda-flag" title="Bu sayfada tilavet secdesi ayeti var">۩ Secde</strong>' : ''}</span>
           </div>
 
           ${segments.join('')}
@@ -1450,7 +1571,13 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
           <div class="mushaf-page-footer">
             <span>${escapeHtml(firstMeta.tr)}</span>
             <span class="mushaf-page-num-medallion" title="Sayfa ${pageNum}">${toArabicDigits(pageNum)}</span>
-            <span>${juzNum}. Cüz</span>
+            <button type="button" class="mushaf-legend-btn" data-toggle-legend aria-label="Mushaf İşaretleri Rehberi" title="Secde, Hizb, Sekte ve Vakıf İşaretleri">۩ İşaretler</button>
+          </div>
+          <div class="mushaf-legend-popover hidden" role="region" aria-label="Mushaf İşaretleri">
+            <div><strong>۩ Secde:</strong> Tilavet secdesi ayeti (14 yer, Hac 77 Şâfiî)</div>
+            <div><strong>۞ Hizb:</strong> Hizb / çeyrek hizb başlangıcı</div>
+            <div><strong>سكتة Sekte:</strong> Nefes almadan kısa duraklama (4 yer)</div>
+            <div><strong>ۖ</strong> Geçmek evlâ · <strong>ۗ</strong> Durmak evlâ · <strong>ۘ</strong> Mutlaka dur · <strong>ۙ</strong> Durulmaz · <strong>ۚ</strong> Câiz · <strong>ۛ</strong> Muânaka</div>
           </div>
         </div>
       </div>
@@ -1462,20 +1589,41 @@ function buildHerkulMealColumnHtml(pageObj) {
   const mealName = getTranslationName(state.prefs.translationId).replace(' (Varsayılan)', '');
   const showTranslit = state.prefs.showTransliteration;
   let lastSurah = null;
+  let prevHizb = pageObj.ayahs[0]?.hizbQuarter || null;
 
   const items = pageObj.ayahs
     .map((ayah, idx) => {
       const sMeta = getSurahMeta(ayah.surahNumber);
+      const sajdaInfo = getSajdaInfo(ayah.surahNumber, ayah.numberInSurah) || (ayah.sajda ? { type: 'vacip', note: 'Tilavet Secdesi Ayeti' } : null);
+      const sekteInfo = getSekteInfo(ayah.surahNumber, ayah.numberInSurah);
+      const juzStart = getJuzStartAt(ayah.surahNumber, ayah.numberInSurah);
+      const isNewHizb = Boolean(ayah.hizbQuarter) && idx > 0 && ayah.hizbQuarter !== prevHizb;
+      if (ayah.hizbQuarter) prevHizb = ayah.hizbQuarter;
+
       let heading = '';
       if (ayah.surahNumber !== lastSurah) {
         lastSurah = ayah.surahNumber;
         heading = `<div class="herkul-meal-surah-sep">${escapeHtml(sMeta.tr)} Suresi</div>`;
       }
+
+      const badges = [];
+      if (juzStart) badges.push(`<span class="meal-sign-badge meal-sign-juz">${juzStart.juz}. Cüz</span>`);
+      if (isNewHizb) badges.push(`<span class="meal-sign-badge meal-sign-hizb">۞ Hizb</span>`);
+      if (sajdaInfo) {
+        badges.push(
+          `<span class="meal-sign-badge meal-sign-sajda" title="${escapeHtml(sajdaInfo.note)}">۩ ${sajdaInfo.type === 'safii' ? 'Secde (Şâfiî)' : 'Secde Ayeti'}</span>`
+        );
+      }
+      if (sekteInfo) {
+        badges.push(`<span class="meal-sign-badge meal-sign-sekte" title="${escapeHtml(sekteInfo.note)}">Sekte</span>`);
+      }
+
       return `
         ${heading}
-        <div class="herkul-meal-verse" data-meal-row-index="${idx}" id="meal-row-${ayah.surahNumber}-${ayah.numberInSurah}">
+        <div class="herkul-meal-verse${sajdaInfo ? ' is-sajda-verse' : ''}" data-meal-row-index="${idx}" id="meal-row-${ayah.surahNumber}-${ayah.numberInSurah}">
           <div>
             <span class="herkul-verse-num">${ayah.numberInSurah}</span>
+            ${badges.length ? `<span class="meal-sign-row">${badges.join('')}</span>` : ''}
             <span class="herkul-meal-text">${escapeHtml(ayah.translation)}</span>
           </div>
           ${showTranslit && ayah.transliteration ? `<p class="herkul-meal-translit">${escapeHtml(ayah.transliteration)}</p>` : ''}
@@ -2343,6 +2491,14 @@ function bindEvents() {
 
   // Verses Surface delegation
   dom.versesContent.addEventListener('click', (e) => {
+    const legendBtn = e.target.closest('[data-toggle-legend]');
+    if (legendBtn) {
+      const frame = legendBtn.closest('.mushaf-page-frame');
+      const pop = frame?.querySelector('.mushaf-legend-popover');
+      if (pop) pop.classList.toggle('hidden');
+      return;
+    }
+
     const playBtn = e.target.closest('[data-play-index]');
     if (playBtn) {
       player.playAyahIndex(Number(playBtn.dataset.playIndex));
@@ -2498,6 +2654,30 @@ function bindEvents() {
   dom.inspectorPlayBtn.addEventListener('click', () => {
     if (state.selectedMushafAyah) player.loadIndex(state.selectedMushafAyah.index, true);
   });
+  const clipStudio = new ClipStudio({
+    getContext: () => ({
+      ayahs: state.currentData?.ayahs || [],
+      reciterId: state.prefs.reciterId,
+      translationId: state.prefs.translationId
+    }),
+    onBeforeRecord: () => {
+      hafizlik?.releaseAllAudioInputs();
+      if (player.isPlaying) player.pause();
+    },
+    onToast: (msg) => showToast(msg)
+  });
+
+  document.getElementById('clipOpenBtn')?.addEventListener('click', () => {
+    const idx = state.selectedMushafAyah?.index ?? player.currentIndex ?? 0;
+    clipStudio.open(idx);
+  });
+
+  document.getElementById('inspectorClipBtn')?.addEventListener('click', () => {
+    const idx = state.selectedMushafAyah?.index ?? 0;
+    closeMushafInspector();
+    clipStudio.open(idx);
+  });
+
   dom.inspectorBookmarkBtn.addEventListener('click', () => {
     if (state.selectedMushafAyah) {
       toggleBookmark(

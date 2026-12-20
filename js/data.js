@@ -728,3 +728,53 @@ export function computeHatimPageTimeline(
   return timeline;
 }
 
+
+// ============================================================================
+// Mushaf İşaretleri: Tilavet Secdesi (14+1), Sekte (4), Vakıf (Durak) İşaretleri
+// ============================================================================
+export const SAJDA_AYAHS = {
+  '7:206': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (A\'râf 206)' },
+  '13:15': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Ra\'d 15)' },
+  '16:50': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Nahl 49-50)' },
+  '17:109': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (İsrâ 107-109)' },
+  '19:58': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Meryem 58)' },
+  '22:18': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Hac 18)' },
+  '22:77': { type: 'safii', note: 'Tilavet Secdesi (Şâfiî mezhebine göre — Hac 77)' },
+  '25:60': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Furkân 60)' },
+  '27:26': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Neml 25-26)' },
+  '32:15': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Secde 15)' },
+  '38:24': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Sâd 24)' },
+  '41:38': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Fussilet 37-38)' },
+  '53:62': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Necm 62)' },
+  '84:21': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (İnşikâk 21)' },
+  '96:19': { type: 'vacip', note: 'Tilavet Secdesi Ayeti (Alak 19)' }
+};
+
+export const SEKTE_AYAHS = {
+  '18:1': { word: 'عِوَجَا', note: 'Sekte: "İvecâ" kelimesinde nefes almadan kısa duraklama yapılır (Kehf 1-2)' },
+  '36:52': { word: 'مَرْقَدِنَا', note: 'Sekte: "Merkadinâ" kelimesinde nefes almadan kısa duraklama yapılır (Yâsîn 52)' },
+  '75:27': { word: 'مَنْ', note: 'Sekte: "Men râk" geçişinde nefes almadan kısa duraklama yapılır (Kıyâme 27)' },
+  '83:14': { word: 'بَلْ', note: 'Sekte: "Bel râne" geçişinde nefes almadan kısa duraklama yapılır (Mutaffifîn 14)' }
+};
+
+export const WAQF_MARKS = {
+  '\u06D6': { symbol: 'ۖ', name: 'Sılâ (صلى)', desc: 'Geçmek evlâdır, durmak da câizdir.' },
+  '\u06D7': { symbol: 'ۗ', name: 'Kılâ (قلى)', desc: 'Durmak evlâdır, geçmek de câizdir.' },
+  '\u06D8': { symbol: 'ۘ', name: 'Vakf-ı Lâzım (مـ)', desc: 'Mânâ bozulmaması için mutlaka durulmalıdır.' },
+  '\u06D9': { symbol: 'ۙ', name: 'Lâ (لا)', desc: 'Durulmaz; durulursa bir önceki kelimeden alınır.' },
+  '\u06DA': { symbol: 'ۚ', name: 'Vakf-ı Câiz (ج)', desc: 'Durmak da geçmek de câizdir.' },
+  '\u06DB': { symbol: 'ۛ', name: 'Muânaka (∴ ∴)', desc: 'İki işaretten yalnızca birinde durulur.' },
+  '\u06DC': { symbol: 'ۜ', name: 'Sîn (س)', desc: 'Hafif sekte / sîn ile okunur.' }
+};
+
+export function getSajdaInfo(surahNumber, numberInSurah) {
+  return SAJDA_AYAHS[`${surahNumber}:${numberInSurah}`] || null;
+}
+
+export function getSekteInfo(surahNumber, numberInSurah) {
+  return SEKTE_AYAHS[`${surahNumber}:${numberInSurah}`] || null;
+}
+
+export function getJuzStartAt(surahNumber, numberInSurah) {
+  return JUZ_LIST.find((j) => j.surah === Number(surahNumber) && j.ayah === Number(numberInSurah)) || null;
+}

@@ -15,10 +15,21 @@ import {
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
-const CACHE_PREFIX = 'kuran_cache_v3_';
+const CACHE_PREFIX = 'kuran_cache_v4_';
 const memoryCache = new Map();
 const surahTimingCache = new Map();
 const juzWeightCache = new Map();
+
+export function isPageCached(pageNumber, translationId = 'tr.yildirim') {
+  const page = Math.max(1, Math.min(604, Number(pageNumber) || 1));
+  const cacheKey = `page_${page}_${translationId}`;
+  if (memoryCache.has(cacheKey)) return true;
+  try {
+    return Boolean(localStorage.getItem(CACHE_PREFIX + cacheKey));
+  } catch {
+    return false;
+  }
+}
 
 function stripPrependedBismillah(arabicText, surahNumber, ayahInSurah) {
   const cleanText = String(arabicText || '').replace(/\uFEFF/g, '').trim();
@@ -151,6 +162,7 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
       numberInSurah: a.numberInSurah,
       page: a.page,
       juz: a.juz,
+      hizbQuarter: a.hizbQuarter || null,
       sajda: isSajda,
       arabic: normalizeTurkishMushafArabic(stripped, num, a.numberInSurah),
       transliteration: translitAyah?.text || '',
@@ -209,6 +221,7 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
         numberInSurah: a.numberInSurah,
         page: a.page || page,
         juz: a.juz || 1,
+        hizbQuarter: a.hizbQuarter || null,
         sajda: isSajda,
         arabic: normalizeTurkishMushafArabic(stripped, sNum, a.numberInSurah),
         transliteration: translitAyah?.text || '',

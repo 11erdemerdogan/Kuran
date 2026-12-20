@@ -142,6 +142,13 @@
       </div>
 
       <div class="topbar-utility-btns">
+        <button type="button" class="icon-btn" id="clipOpenBtn" aria-label="Ok takipli ayet video klibi oluştur" title="Ayet Video Klibi Oluştur (Ok Takipli + Mealli)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="14" height="14" rx="2.5" />
+            <polygon points="16 10 22 7 22 17 16 14 16 10" />
+          </svg>
+        </button>
+
         <button type="button" class="icon-btn mobile-search-btn" id="mobileSearchToggleBtn" aria-label="Aramayı aç/kapat" aria-expanded="false" title="Sure, sayfa, ayet veya meal ara">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8" />
@@ -510,6 +517,7 @@
       <span class="inspector-ref" id="inspectorRef">Fâtiha · 1. Ayet</span>
       <div class="inspector-actions">
         <button type="button" class="mini-pill-btn" id="inspectorPlayBtn">▶ Dinle</button>
+        <button type="button" class="mini-pill-btn" id="inspectorClipBtn">🎬 Klip</button>
         <button type="button" class="mini-pill-btn" id="inspectorBookmarkBtn">★ Yer İmi</button>
         <button type="button" class="icon-btn-sm" id="inspectorCloseBtn" aria-label="Kapat">✕</button>
       </div>
@@ -651,6 +659,83 @@
         <polyline points="18 15 12 9 6 15" />
       </svg>
     </button>
+  </div>
+
+  <!-- Client-Side Quran Video Clip Studio Modal -->
+  <div class="modal-overlay hidden" id="clipModal" role="dialog" aria-modal="true" aria-labelledby="clipModalTitle">
+    <div class="modal-card clip-modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="clipModalTitle">Ayet Video Klibi Oluştur</h2>
+          <p class="modal-subtitle" id="clipReciterInfo">Seçili kari ve mealle ok takipli video klip (cihazınızda üretilir)</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeClipModalBtn" aria-label="Klip penceresini kapat">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="clip-modal-body">
+        <div class="clip-controls-grid">
+          <label class="clip-field">
+            <span>Başlangıç Ayeti</span>
+            <select id="clipStartAyah" class="clip-select"></select>
+          </label>
+          <label class="clip-field">
+            <span>Bitiş Ayeti (en fazla 5)</span>
+            <select id="clipEndAyah" class="clip-select"></select>
+          </label>
+          <label class="clip-field">
+            <span>Video Formatı</span>
+            <select id="clipFormat" class="clip-select">
+              <option value="9:16" selected>9:16 Dikey (Reels / Shorts)</option>
+              <option value="1:1">1:1 Kare (Instagram)</option>
+              <option value="16:9">16:9 Yatay (YouTube)</option>
+            </select>
+          </label>
+          <label class="clip-field">
+            <span>Arka Plan Teması</span>
+            <select id="clipTheme" class="clip-select">
+              <option value="krem" selected>Krem Mushaf</option>
+              <option value="zumrut">Zümrüt Yeşil</option>
+              <option value="gece">Klasik Gece &amp; Altın</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="clip-toggles-row">
+          <label class="clip-check">
+            <input type="checkbox" id="clipShowOk" checked />
+            <span>Ok Takibi (Kelime vurgusu + ok)</span>
+          </label>
+          <label class="clip-check">
+            <input type="checkbox" id="clipShowMeal" checked />
+            <span>Türkçe Meal Göster</span>
+          </label>
+        </div>
+
+        <div class="clip-preview-stage">
+          <canvas id="clipPreviewCanvas" width="720" height="1280" aria-label="Video klip önizlemesi"></canvas>
+        </div>
+
+        <div class="clip-progress-wrap hidden" id="clipProgressWrap">
+          <div class="clip-progress-fill" id="clipProgressFill" style="width: 0%"></div>
+        </div>
+        <p class="clip-status-text" id="clipStatusText">Önizleme hazır.</p>
+
+        <div class="clip-action-row">
+          <button type="button" class="clip-primary-btn" id="clipRecordBtn">🎬 Klibi Oluştur ve İndir</button>
+          <button type="button" class="clip-cancel-btn hidden" id="clipCancelBtn">İptal</button>
+        </div>
+
+        <div class="clip-result-wrap hidden" id="clipResultWrap">
+          <video id="clipResultVideo" controls playsinline></video>
+          <a id="clipDownloadLink" class="clip-download-btn" download="kuran_klip.webm">⬇ Tekrar İndir</a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Container -->

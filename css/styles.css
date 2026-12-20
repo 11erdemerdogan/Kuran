@@ -2974,25 +2974,54 @@ input[type="range"] {
 
 @media (max-width: 960px) {
   .herkul-split {
-    grid-template-columns: 1fr;
-    gap: 14px;
+    position: relative;
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    gap: 0;
+    align-items: stretch;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
   }
 
-  /* On mobile/tablet, put Mushaf page FIRST above the Meal column */
-  .herkul-mushaf-col {
-    order: -1;
+  .herkul-split::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 47%;
+    width: 24px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 4;
+    background: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(30, 22, 10, 0.14) 46%,
+      rgba(30, 22, 10, 0.22) 50%,
+      rgba(30, 22, 10, 0.12) 54%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+
+  .herkul-split .herkul-meal-col {
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    border-right: none;
+    padding: 14px 14px 16px 12px;
+    box-shadow: none;
+  }
+
+  .herkul-split .herkul-mushaf-col .mushaf-page-outer-border {
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+    border-left: none;
+    box-shadow: none;
   }
 
   .mushaf-spread {
-    grid-template-columns: 1fr;
-  }
-
-  .mushaf-spread::after {
-    display: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
   }
 
   .mushaf-spread .mushaf-flow {
-    font-size: var(--arabic-size);
+    font-size: clamp(1rem, 3.6vw, 1.45rem);
   }
 
   .juz-strip {
@@ -3379,67 +3408,530 @@ input[type="range"] {
 
 
 
-/* ===== Gerçek kitap sayfası çevirme ===== */
-.page-turn-leaf {
-  position: absolute;
-  z-index: 40;
-  pointer-events: none;
-  overflow: hidden;
-  perspective: 1800px;
-  backface-visibility: hidden;
-  background: var(--bg, #fbf6e9);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
-  will-change: transform;
-}
-.page-turn-leaf.turn-next {
-  transform-origin: right center;
-  animation: pageTurnNext 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
-}
-.page-turn-leaf.turn-prev {
-  transform-origin: left center;
-  animation: pageTurnPrev 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
-}
-.page-turn-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 40%, rgba(255, 255, 255, 0.2));
-  animation: pageTurnShade 0.8s ease-in forwards;
-}
-.turn-prev .page-turn-shade {
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 40%, rgba(255, 255, 255, 0.2));
-}
-@keyframes pageTurnNext {
-  0% { transform: perspective(1800px) rotateY(0deg); opacity: 1; }
-  85% { opacity: 1; }
-  100% { transform: perspective(1800px) rotateY(-100deg); opacity: 0; }
-}
-@keyframes pageTurnPrev {
-  0% { transform: perspective(1800px) rotateY(0deg); opacity: 1; }
-  85% { opacity: 1; }
-  100% { transform: perspective(1800px) rotateY(100deg); opacity: 0; }
-}
-@keyframes pageTurnShade {
-  from { opacity: 0.1; }
-  to { opacity: 1; }
-}
-.page-turn-under {
-  animation: pageTurnReveal 0.8s ease-out;
-}
-@keyframes pageTurnReveal {
-  from { filter: brightness(0.9); }
-  to { filter: brightness(1); }
+/* ===== Açık Kitap Cilt Sırtı & Telefon Cep-Mushafı Düzeni ===== */
+.herkul-split {
+  position: relative;
 }
 
-/* ===== Kıvrılan sayfa (sürükle & bırak, gerçekçi fizik) ===== */
+@media (max-width: 640px) {
+  .main-container,
+  .reading-stage,
+  #versesContent {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+
+  .herkul-split {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    gap: 0;
+    border-radius: 10px;
+  }
+
+  .herkul-split::after {
+    left: 44%;
+    width: 18px;
+  }
+
+  .herkul-split .herkul-meal-col {
+    padding: 8px 9px 12px 7px;
+    border-radius: 10px 0 0 10px;
+  }
+
+  .herkul-split .herkul-meal-header {
+    flex-direction: column;
+    gap: 3px;
+    padding-bottom: 6px;
+    margin-bottom: 7px;
+  }
+
+  .herkul-split .herkul-meal-title {
+    font-size: 0.82rem;
+  }
+
+  .herkul-split .herkul-meal-badge {
+    font-size: 0.62rem;
+    padding: 1px 6px;
+  }
+
+  .herkul-split .herkul-meal-surah-sep {
+    font-size: 0.78rem;
+    margin: 7px 0 4px;
+  }
+
+  .herkul-split .herkul-meal-verse {
+    padding: 4px 4px;
+    font-size: 0.74rem;
+    line-height: 1.44;
+  }
+
+  .herkul-split .herkul-verse-num {
+    width: 17px;
+    height: 17px;
+    font-size: 0.62rem;
+    margin-right: 3px;
+  }
+
+  .herkul-split .mushaf-page-outer-border,
+  .mushaf-spread .mushaf-page-outer-border {
+    padding: 2px;
+    border-radius: 0 10px 10px 0;
+  }
+
+  .herkul-split .mushaf-page-frame,
+  .mushaf-spread .mushaf-page-frame {
+    padding: 8px 7px 10px;
+    border-radius: 8px;
+  }
+
+  .herkul-split .mushaf-page-header,
+  .mushaf-spread .mushaf-page-header {
+    font-size: 0.66rem;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+  }
+
+  .herkul-split .mushaf-header-ar,
+  .mushaf-spread .mushaf-header-ar {
+    font-size: 0.85rem;
+  }
+
+  .herkul-split .mushaf-flow {
+    font-size: clamp(1.02rem, 4.4vw, 1.24rem);
+    line-height: 1.98;
+  }
+
+  .mushaf-spread .mushaf-flow {
+    font-size: clamp(0.92rem, 3.8vw, 1.15rem);
+    line-height: 1.92;
+  }
+
+  .herkul-split .mushaf-surah-band,
+  .mushaf-spread .mushaf-surah-band {
+    padding: 4px 6px;
+    margin: 5px 0;
+  }
+
+  .herkul-split .mushaf-surah-band-side,
+  .mushaf-spread .mushaf-surah-band-side {
+    display: none;
+  }
+
+  .herkul-split .mushaf-surah-band-title,
+  .mushaf-spread .mushaf-surah-band-title {
+    font-size: 0.95rem;
+  }
+
+  .herkul-split .mushaf-page-footer,
+  .mushaf-spread .mushaf-page-footer {
+    font-size: 0.65rem;
+    margin-top: 8px;
+    padding-top: 5px;
+  }
+}
+
+/* ===== Mushaf İşaretleri: Secde, Hizb, Cüz, Sekte, Vakıf ===== */
+.mushaf-ayah-span.is-sajda-ayah {
+  background: linear-gradient(to bottom, rgba(185, 28, 28, 0.08), rgba(185, 28, 28, 0.04));
+  border-bottom: 1.5px solid rgba(185, 28, 28, 0.45);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.mushaf-sajda-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #b91c1c;
+  font-weight: 700;
+  margin: 0 3px;
+  vertical-align: baseline;
+}
+
+.mushaf-sajda-label {
+  font-family: var(--font-ui, sans-serif);
+  font-size: 0.56em;
+  font-weight: 700;
+  background: rgba(185, 28, 28, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(185, 28, 28, 0.35);
+  padding: 0 5px;
+  border-radius: 99px;
+  vertical-align: middle;
+  line-height: 1.45;
+}
+
+.header-sajda-flag {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.mushaf-hizb-mark {
+  color: #b45309;
+  font-weight: 700;
+  font-size: 0.95em;
+  margin-left: 3px;
+}
+
+.mushaf-juz-mark {
+  display: inline-block;
+  font-family: var(--font-ui, sans-serif);
+  font-size: 0.52em;
+  font-weight: 700;
+  background: linear-gradient(135deg, #b45309, #d97706);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 99px;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1.4;
+}
+
+.mushaf-sekte-mark {
+  display: inline-block;
+  font-size: 0.54em;
+  font-weight: 700;
+  color: #0f766e;
+  background: rgba(15, 118, 110, 0.12);
+  border: 1px solid rgba(15, 118, 110, 0.35);
+  border-radius: 6px;
+  padding: 0 4px;
+  margin: 0 2px;
+  vertical-align: super;
+  line-height: 1.3;
+}
+
+.waqf-sign {
+  color: #9f1239;
+  font-weight: 700;
+  cursor: help;
+}
+
+.mushaf-legend-btn {
+  background: var(--bg-surface-soft, rgba(0, 0, 0, 0.04));
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mushaf-legend-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mushaf-legend-popover {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface-soft, #f7f2e4);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mushaf-legend-popover.hidden {
+  display: none;
+}
+
+.meal-sign-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.meal-sign-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  line-height: 1.35;
+}
+
+.meal-sign-sajda {
+  background: rgba(185, 28, 28, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(185, 28, 28, 0.35);
+}
+
+.meal-sign-sekte {
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+  border: 1px solid rgba(15, 118, 110, 0.3);
+}
+
+.meal-sign-juz {
+  background: rgba(180, 83, 9, 0.14);
+  color: #92400e;
+  border: 1px solid rgba(180, 83, 9, 0.32);
+}
+
+.meal-sign-hizb {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.herkul-meal-verse.is-sajda-verse {
+  border-left: 3px solid #b91c1c;
+  background: rgba(185, 28, 28, 0.04);
+}
+
+[data-theme="dark"] .mushaf-sajda-mark,
+[data-theme="dark"] .mushaf-sajda-label,
+[data-theme="dark"] .header-sajda-flag,
+[data-theme="dark"] .meal-sign-sajda,
+[data-theme="dark"] .waqf-sign {
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .mushaf-sekte-mark,
+[data-theme="dark"] .meal-sign-sekte {
+  color: #5eead4;
+}
+
+/* ===== Kıvrılan sayfa (sürükle & bırak, gerçekçi 2-sayfa kitap fiziği) ===== */
 .curl-root { position: absolute; z-index: 60; overflow: hidden; pointer-events: none; }
-.curl-clone { background: var(--bg, #fbf6e9); }
+.curl-clone { background: var(--bg-canvas, #fbf6e9); }
 .curl-front { position: absolute; inset: 0; }
 .curl-flap { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; }
-.curl-flap-back { position: absolute; top: 0; left: 0; background: #f4ecd6; overflow: hidden; }
-.curl-flap-back::after { content: ''; position: absolute; inset: 0; background: rgba(214, 196, 150, 0.22); }
-.curl-strip-wrap { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; }
+.curl-flap-back { position: absolute; top: 0; left: 0; background: var(--bg-surface, #f8f2e2); overflow: hidden; }
+.curl-flap-back::after { content: ''; position: absolute; inset: 0; background: rgba(196, 178, 132, 0.1); pointer-events: none; }
+[data-theme="dark"] .curl-flap-back::after { background: rgba(0, 0, 0, 0.18); }
+.curl-spine-crease {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(0,0,0,0), rgba(0,0,0,0.16) 48%, rgba(0,0,0,0.22) 50%, rgba(0,0,0,0.14) 52%, rgba(0,0,0,0));
+}
+.curl-strip-wrap { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; }
 .curl-strip { position: absolute; top: -6000px; height: 12000px; }
-.curl-strip-flap { left: -110px; width: 110px; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 55%, rgba(0,0,0,0.38) 100%); }
-.curl-strip-under { left: 0; width: 90px; background: linear-gradient(to right, rgba(0,0,0,0.42), rgba(0,0,0,0)); }
+.curl-strip-flap { left: -120px; width: 120px; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.24) 58%, rgba(0,0,0,0.34) 100%); }
+.curl-strip-under { left: 0; width: 100px; background: linear-gradient(to right, rgba(0,0,0,0.4), rgba(0,0,0,0)); }
 #versesContent { touch-action: pan-y; }
 body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+
+
+/* ===== Ayet Video Klip Stüdyosu Modal ===== */
+.clip-modal-card {
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.clip-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px 18px;
+}
+
+.clip-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.clip-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.clip-select {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-soft, #f6f2e8);
+  color: var(--ink-primary);
+  font-size: 0.82rem;
+}
+
+.clip-toggles-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.82rem;
+  color: var(--ink-primary);
+}
+
+.clip-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.clip-preview-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+  padding: 10px;
+  min-height: 210px;
+}
+
+#clipPreviewCanvas {
+  max-width: 100%;
+  max-height: 310px;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.clip-progress-wrap {
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.clip-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #d4af5a);
+  transition: width 120ms linear;
+}
+
+.clip-status-text {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.clip-action-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.clip-primary-btn {
+  padding: 10px 18px;
+  border-radius: 99px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.clip-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.clip-cancel-btn {
+  padding: 10px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-primary);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.clip-result-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+#clipResultVideo {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 10px;
+  background: #000;
+}
+
+.clip-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: #1f5e43;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 520px) {
+  .clip-controls-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.clip-modal-card .modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.clip-modal-card .modal-head h2 {
+  margin: 0 0 3px;
+  font-size: 1.08rem;
+}
+
+.clip-modal-card .modal-head .modal-subtitle {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 860px) {
+  .topbar-utility-btns {
+    gap: 3px;
+  }
+
+  .topbar-utility-btns .icon-btn,
+  .topbar-utility-btns .aa-settings-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
+
+  .topbar-left {
+    gap: 4px;
+  }
+
+  .page-stepper-inline {
+    padding: 2px 4px;
+    gap: 2px;
+  }
+
+  .page-stepper-inline .page-total-label {
+    font-size: 0.72rem;
+  }
+
+  .surah-trigger-btn {
+    padding: 4px 7px;
+    font-size: 0.78rem;
+  }
+}

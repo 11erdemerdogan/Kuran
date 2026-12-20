@@ -1,0 +1,641 @@
+/**
+ * Kur'ân-ı Kerîm — İstemci Tarafı Video Klip Oluşturucu (Sıfır Sunucu / Sıfır Repo Boyutu)
+ *
+ * Seçilen ayet aralığını seçili karinin sesiyle, Ok Takipli (kelime vurgulu + oklu) ve
+ * isteğe bağlı Türkçe mealiyle tarayıcı içinde <canvas> + MediaRecorder kullanarak
+ * video klip (MP4/WebM) olarak kaydeder ve indirir.
+ */
+
+import {
+  getSurahMeta,
+  getReciterById,
+  getTranslationName,
+  tokenizeArabicWords,
+  computeArabicWordWeight,
+  toArabicDigits
+} from './data.js';
+import { buildAudioCandidates } from './player.js';
+
+const THEMES = {
+  krem: {
+    bgTop: '#fbf6e9',
+    bgBot: '#efe4c8',
+    frame: '#b89448',
+    header: '#1f5e43',
+    arabic: '#1b1a17',
+    activeBg: 'rgba(196, 146, 38, 0.28)',
+    activeText: '#0f4c36',
+    pointer: '#c92a2a',
+    meal: '#3d372c',
+    sub: '#756a54',
+    barBg: 'rgba(0,0,0,0.08)',
+    barFill: '#1f5e43'
+  },
+  zumrut: {
+    bgTop: '#0d2b22',
+    bgBot: '#071913',
+    frame: '#d4af5a',
+    header: '#e6c87a',
+    arabic: '#f9f5eb',
+    activeBg: 'rgba(212, 175, 90, 0.30)',
+    activeText: '#ffe599',
+    pointer: '#f59e0b',
+    meal: '#d7e5df',
+    sub: '#8fb2a4',
+    barBg: 'rgba(255,255,255,0.12)',
+    barFill: '#d4af5a'
+  },
+  gece: {
+    bgTop: '#14171f',
+    bgBot: '#090b10',
+    frame: '#c9a353',
+    header: '#e2c275',
+    arabic: '#f5f2ea',
+    activeBg: 'rgba(201, 163, 83, 0.28)',
+    activeText: '#ffd97d',
+    pointer: '#ef4444',
+    meal: '#cfd6e2',
+    sub: '#8c96a8',
+    barBg: 'rgba(255,255,255,0.12)',
+    barFill: '#c9a353'
+  }
+};
+
+const FORMATS = {
+  '9:16': { w: 720, h: 1280, label: 'Dikey (Reels / Shorts)' },
+  '1:1': { w: 720, h: 720, label: 'Kare (Instagram)' },
+  '16:9': { w: 1280, h: 720, label: 'Yatay (YouTube)' }
+};
+
+function wrapLtrLines(ctx, text, maxWidth) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/**
+ * Arapça kelimeleri RTL satırlara böler ve her kelimenin (x, y, w, h) kutusunu döndürür.
+ */
+function layoutRtlWords(ctx, words, centerX, startY, maxWidth, lineHeight, spaceWidth) {
+  const rows = [];
+  let cur = [];
+  let curW = 0;
+
+  for (let i = 0; i < words.length; i++) {
+    const w = ctx.measureText(words[i]).width;
+    const addW = cur.length ? w + spaceWidth : w;
+    if (cur.length && curW + addW > maxWidth) {
+      rows.push({ items: cur, totalW: curW });
+      cur = [{ idx: i, text: words[i], w }];
+      curW = w;
+    } else {
+      cur.push({ idx: i, text: words[i], w });
+      curW += addW;
+    }
+  }
+  if (cur.length) rows.push({ items: cur, totalW: curW });
+
+  const positioned = [];
+  rows.forEach((row, rIdx) => {
+    // RTL: ilk kelime satırın sağında başlar
+    let rightEdge = centerX + row.totalW / 2;
+    const y = startY + rIdx * lineHeight;
+    for (const item of row.items) {
+      const xLeft = rightEdge - item.w;
+      positioned.push({
+        idx: item.idx,
+        text: item.text,
+        xLeft,
+        xCenter: xLeft + item.w / 2,
+        y,
+        w: item.w
+      });
+      rightEdge = xLeft - spaceWidth;
+    }
+  });
+
+  return { positioned, totalHeight: rows.length * lineHeight };
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function pickSupportedMime() {
+  if (typeof MediaRecorder === 'undefined') return '';
+  const candidates = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+  for (const m of candidates) {
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return '';
+}
+
+async function fetchAyahAudioBuffer(audioCtx, reciter, ayah) {
+  const candidates = buildAudioCandidates(reciter, ayah);
+  let lastErr = null;
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) continue;
+      const arr = await res.arrayBuffer();
+      const buf = await audioCtx.decodeAudioData(arr);
+      if (buf && buf.duration > 0.1) return buf;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('Ayet sesi indirilemedi (CORS veya bağlantı hatası).');
+}
+
+export class ClipStudio {
+  constructor({ getContext, onBeforeRecord, onToast }) {
+    this.getContext = getContext;
+    this.onBeforeRecord = onBeforeRecord;
+    this.onToast = onToast;
+
+    this.modal = document.getElementById('clipModal');
+    this.closeBtn = document.getElementById('closeClipModalBtn');
+    this.startSel = document.getElementById('clipStartAyah');
+    this.endSel = document.getElementById('clipEndAyah');
+    this.formatSel = document.getElementById('clipFormat');
+    this.themeSel = document.getElementById('clipTheme');
+    this.okCheck = document.getElementById('clipShowOk');
+    this.mealCheck = document.getElementById('clipShowMeal');
+    this.reciterLabel = document.getElementById('clipReciterInfo');
+    this.canvas = document.getElementById('clipPreviewCanvas');
+    this.statusEl = document.getElementById('clipStatusText');
+    this.progressWrap = document.getElementById('clipProgressWrap');
+    this.progressFill = document.getElementById('clipProgressFill');
+    this.recordBtn = document.getElementById('clipRecordBtn');
+    this.cancelBtn = document.getElementById('clipCancelBtn');
+    this.resultWrap = document.getElementById('clipResultWrap');
+    this.resultVideo = document.getElementById('clipResultVideo');
+    this.downloadLink = document.getElementById('clipDownloadLink');
+
+    this.ayahs = [];
+    this.isRecording = false;
+    this.abortFlag = false;
+    this.activeRecorder = null;
+    this.activeAudioCtx = null;
+    this.lastBlobUrl = null;
+
+    this._bind();
+  }
+
+  _bind() {
+    if (!this.modal) return;
+    this.closeBtn?.addEventListener('click', () => this.close());
+    this.modal.addEventListener('click', (e) => {
+      if (e.target === this.modal && !this.isRecording) this.close();
+    });
+
+    const onOptChange = () => {
+      const sIdx = Number(this.startSel.value) || 0;
+      let eIdx = Number(this.endSel.value) || sIdx;
+      if (eIdx < sIdx) {
+        eIdx = sIdx;
+        this.endSel.value = String(eIdx);
+      }
+      if (eIdx - sIdx > 4) {
+        eIdx = sIdx + 4;
+        this.endSel.value = String(eIdx);
+      }
+      this.renderPreviewFrame();
+    };
+
+    [this.startSel, this.endSel, this.formatSel, this.themeSel, this.okCheck, this.mealCheck].forEach((el) => {
+      el?.addEventListener('change', onOptChange);
+    });
+
+    this.recordBtn?.addEventListener('click', () => this.startExport());
+    this.cancelBtn?.addEventListener('click', () => this.cancelExport());
+  }
+
+  open(initialIndex = 0) {
+    const ctx = this.getContext();
+    const list = ctx.ayahs || [];
+    if (!list.length) {
+      this.onToast?.('Klip oluşturmak için önce bir sayfa yüklenmesini bekleyin.');
+      return;
+    }
+
+    this.ayahs = list;
+    const reciter = getReciterById(ctx.reciterId);
+    const mealName = getTranslationName(ctx.translationId).replace(' (Varsayılan)', '');
+    if (this.reciterLabel) {
+      this.reciterLabel.textContent = `Kari: ${reciter?.name || 'Seçili Kari'} · Meal: ${mealName}`;
+    }
+
+    const optsHtml = list
+      .map((a, idx) => {
+        const meta = getSurahMeta(a.surahNumber);
+        return `<option value="${idx}">${meta.tr} ${a.numberInSurah}. Ayet</option>`;
+      })
+      .join('');
+    this.startSel.innerHTML = optsHtml;
+    this.endSel.innerHTML = optsHtml;
+
+    const clamped = Math.max(0, Math.min(list.length - 1, Number(initialIndex) || 0));
+    this.startSel.value = String(clamped);
+    this.endSel.value = String(clamped);
+
+    this.resultWrap?.classList.add('hidden');
+    this.progressWrap?.classList.add('hidden');
+    this.statusEl.textContent = 'Önizleme hazır. Klibi oluşturmak için aşağıdaki düğmeye basın.';
+
+    this.modal.classList.remove('hidden');
+    this.renderPreviewFrame();
+  }
+
+  close() {
+    if (this.isRecording) {
+      this.cancelExport();
+    }
+    this.modal?.classList.add('hidden');
+  }
+
+  _getSelectedAyahs() {
+    const s = Math.max(0, Number(this.startSel?.value) || 0);
+    const e = Math.max(s, Math.min(this.ayahs.length - 1, Number(this.endSel?.value) || s));
+    return this.ayahs.slice(s, e + 1);
+  }
+
+  _drawFrame(ayah, activeWordIdx, overallProgress) {
+    const fmt = FORMATS[this.formatSel?.value] || FORMATS['9:16'];
+    const th = THEMES[this.themeSel?.value] || THEMES.krem;
+    const showOk = Boolean(this.okCheck?.checked);
+    const showMeal = Boolean(this.mealCheck?.checked);
+    const ctxInfo = this.getContext();
+    const mealName = getTranslationName(ctxInfo.translationId).replace(' (Varsayılan)', '');
+    const reciter = getReciterById(ctxInfo.reciterId);
+
+    const canvas = this.canvas;
+    if (canvas.width !== fmt.w || canvas.height !== fmt.h) {
+      canvas.width = fmt.w;
+      canvas.height = fmt.h;
+    }
+    const ctx = canvas.getContext('2d');
+    const W = fmt.w;
+    const H = fmt.h;
+
+    // Arka plan gradyanı
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, th.bgTop);
+    grad.addColorStop(1, th.bgBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Çift tezhip çerçevesi
+    const pad = Math.round(Math.min(W, H) * 0.045);
+    ctx.strokeStyle = th.frame;
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 22);
+    ctx.stroke();
+
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.55;
+    drawRoundedRect(ctx, pad + 10, pad + 10, W - (pad + 10) * 2, H - (pad + 10) * 2, 16);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    const meta = getSurahMeta(ayah.surahNumber);
+
+    // Üst başlık: Sure adı & Ayet numarası
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = th.header;
+    const headerFontPx = Math.round(Math.min(W, H) * 0.036);
+    ctx.font = `700 ${headerFontPx}px "Inter", system-ui, sans-serif`;
+    ctx.fillText(
+      `${meta.tr} Suresi · ${ayah.numberInSurah}. Ayet`,
+      W / 2,
+      pad + 46
+    );
+
+    ctx.fillStyle = th.sub;
+    ctx.font = `500 ${Math.round(headerFontPx * 0.68)}px "Inter", system-ui, sans-serif`;
+    ctx.fillText(reciter?.name || '', W / 2, pad + 46 + Math.round(headerFontPx * 1.15));
+
+    // Arapça kelimeleri hazırla ve sığdır
+    const words = tokenizeArabicWords(ayah.arabic);
+    const wordsWithEnd = [...words, `﴿${toArabicDigits(ayah.numberInSurah)}﴾`];
+    const maxArWidth = W - pad * 2 - 72;
+    const arAreaTop = pad + 108;
+    const arAreaHeight = showMeal ? H * 0.44 : H * 0.64;
+
+    let arFontPx = Math.round(Math.min(W, H) * (H > W ? 0.072 : 0.068));
+    let layout = null;
+    while (arFontPx >= 24) {
+      ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
+      const lh = Math.round(arFontPx * 1.75);
+      const sp = Math.round(arFontPx * 0.34);
+      layout = layoutRtlWords(ctx, wordsWithEnd, W / 2, arAreaTop, maxArWidth, lh, sp);
+      if (layout.totalHeight <= arAreaHeight) break;
+      arFontPx -= 3;
+    }
+
+    const arBlockOffsetY = Math.max(0, (arAreaHeight - layout.totalHeight) / 2);
+    ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Kelimeleri çiz
+    for (const item of layout.positioned) {
+      const yPos = item.y + arBlockOffsetY + arFontPx * 0.6;
+      const isCurrent = showOk && item.idx === activeWordIdx && item.idx < words.length;
+      if (isCurrent) {
+        ctx.fillStyle = th.activeBg;
+        drawRoundedRect(ctx, item.xLeft - 8, yPos - arFontPx * 0.58, item.w + 16, arFontPx * 1.15, 10);
+        ctx.fill();
+
+        // Ok Takibi kırmızı/altın ok ucu (kelimenin hemen üstünde)
+        ctx.fillStyle = th.pointer;
+        const ax = item.xCenter;
+        const ay = yPos - arFontPx * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay + 12);
+        ctx.lineTo(ax - 9, ay - 4);
+        ctx.lineTo(ax + 9, ay - 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = isCurrent ? th.activeText : th.arabic;
+      ctx.fillText(item.text, item.xCenter, yPos);
+    }
+
+    // Türkçe Meal (isteğe bağlı)
+    if (showMeal && ayah.translation) {
+      const mealTop = arAreaTop + arAreaHeight + 20;
+      const maxMealW = W - pad * 2 - 84;
+      const mealAvailH = H - pad - 88 - mealTop;
+
+      // İnce ayırıcı çizgi
+      ctx.strokeStyle = th.frame;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.25, mealTop - 10);
+      ctx.lineTo(W * 0.75, mealTop - 10);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      let mealFontPx = Math.round(Math.min(W, H) * 0.032);
+      let mealLines = [];
+      while (mealFontPx >= 14) {
+        ctx.font = `400 ${mealFontPx}px "Inter", system-ui, sans-serif`;
+        mealLines = wrapLtrLines(ctx, `"${ayah.translation}"`, maxMealW);
+        if (mealLines.length * mealFontPx * 1.48 <= mealAvailH) break;
+        mealFontPx -= 2;
+      }
+
+      ctx.fillStyle = th.meal;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const mealLH = Math.round(mealFontPx * 1.48);
+      mealLines.forEach((ln, i) => {
+        ctx.fillText(ln, W / 2, mealTop + 8 + i * mealLH);
+      });
+
+      ctx.fillStyle = th.sub;
+      ctx.font = `600 ${Math.max(12, Math.round(mealFontPx * 0.72))}px "Inter", system-ui, sans-serif`;
+      ctx.fillText(`— ${mealName}`, W / 2, Math.min(H - pad - 56, mealTop + 14 + mealLines.length * mealLH));
+    }
+
+    // Alt ilerleme çubuğu
+    const barW = W - pad * 2 - 80;
+    const barX = (W - barW) / 2;
+    const barY = H - pad - 28;
+    ctx.fillStyle = th.barBg;
+    drawRoundedRect(ctx, barX, barY, barW, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = th.barFill;
+    drawRoundedRect(ctx, barX, barY, Math.max(6, barW * Math.max(0, Math.min(1, overallProgress))), 6, 3);
+    ctx.fill();
+  }
+
+  renderPreviewFrame() {
+    const selected = this._getSelectedAyahs();
+    if (!selected.length) return;
+    this._drawFrame(selected[0], 0, 0.35);
+  }
+
+  cancelExport() {
+    this.abortFlag = true;
+    try {
+      if (this.activeRecorder && this.activeRecorder.state !== 'inactive') {
+        this.activeRecorder.stop();
+      }
+    } catch {
+      // yok say
+    }
+    try {
+      this.activeAudioCtx?.close();
+    } catch {
+      // yok say
+    }
+    this.activeAudioCtx = null;
+    this.activeRecorder = null;
+    this.isRecording = false;
+    this.recordBtn.disabled = false;
+    this.cancelBtn.classList.add('hidden');
+    this.statusEl.textContent = 'Klip oluşturma iptal edildi.';
+  }
+
+  async startExport() {
+    if (this.isRecording) return;
+    const selected = this._getSelectedAyahs();
+    if (!selected.length) return;
+
+    const mimeType = pickSupportedMime();
+    if (!mimeType || !this.canvas.captureStream) {
+      this.statusEl.textContent = 'Tarayıcınız video klip kaydını (MediaRecorder) desteklemiyor.';
+      return;
+    }
+
+    this.onBeforeRecord?.();
+    this.isRecording = true;
+    this.abortFlag = false;
+    this.recordBtn.disabled = true;
+    this.cancelBtn.classList.remove('hidden');
+    this.resultWrap.classList.add('hidden');
+    this.progressWrap.classList.remove('hidden');
+    this.progressFill.style.width = '5%';
+
+    const ctxInfo = this.getContext();
+    const reciter = getReciterById(ctxInfo.reciterId);
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    this.activeAudioCtx = audioCtx;
+
+    try {
+      this.statusEl.textContent = `Ses dosyaları indiriliyor (${selected.length} ayet)...`;
+      const segments = [];
+      let totalDur = 0;
+
+      for (let i = 0; i < selected.length; i++) {
+        if (this.abortFlag) return;
+        const ayah = selected[i];
+        const buf = await fetchAyahAudioBuffer(audioCtx, reciter, ayah);
+        const words = tokenizeArabicWords(ayah.arabic);
+        const weights = words.map((w, idx) => computeArabicWordWeight(w, idx === words.length - 1));
+        const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+        let acc = 0;
+        const thresholds = weights.map((w) => {
+          acc += w;
+          return acc / sumW;
+        });
+        segments.push({
+          ayah,
+          buf,
+          startSec: totalDur,
+          endSec: totalDur + buf.duration,
+          thresholds
+        });
+        totalDur += buf.duration;
+        this.progressFill.style.width = `${Math.round(((i + 1) / selected.length) * 20)}%`;
+      }
+
+      if (this.abortFlag) return;
+
+      this.statusEl.textContent = `Video kaydediliyor (${Math.ceil(totalDur)} sn)...`;
+      const dest = audioCtx.createMediaStreamDestination();
+      const videoStream = this.canvas.captureStream(30);
+      const combinedStream = new MediaStream([
+        ...videoStream.getVideoTracks(),
+        ...dest.stream.getAudioTracks()
+      ]);
+
+      const chunks = [];
+      const recorder = new MediaRecorder(combinedStream, {
+        mimeType,
+        videoBitsPerSecond: 2_800_000
+      });
+      this.activeRecorder = recorder;
+
+      const donePromise = new Promise((resolve) => {
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+        recorder.onstop = () => resolve();
+      });
+
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      const startAt = audioCtx.currentTime + 0.08;
+      const sources = [];
+      for (const seg of segments) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = seg.buf;
+        src.connect(dest);
+        src.start(startAt + seg.startSec);
+        sources.push(src);
+      }
+
+      recorder.start(250);
+
+      // 30fps senkron çizim döngüsü
+      await new Promise((resolve) => {
+        const tick = () => {
+          if (this.abortFlag) {
+            resolve();
+            return;
+          }
+          const elapsed = Math.max(0, audioCtx.currentTime - startAt);
+          const pct = Math.min(1, elapsed / Math.max(0.1, totalDur));
+          const seg =
+            segments.find((s) => elapsed >= s.startSec && elapsed < s.endSec) ||
+            segments[segments.length - 1];
+          const localP = Math.max(
+            0,
+            Math.min(1, (elapsed - seg.startSec) / Math.max(0.05, seg.endSec - seg.startSec))
+          );
+          let wIdx = seg.thresholds.findIndex((th) => localP <= th);
+          if (wIdx < 0) wIdx = Math.max(0, seg.thresholds.length - 1);
+
+          this._drawFrame(seg.ayah, wIdx, pct);
+          this.progressFill.style.width = `${Math.round(20 + pct * 80)}%`;
+
+          if (elapsed >= totalDur + 0.15) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      });
+
+      sources.forEach((s) => {
+        try {
+          s.stop();
+        } catch {
+          // yok say
+        }
+      });
+
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+      await donePromise;
+
+      if (this.abortFlag) return;
+
+      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(chunks, { type: mimeType });
+      if (this.lastBlobUrl) URL.revokeObjectURL(this.lastBlobUrl);
+      this.lastBlobUrl = URL.createObjectURL(blob);
+
+      const firstMeta = getSurahMeta(selected[0].surahNumber);
+      const lastAyah = selected[selected.length - 1];
+      const fileName = `kuran_${firstMeta.tr.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${selected[0].numberInSurah}${selected.length > 1 ? '-' + lastAyah.numberInSurah : ''}.${ext}`;
+
+      this.resultVideo.src = this.lastBlobUrl;
+      this.downloadLink.href = this.lastBlobUrl;
+      this.downloadLink.download = fileName;
+      this.resultWrap.classList.remove('hidden');
+      this.statusEl.textContent = 'Klip hazır! Aşağıdan izleyebilir veya indirebilirsiniz.';
+      this.downloadLink.click();
+      this.onToast?.('Video klip oluşturuldu ve indirildi.');
+    } catch (err) {
+      if (!this.abortFlag) {
+        this.statusEl.textContent = `Klip oluşturulamadı: ${err?.message || 'Bilinmeyen hata'}`;
+      }
+    } finally {
+      try {
+        await audioCtx.close();
+      } catch {
+        // yok say
+      }
+      this.activeAudioCtx = null;
+      this.activeRecorder = null;
+      this.isRecording = false;
+      this.recordBtn.disabled = false;
+      this.cancelBtn.classList.add('hidden');
+    }
+  }
+}
