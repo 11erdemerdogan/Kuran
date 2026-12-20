@@ -3390,7 +3390,7 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
 
   const openLanding = () => {
     const lr = state.prefs.lastRead;
-    const hasPos = Boolean(state.prefs.hasSavedReading && lr && (lr.page > 1 || lr.surah > 1 || lr.ayah > 1));
+    const hasPos = Boolean(lr && (lr.page > 1 || lr.surah > 1 || lr.ayah > 1 || state.prefs.hasSavedReading));
     syncResumeCard(lr, hasPos);
     screen?.classList.remove('hidden', 'landing-leaving');
   };
@@ -3416,7 +3416,7 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
       if (resumeSelect) resumeSelect.value = 'auto';
       savePrefs(state.prefs);
     }
-    const lr = state.prefs.lastRead || savedLastRead || { page: 1, surah: 1, ayah: 1 };
+    const lr = savedLastRead || state.prefs.lastRead || { page: 1, surah: 1, ayah: 1 };
     closeLanding();
     if (isPageBasedMode(state.prefs.viewMode)) {
       loadPage(lr.page || 1, lr.surah || null, lr.ayah || null, true);
@@ -3437,6 +3437,8 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
   });
 
   document.getElementById('landingEnterBtn')?.addEventListener('click', () => {
+    state.prefs.hasSavedReading = true;
+    savePrefs(state.prefs);
     closeLanding();
   });
 
@@ -3470,13 +3472,9 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
     });
   });
 
-  // İlk açılış akışı: URL hash yoksa açılış tercihine göre karar ver
-  const hasExplicitHash = Boolean(window.location.hash && window.location.hash.length > 1);
+  // Açılış akışı: 'auto' ise doğrudan kaldığı yerden aç, 'start' ise 1. sayfadan aç, 'ask' ise Giriş Sayfası + sor
   const behavior = state.prefs.resumeBehavior || 'ask';
 
-  if (hasExplicitHash) {
-    return 'hash';
-  }
   if (behavior === 'auto' && hadSavedReading && savedLastRead) {
     const meta = getSurahMeta(savedLastRead.surah || 1);
     showToast(`Kaldığınız yerden devam ediliyor: ${meta.tr} · Sayfa ${savedLastRead.page}`);
@@ -3486,7 +3484,7 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
     return 'start';
   }
 
-  // Varsayılan ('ask'): Giriş sayfasını göster (kayıtlı yer varsa "Kaldığınız yerden devam edelim mi?" sorar)
+  // Varsayılan ('ask'): Her açılışta Giriş Sayfasını göster; kayıtlı yer varsa "Kaldığınız yerden devam edelim mi?" sorar
   syncResumeCard(savedLastRead, hadSavedReading);
   screen?.classList.remove('hidden');
   return 'landing';
@@ -3498,9 +3496,8 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
 function init() {
   const savedLastRead = state.prefs.lastRead ? { ...state.prefs.lastRead } : null;
   const hadSavedReading = Boolean(
-    state.prefs.hasSavedReading &&
-      savedLastRead &&
-      (savedLastRead.page > 1 || savedLastRead.surah > 1 || savedLastRead.ayah > 1)
+    savedLastRead &&
+      (savedLastRead.page > 1 || savedLastRead.surah > 1 || savedLastRead.ayah > 1 || state.prefs.hasSavedReading)
   );
 
   populateTranslationSelect();
@@ -3527,16 +3524,20 @@ function init() {
 
   if (startupDecision === 'auto-resume' && savedLastRead) {
     if (isPageBasedMode(state.prefs.viewMode)) {
-      loadPage(savedLastRead.page || 1, savedLastRead.surah || null, savedLastRead.ayah || null, false);
+      loadPage(savedLastRead.page || 1, savedLastRead.surah || null, savedLastRead.ayah || null, true);
     } else {
-      loadSurah(savedLastRead.surah || 1, savedLastRead.ayah || 1, false);
+      loadSurah(savedLastRead.surah || 1, savedLastRead.ayah || 1, true);
     }
+  } else if (startupDecision === 'start') {
+    if (isPageBasedMode(state.prefs.viewMode)) loadPage(1, 1, 1, true);
+    else loadSurah(1, 1, true);
   } else {
-    const route = parseRouteFromHash();
-    if (route.type === 'page') {
-      loadPage(route.page, null, null, false);
+    // Giriş ekranı açıkken arka planda kaldığı sayfayı (veya 1. sayfayı) hazırla ama lastRead'i ezme
+    const bgPage = hadSavedReading && savedLastRead?.page ? savedLastRead.page : 1;
+    if (isPageBasedMode(state.prefs.viewMode)) {
+      loadPage(bgPage, null, null, false);
     } else {
-      loadSurah(route.surah, route.ayah, false);
+      loadSurah(hadSavedReading && savedLastRead?.surah ? savedLastRead.surah : 1, null, false);
     }
   }
 
