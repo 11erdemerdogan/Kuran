@@ -190,6 +190,7 @@ export class ClipStudio {
     this.endSel = document.getElementById('clipEndAyah');
     this.formatSel = document.getElementById('clipFormat');
     this.themeSel = document.getElementById('clipTheme');
+    this.layoutModeSel = document.getElementById('clipLayoutMode');
     this.okCheck = document.getElementById('clipShowOk');
     this.mealCheck = document.getElementById('clipShowMeal');
     this.reciterLabel = document.getElementById('clipReciterInfo');
@@ -247,7 +248,7 @@ export class ClipStudio {
       this.renderPreviewFrame();
     };
 
-    [this.startSel, this.endSel, this.formatSel, this.themeSel, this.okCheck, this.mealCheck].forEach((el) => {
+    [this.startSel, this.endSel, this.formatSel, this.themeSel, this.layoutModeSel, this.okCheck, this.mealCheck].forEach((el) => {
       el?.addEventListener('change', onOptChange);
     });
 
@@ -494,10 +495,232 @@ export class ClipStudio {
     ctx.fill();
   }
 
+  /**
+   * Tüm seçili ayetleri tek ekranda Mushaf akışıyla birlikte çizer;
+   * Ok Takibi ilk ayetten son ayete kadar tüm kelimeler üzerinde kesintisiz akar.
+   */
+  _drawAllAyahsFrame(selectedAyahs, activeAyahIdx, activeWordIdx, overallProgress) {
+    const fmt = FORMATS[this.formatSel?.value] || FORMATS['9:16'];
+    const th = THEMES[this.themeSel?.value] || THEMES.krem;
+    const showOk = Boolean(this.okCheck?.checked);
+    const showMeal = Boolean(this.mealCheck?.checked);
+    const ctxInfo = this.getContext();
+    const mealName = getTranslationName(ctxInfo.translationId).replace(' (Varsayılan)', '');
+    const reciter = getReciterById(ctxInfo.reciterId);
+
+    const canvas = this.canvas;
+    if (canvas.width !== fmt.w || canvas.height !== fmt.h) {
+      canvas.width = fmt.w;
+      canvas.height = fmt.h;
+    }
+    const ctx = canvas.getContext('2d');
+    const W = fmt.w;
+    const H = fmt.h;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, th.bgTop);
+    grad.addColorStop(1, th.bgBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    const pad = Math.round(Math.min(W, H) * 0.045);
+    ctx.strokeStyle = th.frame;
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 22);
+    ctx.stroke();
+
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.55;
+    drawRoundedRect(ctx, pad + 10, pad + 10, W - (pad + 10) * 2, H - (pad + 10) * 2, 16);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    const firstAyah = selectedAyahs[0];
+    const lastAyah = selectedAyahs[selectedAyahs.length - 1];
+    const activeAyah = selectedAyahs[Math.max(0, Math.min(selectedAyahs.length - 1, activeAyahIdx))] || firstAyah;
+    const meta = getSurahMeta(firstAyah.surahNumber);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = th.header;
+    const headerFontPx = Math.round(Math.min(W, H) * 0.035);
+    ctx.font = `700 ${headerFontPx}px "Inter", system-ui, sans-serif`;
+    const rangeTxt =
+      selectedAyahs.length > 1
+        ? `${meta.tr} Suresi · ${firstAyah.numberInSurah}–${lastAyah.numberInSurah}. Ayetler`
+        : `${meta.tr} Suresi · ${firstAyah.numberInSurah}. Ayet`;
+    ctx.fillText(rangeTxt, W / 2, pad + 44);
+
+    ctx.fillStyle = th.sub;
+    ctx.font = `500 ${Math.round(headerFontPx * 0.66)}px "Inter", system-ui, sans-serif`;
+    ctx.fillText(reciter?.name || '', W / 2, pad + 44 + Math.round(headerFontPx * 1.12));
+
+    // Tüm seçili ayetlerin kelimelerini + ayet sonu gül işaretlerini tek akışta topla
+    const tokens = [];
+    selectedAyahs.forEach((ay, aIdx) => {
+      const ws = tokenizeArabicWords(ay.arabic);
+      ws.forEach((w, wIdx) => {
+        tokens.push({ text: w, ayahIdx: aIdx, wordIdx: wIdx, isEndMark: false });
+      });
+      tokens.push({
+        text: `﴿${toArabicDigits(ay.numberInSurah)}﴾`,
+        ayahIdx: aIdx,
+        wordIdx: -1,
+        isEndMark: true
+      });
+    });
+
+    const maxArWidth = W - pad * 2 - 68;
+    const arAreaTop = pad + 104;
+    const arAreaHeight = showMeal ? H * 0.50 : H * 0.68;
+
+    let arFontPx = Math.round(Math.min(W, H) * (H > W ? 0.064 : 0.060));
+    let layout = null;
+    while (arFontPx >= 15) {
+      ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
+      const lh = Math.round(arFontPx * (arFontPx < 22 ? 1.52 : 1.66));
+      const sp = Math.round(arFontPx * 0.30);
+      layout = layoutRtlWords(
+        ctx,
+        tokens.map((t) => t.text),
+        W / 2,
+        arAreaTop,
+        maxArWidth,
+        lh,
+        sp
+      );
+      if (layout.totalHeight <= arAreaHeight) break;
+      arFontPx -= 2;
+    }
+
+    // Çok fazla ayet seçilip yine de yüksekliği aşarsa aktif kelimeyi dikeyde ortala (akıcı takip)
+    let scrollOffsetY = Math.max(0, (arAreaHeight - layout.totalHeight) / 2);
+    if (layout.totalHeight > arAreaHeight) {
+      const activeTokIdx = tokens.findIndex((t) => t.ayahIdx === activeAyahIdx && t.wordIdx === activeWordIdx);
+      const activePos = layout.positioned[Math.max(0, activeTokIdx)];
+      if (activePos) {
+        const relY = activePos.y - arAreaTop;
+        const desired = arAreaHeight * 0.42 - relY;
+        const minOff = arAreaHeight - layout.totalHeight - 16;
+        scrollOffsetY = Math.max(minOff, Math.min(0, desired));
+      }
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad + 14, arAreaTop - 16, W - (pad + 14) * 2, arAreaHeight + 24);
+    ctx.clip();
+
+    ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (const item of layout.positioned) {
+      const tok = tokens[item.idx];
+      const yPos = item.y + scrollOffsetY + arFontPx * 0.56;
+      const isCurrentWord = showOk && !tok.isEndMark && tok.ayahIdx === activeAyahIdx && tok.wordIdx === activeWordIdx;
+      const isCurrentAyah = tok.ayahIdx === activeAyahIdx;
+
+      if (isCurrentWord) {
+        ctx.fillStyle = th.activeBg;
+        drawRoundedRect(ctx, item.xLeft - 5, yPos - arFontPx * 0.54, item.w + 10, arFontPx * 1.1, 8);
+        ctx.fill();
+
+        ctx.fillStyle = th.pointer;
+        const ax = item.xCenter;
+        const ay = yPos - arFontPx * 0.68;
+        const arrowS = Math.max(4, Math.min(8, Math.round(arFontPx * 0.2)));
+        ctx.beginPath();
+        ctx.moveTo(ax, ay + arrowS + 2);
+        ctx.lineTo(ax - arrowS, ay - 3);
+        ctx.lineTo(ax + arrowS, ay - 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (tok.isEndMark) {
+        ctx.fillStyle = th.frame;
+        ctx.globalAlpha = isCurrentAyah ? 1 : 0.72;
+      } else if (isCurrentWord) {
+        ctx.fillStyle = th.activeText;
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.fillStyle = th.arabic;
+        ctx.globalAlpha = isCurrentAyah ? 1 : 0.76;
+      }
+      ctx.fillText(item.text, item.xCenter, yPos);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // Alt Meal Alanı (okunan ayetin mealini net ve okunaklı gösterir)
+    if (showMeal && activeAyah?.translation) {
+      const mealTop = arAreaTop + arAreaHeight + 16;
+      const maxMealW = W - pad * 2 - 76;
+      const mealAvailH = H - pad - 80 - mealTop;
+
+      ctx.strokeStyle = th.frame;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.25, mealTop - 8);
+      ctx.lineTo(W * 0.75, mealTop - 8);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      const mealString =
+        selectedAyahs.length > 1
+          ? `(${activeAyah.numberInSurah}. Ayet) "${activeAyah.translation}"`
+          : `"${activeAyah.translation}"`;
+
+      let mealFontPx = Math.round(Math.min(W, H) * 0.029);
+      let mealLines = [];
+      while (mealFontPx >= 11) {
+        ctx.font = `400 ${mealFontPx}px "Inter", system-ui, sans-serif`;
+        mealLines = wrapLtrLines(ctx, mealString, maxMealW);
+        if (mealLines.length * mealFontPx * 1.42 <= mealAvailH - 22) break;
+        mealFontPx -= 1;
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad + 18, mealTop, W - (pad + 18) * 2, Math.max(24, mealAvailH));
+      ctx.clip();
+
+      ctx.fillStyle = th.meal;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const mealLH = Math.round(mealFontPx * 1.42);
+      mealLines.forEach((ln, i) => {
+        ctx.fillText(ln, W / 2, mealTop + 6 + i * mealLH);
+      });
+
+      ctx.fillStyle = th.sub;
+      ctx.font = `600 ${Math.max(11, Math.round(mealFontPx * 0.74))}px "Inter", system-ui, sans-serif`;
+      ctx.fillText(`— ${mealName}`, W / 2, Math.min(mealTop + mealAvailH - 18, mealTop + 12 + mealLines.length * mealLH));
+      ctx.restore();
+    }
+
+    // Alt ilerleme çubuğu
+    const barW = W - pad * 2 - 80;
+    const barX = (W - barW) / 2;
+    const barY = H - pad - 28;
+    ctx.fillStyle = th.barBg;
+    drawRoundedRect(ctx, barX, barY, barW, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = th.barFill;
+    drawRoundedRect(ctx, barX, barY, Math.max(6, barW * Math.max(0, Math.min(1, overallProgress))), 6, 3);
+    ctx.fill();
+  }
+
   renderPreviewFrame() {
     const selected = this._getSelectedAyahs();
     if (!selected.length) return;
-    this._drawFrame(selected[0], 0, 0.35);
+    if (this.layoutModeSel?.value === 'all') {
+      this._drawAllAyahsFrame(selected, 0, 0, 0.35);
+    } else {
+      this._drawFrame(selected[0], 0, 0.35);
+    }
   }
 
   cancelExport() {
@@ -622,8 +845,13 @@ export class ClipStudio {
         sources.push(src);
       }
 
+      const isAllMode = this.layoutModeSel?.value === 'all';
       // İlk kareyi kayıttan hemen önce çiz
-      this._drawFrame(segments[0].ayah, 0, 0);
+      if (isAllMode) {
+        this._drawAllAyahsFrame(selected, 0, 0, 0);
+      } else {
+        this._drawFrame(segments[0].ayah, 0, 0);
+      }
       recorder.start(250);
 
       // 30fps senkron çizim döngüsü (setInterval destekli: uzun kliplerde son ayet kesilmez)
@@ -647,9 +875,9 @@ export class ClipStudio {
           }
           const elapsed = Math.max(0, audioCtx.currentTime - startAt);
           const pct = Math.min(1, elapsed / Math.max(0.1, totalDur));
-          const seg =
-            segments.find((s) => elapsed >= s.startSec && elapsed < s.endSec) ||
-            segments[segments.length - 1];
+          let segIdx = segments.findIndex((s) => elapsed >= s.startSec && elapsed < s.endSec);
+          if (segIdx < 0) segIdx = segments.length - 1;
+          const seg = segments[segIdx];
           const localP = Math.max(
             0,
             Math.min(1, (elapsed - seg.startSec) / Math.max(0.05, seg.endSec - seg.startSec))
@@ -657,7 +885,11 @@ export class ClipStudio {
           let wIdx = seg.thresholds.findIndex((th) => localP <= th);
           if (wIdx < 0) wIdx = Math.max(0, seg.thresholds.length - 1);
 
-          this._drawFrame(seg.ayah, wIdx, pct);
+          if (isAllMode) {
+            this._drawAllAyahsFrame(selected, segIdx, wIdx, pct);
+          } else {
+            this._drawFrame(seg.ayah, wIdx, pct);
+          }
           const pctNum = Math.round(pct * 100);
           this.progressFill.style.width = `${Math.round(20 + pct * 80)}%`;
           this.statusEl.textContent = `Kaydediliyor: Ayet ${seg.ayah.numberInSurah} (${firstNum}–${lastNum}) · %${pctNum} — Lütfen sekmede kalın`;

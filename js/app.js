@@ -29,7 +29,7 @@ import {
 import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js';
 import { RecitationPlayer } from './player.js?v=20261220';
 import { HafizlikController } from './hafizlik.js';
-import { ClipStudio } from './clip.js?v=20261220';
+import { ClipStudio } from './clip.js?v=20261220h';
 import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';
 
 const PREFS_KEY = 'kuran_prefs_v3';
