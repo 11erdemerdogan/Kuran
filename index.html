@@ -953,6 +953,21 @@
 
       <div class="clip-modal-body">
         <div class="clip-controls-grid">
+          <div class="clip-field clip-field-wide clip-quick-search-wrap">
+            <span>Hızlı Sure / Ayet Aralığı Bul</span>
+            <div class="clip-quick-search-row">
+              <input
+                type="search"
+                id="clipSurahSearchInput"
+                class="clip-search-input"
+                placeholder="Sure veya aralık yaz (ör. Yasin 1-12, Bakara 255, 18:10-15)..."
+                autocomplete="off"
+                aria-label="Klip için sure veya ayet aralığı ara"
+              />
+              <button type="button" id="clipSurahSearchApplyBtn" class="clip-search-apply-btn">Seç</button>
+            </div>
+            <div class="clip-search-suggestions hidden" id="clipSearchSuggestions" role="listbox" aria-label="Sure ve ayet önerileri"></div>
+          </div>
           <label class="clip-field clip-field-wide">
             <span>Sure (Tüm Sure Ayetleri)</span>
             <select id="clipSurahSelect" class="clip-select"></select>
@@ -1026,6 +1041,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261220r"></script>
+  <script type="module" src="js/app.js?v=20261220s"></script>
 </body>
 </html>

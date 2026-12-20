@@ -185,6 +185,9 @@ export class ClipStudio {
 
     this.modal = document.getElementById('clipModal');
     this.closeBtn = document.getElementById('closeClipModalBtn');
+    this.searchInput = document.getElementById('clipSurahSearchInput');
+    this.searchApplyBtn = document.getElementById('clipSurahSearchApplyBtn');
+    this.searchSuggestions = document.getElementById('clipSearchSuggestions');
     this.surahSel = document.getElementById('clipSurahSelect');
     this.startSel = document.getElementById('clipStartAyah');
     this.endSel = document.getElementById('clipEndAyah');
@@ -215,6 +218,161 @@ export class ClipStudio {
     this._bind();
   }
 
+  _normalizeTr(str) {
+    return String(str || '')
+      .toLocaleLowerCase('tr')
+      .replace(/[âàá]/g, 'a')
+      .replace(/[îìíı]/g, 'i')
+      .replace(/[ûùúü]/g, 'u')
+      .replace(/[ö]/g, 'o')
+      .replace(/[ş]/g, 's')
+      .replace(/[ğ]/g, 'g')
+      .replace(/[ç]/g, 'c')
+      .replace(/['’`-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  _findSurahByToken(token) {
+    const clean = this._normalizeTr(token.replace(/\bsuresi\b/gi, '').replace(/\bayet(leri|i)?\b/gi, '').trim());
+    if (!clean) return null;
+    if (/^\d{1,3}$/.test(clean)) {
+      return SURAHS.find((s) => s.number === Number(clean)) || null;
+    }
+    return (
+      SURAHS.find((s) => this._normalizeTr(s.tr) === clean) ||
+      SURAHS.find((s) => this._normalizeTr(s.tr).startsWith(clean)) ||
+      SURAHS.find((s) => this._normalizeTr(s.tr).includes(clean) || this._normalizeTr(s.meaning).includes(clean)) ||
+      null
+    );
+  }
+
+  _parseQuickQuery(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return null;
+
+    // 1) "2:255-257", "36 1-12", "18:10..15", "2/285-286", "36 1 12"
+    const numRange = text.match(/^(\d{1,3})\s*[:/.\s]+\s*(\d{1,3})\s*(?:[-–—]|\.\.|\s+)\s*(\d{1,3})$/);
+    if (numRange) {
+      const surah = SURAHS.find((s) => s.number === Number(numRange[1]));
+      if (surah) {
+        const a1 = Math.max(1, Math.min(surah.ayahs, Number(numRange[2])));
+        const a2 = Math.max(a1, Math.min(surah.ayahs, Number(numRange[3])));
+        return { surah, startAyah: a1, endAyah: a2, hasAyah: true };
+      }
+    }
+
+    // 2) "Yasin 1-12", "Bakara 255-257", "Kehf 10..20", "Al-i Imran 190 194"
+    const textRange = text.match(/^(.+?)\s*[:/.\s]+\s*(\d{1,3})\s*(?:[-–—]|\.\.|\s+)\s*(\d{1,3})$/);
+    if (textRange) {
+      const surah = this._findSurahByToken(textRange[1]);
+      if (surah) {
+        const a1 = Math.max(1, Math.min(surah.ayahs, Number(textRange[2])));
+        const a2 = Math.max(a1, Math.min(surah.ayahs, Number(textRange[3])));
+        return { surah, startAyah: a1, endAyah: a2, hasAyah: true };
+      }
+    }
+
+    // 3) "2:255", "36 58", "2/255"
+    const numSingle = text.match(/^(\d{1,3})\s*[:/.\s]+\s*(\d{1,3})$/);
+    if (numSingle) {
+      const surah = SURAHS.find((s) => s.number === Number(numSingle[1]));
+      if (surah) {
+        const a = Math.max(1, Math.min(surah.ayahs, Number(numSingle[2])));
+        return { surah, startAyah: a, endAyah: a, hasAyah: true };
+      }
+    }
+
+    // 4) "Bakara 255", "Yasin 58", "Fatiha 5"
+    const textSingle = text.match(/^(.+?)\s*[:/.\s]+\s*(\d{1,3})$/);
+    if (textSingle) {
+      const surah = this._findSurahByToken(textSingle[1]);
+      if (surah) {
+        const a = Math.max(1, Math.min(surah.ayahs, Number(textSingle[2])));
+        return { surah, startAyah: a, endAyah: a, hasAyah: true };
+      }
+    }
+
+    // 5) Yalnızca sure adı veya numarası
+    const surahOnly = this._findSurahByToken(text);
+    if (surahOnly) {
+      return { surah: surahOnly, startAyah: 1, endAyah: null, hasAyah: false };
+    }
+    return null;
+  }
+
+  _renderSearchSuggestions() {
+    if (!this.searchSuggestions || !this.searchInput) return;
+    const raw = this.searchInput.value.trim();
+    if (!raw) {
+      this.searchSuggestions.innerHTML = '';
+      this.searchSuggestions.classList.add('hidden');
+      return;
+    }
+
+    const parsed = this._parseQuickQuery(raw);
+    const items = [];
+
+    if (parsed && parsed.hasAyah) {
+      const rangeText =
+        parsed.startAyah === parsed.endAyah
+          ? `${parsed.startAyah}. Ayet`
+          : `${parsed.startAyah}–${parsed.endAyah}. Ayetler (${parsed.endAyah - parsed.startAyah + 1} ayet)`;
+      items.push(`
+        <button type="button" class="clip-suggest-item is-range" data-clip-surah="${parsed.surah.number}" data-clip-start="${parsed.startAyah}" data-clip-end="${parsed.endAyah}">
+          <strong>✓ ${parsed.surah.number}. ${parsed.surah.tr} · ${rangeText}</strong>
+          <span>Seçmek için tıklayın veya Enter'a basın</span>
+        </button>
+      `);
+    } else {
+      const q = this._normalizeTr(raw);
+      const matches = SURAHS.filter(
+        (s) =>
+          String(s.number) === q ||
+          this._normalizeTr(s.tr).includes(q) ||
+          this._normalizeTr(s.meaning).includes(q)
+      ).slice(0, 6);
+
+      matches.forEach((s) => {
+        items.push(`
+          <button type="button" class="clip-suggest-item" data-clip-surah="${s.number}" data-clip-start="1" data-clip-end="1">
+            <strong>${s.number}. ${s.tr}</strong>
+            <span>${s.ayahs} Ayet</span>
+          </button>
+        `);
+      });
+    }
+
+    if (!items.length) {
+      this.searchSuggestions.innerHTML = `<div class="clip-suggest-empty">Eşleşen sure bulunamadı. Örnek: Yasin 1-12 veya Bakara 255</div>`;
+    } else {
+      this.searchSuggestions.innerHTML = items.join('');
+    }
+    this.searchSuggestions.classList.remove('hidden');
+  }
+
+  async _applyQuickSelection(surahNumber, startAyah = 1, endAyah = null) {
+    if (!surahNumber) return;
+    const meta = getSurahMeta(surahNumber);
+    const sAyah = Math.max(1, Math.min(meta.ayahs, Number(startAyah) || 1));
+    const eAyah = endAyah ? Math.max(sAyah, Math.min(meta.ayahs, Number(endAyah))) : sAyah;
+
+    if (this.searchSuggestions) this.searchSuggestions.classList.add('hidden');
+    if (this.surahSel) this.surahSel.value = String(surahNumber);
+
+    const alreadyLoaded = this.ayahs.length > 0 && Number(this.ayahs[0]?.surahNumber) === Number(surahNumber);
+    if (alreadyLoaded) {
+      this._populateAyahSelects(sAyah, eAyah);
+      const count = eAyah - sAyah + 1;
+      if (this.statusEl) {
+        this.statusEl.textContent = `${meta.tr} ${sAyah === eAyah ? `${sAyah}. ayet` : `${sAyah}–${eAyah}. ayetler (${count} ayet)`} seçildi.`;
+      }
+      this.renderPreviewFrame();
+    } else {
+      await this._loadSurahForClip(surahNumber, sAyah, eAyah);
+    }
+  }
+
   _populateSurahSelect() {
     if (!this.surahSel) return;
     this.surahSel.innerHTML = SURAHS.map(
@@ -229,9 +387,43 @@ export class ClipStudio {
       if (e.target === this.modal && !this.isRecording) this.close();
     });
 
+    const runQuickApply = () => {
+      const parsed = this._parseQuickQuery(this.searchInput?.value);
+      if (parsed) {
+        this._applyQuickSelection(parsed.surah.number, parsed.startAyah, parsed.endAyah || parsed.startAyah);
+      } else if (this.searchInput?.value.trim()) {
+        this.onToast?.('Sure bulunamadı. Örnek: Yasin 1-12 veya Bakara 255');
+      }
+    };
+
+    this.searchInput?.addEventListener('input', () => this._renderSearchSuggestions());
+    this.searchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runQuickApply();
+      } else if (e.key === 'Escape') {
+        this.searchSuggestions?.classList.add('hidden');
+      }
+    });
+    this.searchApplyBtn?.addEventListener('click', () => runQuickApply());
+    this.searchSuggestions?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-clip-surah]');
+      if (!btn) return;
+      const sNum = Number(btn.dataset.clipSurah);
+      const sAyah = Number(btn.dataset.clipStart) || 1;
+      const eAyah = Number(btn.dataset.clipEnd) || sAyah;
+      const meta = getSurahMeta(sNum);
+      if (this.searchInput) {
+        this.searchInput.value = sAyah === eAyah && eAyah === 1 && !btn.classList.contains('is-range')
+          ? meta.tr
+          : `${meta.tr} ${sAyah === eAyah ? sAyah : `${sAyah}-${eAyah}`}`;
+      }
+      this._applyQuickSelection(sNum, sAyah, eAyah);
+    });
+
     this.surahSel?.addEventListener('change', () => {
       const sNum = Number(this.surahSel.value) || 1;
-      this._loadSurahForClip(sNum, 1);
+      this._loadSurahForClip(sNum, 1, 1);
     });
 
     const onOptChange = () => {
@@ -256,7 +448,7 @@ export class ClipStudio {
     this.cancelBtn?.addEventListener('click', () => this.cancelExport());
   }
 
-  async _loadSurahForClip(surahNumber, targetAyahNumber = 1) {
+  async _loadSurahForClip(surahNumber, targetStartAyah = 1, targetEndAyah = null) {
     const ctx = this.getContext();
     const meta = getSurahMeta(surahNumber);
     this.statusEl.textContent = `${meta.tr} Suresi ayetleri yükleniyor...`;
@@ -264,15 +456,17 @@ export class ClipStudio {
       const data = await fetchSurah(surahNumber, ctx.translationId);
       if (Number(this.surahSel?.value) !== Number(surahNumber)) return;
       this.ayahs = data.ayahs || [];
-      this._populateAyahSelects(targetAyahNumber);
-      this.statusEl.textContent = `${meta.tr} Suresi (${this.ayahs.length} ayet) hazır. İstediğiniz aralığı seçebilirsiniz.`;
+      const endTarget = targetEndAyah || targetStartAyah;
+      this._populateAyahSelects(targetStartAyah, endTarget);
+      const count = Math.max(1, Number(this.endSel.value) - Number(this.startSel.value) + 1);
+      this.statusEl.textContent = `${meta.tr} Suresi (${count} ayet seçili · toplam ${this.ayahs.length} ayet) hazır.`;
       this.renderPreviewFrame();
     } catch {
       this.statusEl.textContent = 'Sure ayetleri yüklenirken hata oluştu; mevcut sayfa ayetleri gösteriliyor.';
     }
   }
 
-  _populateAyahSelects(targetAyahNumber = 1) {
+  _populateAyahSelects(targetStartAyah = 1, targetEndAyah = null) {
     const optsHtml = this.ayahs
       .map((a, idx) => {
         const meta = getSurahMeta(a.surahNumber);
@@ -282,10 +476,14 @@ export class ClipStudio {
     this.startSel.innerHTML = optsHtml;
     this.endSel.innerHTML = optsHtml;
 
-    const foundIdx = this.ayahs.findIndex((a) => a.numberInSurah === Number(targetAyahNumber));
-    const idx = foundIdx >= 0 ? foundIdx : 0;
-    this.startSel.value = String(idx);
-    this.endSel.value = String(idx);
+    const foundStart = this.ayahs.findIndex((a) => a.numberInSurah === Number(targetStartAyah));
+    const sIdx = foundStart >= 0 ? foundStart : 0;
+    const foundEnd = targetEndAyah
+      ? this.ayahs.findIndex((a) => a.numberInSurah === Number(targetEndAyah))
+      : sIdx;
+    const eIdx = foundEnd >= sIdx ? foundEnd : sIdx;
+    this.startSel.value = String(sIdx);
+    this.endSel.value = String(eIdx);
   }
 
   open(initialIndex = 0) {

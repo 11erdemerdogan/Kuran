@@ -5848,4 +5848,105 @@ body.page-dragging * {
   font-size: 0.72rem;
 }
 
+/* ===== Klip Stüdyosu: Hızlı Sure & Ayet Aralığı Arama ===== */
+.clip-quick-search-wrap {
+  position: relative;
+}
+
+.clip-quick-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clip-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+}
+
+.clip-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(21, 94, 73, 0.14);
+}
+
+.clip-search-apply-btn {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clip-search-apply-btn:hover {
+  background: var(--accent-hover);
+}
+
+.clip-search-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.clip-suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--bg-surface-soft);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.clip-suggest-item:hover {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+}
+
+.clip-suggest-item.is-range {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+}
+
+.clip-suggest-item span {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}
+
+.clip-suggest-empty {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+
 
