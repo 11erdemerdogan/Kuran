@@ -1379,6 +1379,9 @@ function animateMobilePageTurn(forward) {
     host.style.transform = '';
     host.style.transformOrigin = '';
     host.style.opacity = '';
+    if (state.prefs.okTakibi) {
+      positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
+    }
   }, 280);
 }
 
