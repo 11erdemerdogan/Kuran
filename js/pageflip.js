@@ -275,8 +275,8 @@ let _pageTurnAudioEl = null;
 
 function buildPaperFlipWavUrl() {
   if (_pageTurnAudioUrl) return _pageTurnAudioUrl;
-  const sampleRate = 16000;
-  const durationSec = 0.36;
+  const sampleRate = 44100;
+  const durationSec = 0.34;
   const numSamples = Math.floor(sampleRate * durationSec);
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
@@ -298,40 +298,68 @@ function buildPaperFlipWavUrl() {
   writeStr(36, 'data');
   view.setUint32(40, numSamples * 2, true);
 
-  // Deterministik yumuşak kâğıt hışırtısı (bant geçiren filtre + doğal yaprak zarfı)
-  let seed = 133791;
+  // Deterministik pembe (1/f) gürültü üreteci — tiz cızırtı yerine yumuşak kâğıt dokusu
+  let seed = 48271;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
-    return (seed / 1073741823.5) - 1;
+    return seed / 1073741823.5 - 1;
+  };
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  const pinkNoise = () => {
+    const w = rand();
+    b0 = 0.99886 * b0 + w * 0.0555179;
+    b1 = 0.99332 * b1 + w * 0.0750759;
+    b2 = 0.96900 * b2 + w * 0.1538520;
+    b3 = 0.86650 * b3 + w * 0.3104856;
+    b4 = 0.55000 * b4 + w * 0.5329522;
+    b5 = -0.7616 * b5 - w * 0.0168980;
+    const out = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+    b6 = w * 0.115926;
+    return out;
   };
 
+  // Yumuşak 3-kutuplu alçak geçiren + nazik yüksek geçiren filtre (tüm sert tizleri keser)
   let lp1 = 0;
   let lp2 = 0;
-  let hpPrev = 0;
-  let hpOut = 0;
+  let lp3 = 0;
+  let hpState = 0;
+  let thudLp = 0;
 
   for (let i = 0; i < numSamples; i++) {
-    const t = i / numSamples;
-    const white = rand();
-    // 1.5 - 3.6 kHz arası sıcak kâğıt tınısı
-    lp1 += 0.36 * (white - lp1);
-    lp2 += 0.22 * (lp1 - lp2);
-    hpOut = 0.78 * (hpOut + lp2 - hpPrev);
-    hpPrev = lp2;
+    const t = i / numSamples; // 0..1
+    const sec = i / sampleRate;
+    const p = pinkNoise();
 
-    // İki aşamalı doğal zarf: sayfa kalkışı (0..0.32) + çevrilme hışırtısı (0.32..0.72) + oturma (0.72..1)
-    let env = 0;
-    if (t < 0.14) {
-      env = (t / 0.14) * 0.48;
-    } else if (t < 0.58) {
-      const u = (t - 0.14) / 0.44;
-      env = 0.48 + 0.52 * Math.sin(u * Math.PI);
-    } else {
-      const u = (t - 0.58) / 0.42;
-      env = 0.48 * Math.pow(1 - u, 1.8);
+    // Sayfa havadayken yumuşak süpürme, inerken daha sıcak ve tok ton
+    const cutoff = 0.055 + 0.075 * Math.sin(t * Math.PI);
+    lp1 += cutoff * (p - lp1);
+    lp2 += cutoff * (lp1 - lp2);
+    lp3 += (cutoff * 1.15) * (lp2 - lp3);
+
+    // 180 Hz altı uğultuyu temizle
+    hpState += 0.025 * (lp3 - hpState);
+    const paperSwish = lp3 - hpState;
+
+    // 1) Kâğıt kalkış & kayma zarfı (yumuşak eğri, ani patlama yok)
+    const swishEnv =
+      t < 0.72
+        ? Math.pow(Math.sin((t / 0.72) * Math.PI), 1.45) * 0.82
+        : 0;
+
+    // 2) Sayfanın karşı tarafa yumuşakça oturma sesi (0.62..0.96 arası hafif tok kâğıt teması)
+    let settleSample = 0;
+    if (t > 0.60 && t < 0.96) {
+      const u = (t - 0.60) / 0.36;
+      const settleEnv = Math.sin(u * Math.PI) * Math.pow(1 - u, 1.35);
+      thudLp += 0.032 * (p - thudLp);
+      const softAir = Math.sin(2 * Math.PI * (145 - 55 * u) * sec) * 0.18;
+      settleSample = (thudLp * 0.9 + softAir) * settleEnv * 0.55;
     }
 
-    const sample = Math.max(-1, Math.min(1, hpOut * env * 2.4));
+    // Yumuşak başlangıç/bitiş fade (tık sesi olmasın)
+    const edgeFade = Math.min(1, t / 0.05) * Math.min(1, (1 - t) / 0.08);
+    const mixed = (paperSwish * swishEnv * 1.65 + settleSample) * edgeFade;
+    const sample = Math.max(-1, Math.min(1, mixed));
     view.setInt16(44 + i * 2, Math.round(sample * 32767), true);
   }
 
@@ -340,7 +368,7 @@ function buildPaperFlipWavUrl() {
   return _pageTurnAudioUrl;
 }
 
-export function playPageTurnSound(volume = 0.42) {
+export function playPageTurnSound(volume = 0.28) {
   try {
     const url = buildPaperFlipWavUrl();
     if (!_pageTurnAudioEl) {
