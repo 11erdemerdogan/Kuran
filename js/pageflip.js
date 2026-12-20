@@ -274,7 +274,7 @@ let _pageTurnAudioEl = null;
 export function playPageTurnSound(volume = 0.55) {
   try {
     if (!_pageTurnAudioEl) {
-      _pageTurnAudioEl = new Audio('./assets/page-turn.mp3');
+      _pageTurnAudioEl = new Audio('./assets/page-turn.mp3?v=20261220');
       _pageTurnAudioEl.preload = 'auto';
     }
     _pageTurnAudioEl.volume = Math.max(0, Math.min(1, volume));

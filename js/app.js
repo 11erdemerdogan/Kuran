@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261220';
 import {
   SURAHS,
   JUZ_LIST,
@@ -27,10 +27,10 @@ import {
   WAQF_MARKS
 } from './data.js';
 import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js';
-import { RecitationPlayer } from './player.js';
+import { RecitationPlayer } from './player.js?v=20261220';
 import { HafizlikController } from './hafizlik.js';
-import { ClipStudio } from './clip.js';
-import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js';
+import { ClipStudio } from './clip.js?v=20261220';
+import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
