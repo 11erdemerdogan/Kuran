@@ -3907,31 +3907,45 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
 
 @media (max-width: 860px) {
   .topbar-utility-btns {
-    gap: 3px;
+    gap: 2px;
   }
 
   .topbar-utility-btns .icon-btn,
   .topbar-utility-btns .aa-settings-btn {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     padding: 0;
   }
 
   .topbar-left {
     gap: 4px;
+    overflow: hidden;
   }
 
-  .page-stepper-inline {
-    padding: 2px 4px;
-    gap: 2px;
+  .top-page-stepper {
+    padding: 2px 3px;
+    gap: 1px;
+    flex-shrink: 1;
+    min-width: 0;
   }
 
-  .page-stepper-inline .page-total-label {
-    font-size: 0.72rem;
+  .top-page-stepper .stepper-btn {
+    width: 22px;
+    height: 22px;
+  }
+
+  .top-page-stepper input {
+    width: 30px;
+    font-size: 0.76rem;
+  }
+
+  .top-page-stepper .stepper-total {
+    font-size: 0.68rem;
   }
 
   .surah-trigger-btn {
-    padding: 4px 7px;
-    font-size: 0.78rem;
+    padding: 4px 6px;
+    font-size: 0.74rem;
+    max-width: 96px;
   }
 }
