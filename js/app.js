@@ -130,13 +130,7 @@ function getDynamicModeLabel(mode) {
 }
 
 function isPageBasedMode(mode) {
-  return (
-    mode === 'mushaf' ||
-    mode === 'mushaf-double' ||
-    mode === 'mushaf-meal' ||
-    mode === 'meal-only' ||
-    mode === 'combined-layers'
-  );
+  return mode !== 'tafsir-only';
 }
 
 function isDoublePageMode(mode) {
@@ -2234,9 +2228,9 @@ function renderArabicOnlySurah(data) {
       <div class="mushaf-page-outer-border">
         <div class="mushaf-page-frame">
           <div class="mushaf-page-header">
-            <span>${meta.juz}. Cüz</span>
+            <span>${data.juz || meta.juz}. Cüz</span>
             <span class="mushaf-header-ar" dir="rtl" lang="ar">سُورَةُ ${escapeHtml(meta.ar)}</span>
-            <span>${meta.ayahs} Ayet</span>
+            <span>Sayfa ${data.pageNumber || state.currentPageNumber}</span>
           </div>
           <div class="mushaf-flow ${alignClass} ${linesClass}" dir="rtl" lang="ar">${spans}</div>
         </div>
