@@ -30,7 +30,7 @@ import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api
 import { RecitationPlayer } from './player.js?v=20261220u';
 import { HafizlikController } from './hafizlik.js';
 import { ClipStudio } from './clip.js?v=20261220u';
-import { MealAudioController } from './mealAudio.js?v=20261220u';
+import { MealAudioController } from './mealAudio.js?v=20261220v';
 import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';
 
 const PREFS_KEY = 'kuran_prefs_v3';
@@ -3964,7 +3964,11 @@ function initMealAudioUI() {
     onStatusChange: (st) => {
       triggerBtn?.classList.toggle('active', Boolean(st.anyActive));
       if (humanPlayBtn) {
-        humanPlayBtn.textContent = st.isHumanPlaying ? '⏸ Duraklat' : '▶ Cüzü Dinle';
+        humanPlayBtn.textContent = st.isHumanLoading
+          ? '⏳ Yükleniyor...'
+          : st.isHumanPlaying
+            ? '⏸ Duraklat'
+            : '▶ Cüzü Dinle';
       }
       if (juzSel && st.humanJuz) {
         juzSel.value = String(st.humanJuz);

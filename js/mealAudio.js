@@ -47,6 +47,7 @@ export class MealAudioController {
     this.humanAudio.preload = 'none';
     this.humanJuz = 1;
     this.isHumanPlaying = false;
+    this.isHumanLoading = false;
 
     // 2) Web Speech API (Ayet Ayet & Arapça -> Meal)
     this.isTtsPagePlaying = false;
@@ -54,16 +55,49 @@ export class MealAudioController {
     this.ttsRate = 1.0;
     this._ttsToken = 0;
     this._activeResolve = null;
+    this._currentUtterance = null;
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      // Chrome'da ses listesini önceden ısıt
+      try {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+          window.speechSynthesis.getVoices();
+        });
+      } catch {
+        // yok say
+      }
+    }
 
     this._bindHumanAudio();
   }
 
   _bindHumanAudio() {
+    this.humanAudio.addEventListener('loadstart', () => {
+      if (this.humanAudio.src) {
+        this.isHumanLoading = true;
+        this._emit();
+      }
+    });
+    this.humanAudio.addEventListener('waiting', () => {
+      this.isHumanLoading = true;
+      this._emit();
+    });
+    this.humanAudio.addEventListener('canplay', () => {
+      this.isHumanLoading = false;
+      this._emit();
+    });
+    this.humanAudio.addEventListener('playing', () => {
+      this.isHumanLoading = false;
+      this.isHumanPlaying = true;
+      this._emit();
+    });
     this.humanAudio.addEventListener('play', () => {
       this.isHumanPlaying = true;
       this._emit();
     });
     this.humanAudio.addEventListener('pause', () => {
+      this.isHumanLoading = false;
       this.isHumanPlaying = false;
       this._emit();
     });
@@ -75,19 +109,21 @@ export class MealAudioController {
         this.playHumanJuz(this.humanJuz + 1);
       } else {
         this.isHumanPlaying = false;
+        this.isHumanLoading = false;
         this._emit();
         this.onToast?.('30. Cüz sesli meali tamamlandı.');
       }
     });
     this.humanAudio.addEventListener('error', () => {
       this.isHumanPlaying = false;
+      this.isHumanLoading = false;
       this._emit();
-      this.onToast?.('Sesli meal akışı yüklenemedi. İnternet bağlantınızı kontrol edin.');
+      this.onToast?.('Hayri Küçükdeniz sesli meal akışı yüklenemedi. İnternet bağlantınızı kontrol edin.');
     });
   }
 
   isAnyActive() {
-    return this.isHumanPlaying || this.isTtsPagePlaying || this.afterArabicEnabled;
+    return this.isHumanPlaying || this.isHumanLoading || this.isTtsPagePlaying || this.afterArabicEnabled;
   }
 
   setVolume(vol) {
@@ -114,18 +150,23 @@ export class MealAudioController {
     const url = buildHayriJuzUrl(targetJuz);
     const sameSrc = this.humanJuz === targetJuz && this.humanAudio.src === url;
     this.humanJuz = targetJuz;
+    this.isHumanLoading = true;
     if (!sameSrc) {
       this.humanAudio.src = url;
+      this.humanAudio.load();
     }
+    this._emit();
     this.humanAudio.play().catch(() => {
+      this.isHumanLoading = false;
+      this.isHumanPlaying = false;
+      this._emit();
       this.onToast?.('Tarayıcı ses oynatmayı engelledi; tekrar dokunun.');
     });
-    this._emit();
   }
 
   toggleHumanJuz(juz) {
     const targetJuz = Math.max(1, Math.min(30, Number(juz) || this.humanJuz || 1));
-    if (this.isHumanPlaying && this.humanJuz === targetJuz) {
+    if ((this.isHumanPlaying || this.isHumanLoading) && this.humanJuz === targetJuz) {
       this.humanAudio.pause();
     } else {
       this.playHumanJuz(targetJuz);
@@ -137,6 +178,7 @@ export class MealAudioController {
       this.humanAudio.pause();
     }
     this.isHumanPlaying = false;
+    this.isHumanLoading = false;
     this._emit();
   }
 
@@ -152,7 +194,6 @@ export class MealAudioController {
     const targetPrefix = isEnglish ? 'en' : 'tr';
     const matching = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(targetPrefix));
     if (!matching.length) return null;
-    // Doğal/Google/Apple seslerini tercih et
     return (
       matching.find((v) => /natural|neural|google|yelda|cem|samantha|daniel|aria/i.test(v.name)) ||
       matching[0]
@@ -161,8 +202,9 @@ export class MealAudioController {
 
   _cancelSpeech() {
     this._ttsToken += 1;
+    this._currentUtterance = null;
     try {
-      if ('speechSynthesis' in window) {
+      if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         window.speechSynthesis.cancel();
       }
     } catch {
@@ -195,35 +237,65 @@ export class MealAudioController {
     const cleaned = cleanMealTextForSpeech(text);
     if (!cleaned) return Promise.resolve(true);
 
-    this._cancelSpeech();
+    // Sadece halihazırda konuşuyorsa cancel çağır (boşken cancel() Chrome'da yeni speak()'i iptal eder!)
+    const wasSpeaking = Boolean(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    if (wasSpeaking) {
+      this._cancelSpeech();
+    }
     const token = ++this._ttsToken;
     const isEnglish = translationId === 'en.aliunal';
 
     return new Promise((resolve) => {
       this._activeResolve = resolve;
-      const utt = new SpeechSynthesisUtterance(cleaned);
-      utt.lang = isEnglish ? 'en-US' : 'tr-TR';
-      utt.rate = this.ttsRate;
-      const voice = this._pickVoice(isEnglish);
-      if (voice) utt.voice = voice;
 
-      if (ayahRef) this.onAyahHighlight?.(ayahRef);
-
-      const finish = (completed) => {
-        if (this._activeResolve === resolve) this._activeResolve = null;
-        if (token === this._ttsToken) {
-          this.onAyahHighlight?.(null);
+      const startSpeak = () => {
+        if (token !== this._ttsToken) {
+          resolve(false);
+          return;
         }
-        resolve(completed);
+        const utt = new SpeechSynthesisUtterance(cleaned);
+        utt.lang = isEnglish ? 'en-US' : 'tr-TR';
+        utt.rate = this.ttsRate;
+        const voice = this._pickVoice(isEnglish);
+        if (voice) utt.voice = voice;
+
+        // GC'ye kurban gitmemesi için referansı sakla
+        this._currentUtterance = utt;
+        if (ayahRef) this.onAyahHighlight?.(ayahRef);
+
+        const finish = (completed) => {
+          if (this._currentUtterance === utt) this._currentUtterance = null;
+          if (this._activeResolve === resolve) this._activeResolve = null;
+          if (token === this._ttsToken) {
+            this.onAyahHighlight?.(null);
+          }
+          resolve(completed);
+        };
+
+        utt.onend = () => finish(token === this._ttsToken);
+        utt.onerror = (ev) => {
+          const errCode = ev?.error || '';
+          if (errCode && errCode !== 'canceled' && errCode !== 'interrupted') {
+            this.onToast?.('Cihazınızda Türkçe/İngilizce ses paketi bulunamadı; Hayri Küçükdeniz 30 Cüz sesli mealini dinleyebilirsiniz.');
+          }
+          finish(false);
+        };
+
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          window.speechSynthesis.speak(utt);
+        } catch {
+          finish(false);
+        }
       };
 
-      utt.onend = () => finish(token === this._ttsToken);
-      utt.onerror = () => finish(false);
-
-      try {
-        window.speechSynthesis.speak(utt);
-      } catch {
-        finish(false);
+      // Eğer önceki konuşma yeni iptal edildiyse Chrome/Safari için 60ms bekle; değilse kullanıcı tıklaması içinde ANINDA başlat!
+      if (wasSpeaking) {
+        setTimeout(startSpeak, 60);
+      } else {
+        startSpeak();
       }
     });
   }
@@ -246,7 +318,6 @@ export class MealAudioController {
 
     this.isTtsPagePlaying = true;
     this._emit();
-    const runToken = ++this._ttsToken;
 
     for (let i = 0; i < ayahs.length; i += 1) {
       if (!this.isTtsPagePlaying) break;
@@ -258,11 +329,9 @@ export class MealAudioController {
       if (!this.isTtsPagePlaying || !ok) break;
     }
 
-    if (runToken <= this._ttsToken) {
-      this.isTtsPagePlaying = false;
-      this.onAyahHighlight?.(null);
-      this._emit();
-    }
+    this.isTtsPagePlaying = false;
+    this.onAyahHighlight?.(null);
+    this._emit();
   }
 
   /**
@@ -288,8 +357,9 @@ export class MealAudioController {
     const pct = dur > 0 ? (cur / dur) * 100 : 0;
     this.onStatusChange?.({
       isHumanPlaying: this.isHumanPlaying,
+      isHumanLoading: this.isHumanLoading,
       humanJuz: this.humanJuz,
-      humanTimeLabel: `${formatSec(cur)} / ${formatSec(dur)}`,
+      humanTimeLabel: this.isHumanLoading ? 'Yükleniyor...' : `${formatSec(cur)} / ${formatSec(dur)}`,
       humanPct: pct,
       isTtsPagePlaying: this.isTtsPagePlaying,
       afterArabicEnabled: this.afterArabicEnabled,
