@@ -2104,10 +2104,13 @@ function buildHerkulMealColumnHtml(pageObj) {
     .join('');
 
   return `
-    <section class="herkul-meal-col" aria-label="Sayfa ${pageObj.pageNumber} Türkçe Meali">
+    <section class="herkul-meal-col" aria-label="Sayfa ${pageObj.pageNumber} Meali">
       <div class="herkul-meal-header">
         <h1 class="herkul-meal-title">Meal · Sayfa ${pageObj.pageNumber}</h1>
-        <span class="herkul-meal-badge">${escapeHtml(mealName)}</span>
+        <div class="herkul-meal-head-actions">
+          <span class="herkul-meal-badge">${escapeHtml(mealName)}</span>
+          <button type="button" class="meal-header-listen-btn" data-open-meal-audio title="Meali sesli dinle (Hayri Küçükdeniz 30 Cüz veya Ayet Ayet)">🔊 Meal Dinle</button>
+        </div>
       </div>
       ${items}
     </section>
@@ -3265,6 +3268,14 @@ function bindEvents() {
   // Verses Surface delegation
   dom.versesContent.addEventListener('click', (e) => {
     if (state.justDraggedUntil && performance.now() < state.justDraggedUntil) return;
+
+    const openMealBtn = e.target.closest('[data-open-meal-audio]');
+    if (openMealBtn) {
+      e.stopPropagation();
+      document.getElementById('playerMealAudioBtn')?.click();
+      return;
+    }
+
     const mobileTabBtn = e.target.closest('[data-mobile-book-tab]');
     if (mobileTabBtn) {
       const nextTab = mobileTabBtn.dataset.mobileBookTab === 'meal' ? 'meal' : 'mushaf';
