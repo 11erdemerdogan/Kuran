@@ -852,38 +852,56 @@ export class RecitationPlayer {
         return;
       }
 
-      const nextIdx = this._getNextPlayableIndex(this.currentIndex);
-      if (nextIdx >= 0) {
-        const nextItem = this.playlist[nextIdx];
-        const nextKey = `${nextItem.surahNumber}:${nextItem.ayahInSurah}`;
-        if (
-          nextItem.surahNumber === curItem.surahNumber &&
-          nextIdx === this.currentIndex + 1 &&
-          nextItem.ayahInSurah === curItem.ayahInSurah + 1 &&
-          this.cdnSurahData.timingsByKey.has(nextKey)
-        ) {
-          // Gapless transition inside same Surah MP3!
-          this.currentIndex = nextIdx;
-          this.ayahRepeatDone = 0;
-          this.currentJuz = nextItem.juz || this.currentJuz;
-          this.callbacks.onAyahChange?.(nextItem, nextIdx);
-          this._updateMediaSession(nextItem);
-          this._emitState();
-          this._emitCdnWordForTime(rawMs);
+      const advanceNow = () => {
+        const nextIdx = this._getNextPlayableIndex(this.currentIndex);
+        if (nextIdx >= 0) {
+          const nextItem = this.playlist[nextIdx];
+          const nextKey = `${nextItem.surahNumber}:${nextItem.ayahInSurah}`;
+          if (
+            !this.callbacks.shouldSpeakMealAfterAyah?.() &&
+            nextItem.surahNumber === curItem.surahNumber &&
+            nextIdx === this.currentIndex + 1 &&
+            nextItem.ayahInSurah === curItem.ayahInSurah + 1 &&
+            this.cdnSurahData.timingsByKey.has(nextKey)
+          ) {
+            // Gapless transition inside same Surah MP3!
+            this.currentIndex = nextIdx;
+            this.ayahRepeatDone = 0;
+            this.currentJuz = nextItem.juz || this.currentJuz;
+            this.callbacks.onAyahChange?.(nextItem, nextIdx);
+            this._updateMediaSession(nextItem);
+            this._emitState();
+            this._emitCdnWordForTime(rawMs);
+            return;
+          }
+          // Selected non-contiguous ayah, loop jump, after-meal resume, or multi-Surah page transition
+          this._cdnAdvancingLock = true;
+          this.loadIndex(nextIdx, true);
           return;
         }
-        // Selected non-contiguous ayah, loop jump, or multi-Surah page transition
+
         this._cdnAdvancingLock = true;
-        this.loadIndex(nextIdx, true);
+        this.audio.pause();
+        this._stopProgressLoop();
+        this.isPlaying = false;
+        this._emitState();
+        this.callbacks.onPlaylistEnded?.(curItem);
+      };
+
+      if (this.callbacks.shouldSpeakMealAfterAyah?.() && this.callbacks.onAfterAyahAudio) {
+        this._cdnAdvancingLock = true;
+        this.audio.pause();
+        this._stopProgressLoop();
+        const tok = this._loadToken;
+        Promise.resolve(this.callbacks.onAfterAyahAudio(curItem)).then((ok) => {
+          this._cdnAdvancingLock = false;
+          if (!ok || tok !== this._loadToken || !this.isPlaying) return;
+          advanceNow();
+        });
         return;
       }
 
-      this._cdnAdvancingLock = true;
-      this.audio.pause();
-      this._stopProgressLoop();
-      this.isPlaying = false;
-      this._emitState();
-      this.callbacks.onPlaylistEnded?.(curItem);
+      advanceNow();
       return;
     }
 
@@ -1498,15 +1516,29 @@ export class RecitationPlayer {
       return;
     }
 
-    const nextIdx = this._getNextPlayableIndex(this.currentIndex);
-    if (nextIdx >= 0) {
-      this.loadIndex(nextIdx, true);
+    const advancePerAyah = () => {
+      const nextIdx = this._getNextPlayableIndex(this.currentIndex);
+      if (nextIdx >= 0) {
+        this.loadIndex(nextIdx, true);
+        return;
+      }
+
+      this.isPlaying = false;
+      this._emitState();
+      this.callbacks.onPlaylistEnded?.(this.playlist[this.currentIndex]);
+    };
+
+    if (this.callbacks.shouldSpeakMealAfterAyah?.() && this.callbacks.onAfterAyahAudio) {
+      const curItem = this.playlist[this.currentIndex];
+      const tok = this._loadToken;
+      Promise.resolve(this.callbacks.onAfterAyahAudio(curItem)).then((ok) => {
+        if (!ok || tok !== this._loadToken || !this.isPlaying) return;
+        advancePerAyah();
+      });
       return;
     }
 
-    this.isPlaying = false;
-    this._emitState();
-    this.callbacks.onPlaylistEnded?.(this.playlist[this.currentIndex]);
+    advancePerAyah();
   }
 
   play() {

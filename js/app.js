@@ -27,9 +27,10 @@ import {
   WAQF_MARKS
 } from './data.js?v=20261220t';
 import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261220t';
-import { RecitationPlayer } from './player.js?v=20261220j';
+import { RecitationPlayer } from './player.js?v=20261220u';
 import { HafizlikController } from './hafizlik.js';
-import { ClipStudio } from './clip.js?v=20261220t';
+import { ClipStudio } from './clip.js?v=20261220u';
+import { MealAudioController } from './mealAudio.js?v=20261220u';
 import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';
 
 const PREFS_KEY = 'kuran_prefs_v3';
@@ -549,11 +550,18 @@ function applyPlayerCollapsed(collapsed) {
 // Audio Player Instance
 // ============================================================================
 let hafizlik = null;
+let mealAudio = null;
 
 const player = new RecitationPlayer({
   onBeforePlay: () => {
     hafizlik?.releaseAllAudioInputs();
+    mealAudio?.pauseHuman();
+    if (!mealAudio?.afterArabicEnabled) {
+      mealAudio?.stopTts();
+    }
   },
+  shouldSpeakMealAfterAyah: () => Boolean(mealAudio?.afterArabicEnabled),
+  onAfterAyahAudio: (item) => mealAudio?.speakAfterArabicAyah(item),
   onStateChange: (pState) => {
     if (pState.isPlaying || pState.isLoading) {
       hafizlik?.releaseAllAudioInputs();
@@ -3915,7 +3923,115 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
 // ============================================================================
 // Bootstrap
 // ============================================================================
+function initMealAudioUI() {
+  const pop = document.getElementById('playerMealAudioPopover');
+  const triggerBtn = document.getElementById('playerMealAudioBtn');
+  const closeBtn = document.getElementById('closeMealAudioPopoverBtn');
+  const juzSel = document.getElementById('mealHumanJuzSelect');
+  const humanPlayBtn = document.getElementById('mealHumanPlayBtn');
+  const humanSeek = document.getElementById('mealHumanSeekBar');
+  const humanTime = document.getElementById('mealHumanTimeLabel');
+  const ttsPageBtn = document.getElementById('mealTtsPageBtn');
+  const ttsRateSel = document.getElementById('mealTtsRateSelect');
+  const afterArabicCheck = document.getElementById('mealAfterArabicCheck');
+
+  if (juzSel && !juzSel.options.length) {
+    juzSel.innerHTML = Array.from({ length: 30 }, (_, i) => {
+      const n = i + 1;
+      return `<option value="${n}">${n}. Cüz (Hayri Küçükdeniz)</option>`;
+    }).join('');
+  }
+
+  mealAudio = new MealAudioController({
+    getContext: () => ({
+      ayahs: state.currentData?.ayahs || [],
+      translationId: state.prefs.translationId
+    }),
+    onBeforeHumanPlay: () => {
+      if (player.isPlaying) player.pause();
+    },
+    onBeforeTtsPlay: () => {
+      if (player.isPlaying) player.pause();
+    },
+    onAyahHighlight: (ref) => {
+      document.querySelectorAll('.meal-speaking').forEach((el) => el.classList.remove('meal-speaking'));
+      if (!ref) return;
+      const mealRow = document.getElementById(`meal-row-${ref.surahNumber}-${ref.ayahInSurah}`);
+      const card = document.getElementById(`ayah-${ref.surahNumber}-${ref.ayahInSurah}`);
+      if (mealRow) mealRow.classList.add('meal-speaking');
+      if (card) card.classList.add('meal-speaking');
+    },
+    onStatusChange: (st) => {
+      triggerBtn?.classList.toggle('active', Boolean(st.anyActive));
+      if (humanPlayBtn) {
+        humanPlayBtn.textContent = st.isHumanPlaying ? '⏸ Duraklat' : '▶ Cüzü Dinle';
+      }
+      if (juzSel && st.humanJuz) {
+        juzSel.value = String(st.humanJuz);
+      }
+      if (humanSeek) humanSeek.value = String(st.humanPct || 0);
+      if (humanTime) humanTime.textContent = st.humanTimeLabel || '0:00 / 0:00';
+      if (ttsPageBtn) {
+        ttsPageBtn.textContent = st.isTtsPagePlaying ? '⏹ Okumayı Durdur' : '▶ Sayfanın Mealini Oku';
+        ttsPageBtn.classList.toggle('playing', Boolean(st.isTtsPagePlaying));
+      }
+    },
+    onToast: (msg) => showToast(msg)
+  });
+
+  const closeMealPop = () => pop?.classList.add('hidden');
+  triggerBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = pop?.classList.contains('hidden');
+    closePlayerReciterPopover();
+    document.getElementById('playerRepeatPopover')?.classList.add('hidden');
+    if (willOpen) {
+      if (juzSel && !mealAudio.isHumanPlaying) {
+        juzSel.value = String(state.currentJuzNumber || 1);
+      }
+      pop?.classList.remove('hidden');
+    } else {
+      closeMealPop();
+    }
+  });
+  closeBtn?.addEventListener('click', closeMealPop);
+  pop?.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', (e) => {
+    if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && e.target !== triggerBtn) {
+      closeMealPop();
+    }
+  });
+
+  humanPlayBtn?.addEventListener('click', () => {
+    const j = Number(juzSel?.value) || state.currentJuzNumber || 1;
+    mealAudio.toggleHumanJuz(j);
+  });
+  juzSel?.addEventListener('change', () => {
+    const j = Number(juzSel.value) || 1;
+    if (mealAudio.isHumanPlaying) {
+      mealAudio.playHumanJuz(j);
+    } else {
+      mealAudio.humanJuz = j;
+    }
+  });
+  humanSeek?.addEventListener('input', (e) => {
+    mealAudio.seekHumanPercent(e.target.value);
+  });
+
+  ttsPageBtn?.addEventListener('click', () => mealAudio.togglePageTts());
+  ttsRateSel?.addEventListener('change', (e) => mealAudio.setTtsRate(e.target.value));
+  afterArabicCheck?.addEventListener('change', (e) => {
+    mealAudio.setAfterArabicEnabled(e.target.checked);
+    showToast(
+      e.target.checked
+        ? 'Arapça → Ardından Meal açıldı. Kari her ayeti bitirince meali okunacak.'
+        : 'Arapça → Ardından Meal kapatıldı.'
+    );
+  });
+}
+
 function init() {
+  initMealAudioUI();
   const savedLastRead = state.prefs.lastRead ? { ...state.prefs.lastRead } : null;
   const hadSavedReading = Boolean(
     savedLastRead &&

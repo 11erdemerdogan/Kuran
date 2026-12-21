@@ -1026,9 +1026,35 @@ export class ClipStudio {
         await audioCtx.resume();
       }
 
-      const startAt = audioCtx.currentTime + 0.12;
+      // Sürekli duyulmayan sessiz PCM taşıyıcısı: Chrome/Safari MediaRecorder'ın son ayetin
+      // son hecelerini tamponda bırakıp kesmesini %100 engeller
+      const keepAliveBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+      const keepAliveSrc = audioCtx.createBufferSource();
+      keepAliveSrc.buffer = keepAliveBuf;
+      keepAliveSrc.loop = true;
+      const keepAliveGain = audioCtx.createGain();
+      keepAliveGain.gain.value = 0.0001;
+      keepAliveSrc.connect(keepAliveGain);
+      keepAliveGain.connect(dest);
+      keepAliveSrc.start();
+
+      const isAllMode = this.layoutModeSel?.value === 'all';
+      // İlk kareyi kayıttan hemen önce çiz ve MediaRecorder'ı seslerden ÖNCE başlat
+      if (isAllMode) {
+        this._drawAllAyahsFrame(selected, 0, 0, 0);
+      } else {
+        this._drawFrame(segments[0].ayah, 0, 0);
+      }
+      recorder.start(250);
+      await new Promise((r) => setTimeout(r, 180));
+      if (this.abortFlag) {
+        try { keepAliveSrc.stop(); } catch { /* yok say */ }
+        return;
+      }
+
+      const startAt = audioCtx.currentTime + 0.08;
       const sources = [];
-      let lastSourceEnded = false;
+      let lastSourceEndedAt = null;
       for (let i = 0; i < segments.length; i++) {
         const seg = segments[i];
         const src = audioCtx.createBufferSource();
@@ -1036,24 +1062,15 @@ export class ClipStudio {
         src.connect(dest);
         if (i === segments.length - 1) {
           src.onended = () => {
-            lastSourceEnded = true;
+            lastSourceEndedAt = audioCtx.currentTime;
           };
         }
         src.start(startAt + seg.startSec);
         sources.push(src);
       }
 
-      const isAllMode = this.layoutModeSel?.value === 'all';
-      // İlk kareyi kayıttan hemen önce çiz
-      if (isAllMode) {
-        this._drawAllAyahsFrame(selected, 0, 0, 0);
-      } else {
-        this._drawFrame(segments[0].ayah, 0, 0);
-      }
-      recorder.start(250);
-
-      // 30fps senkron çizim döngüsü (setInterval destekli: uzun kliplerde son ayet kesilmez)
-      const tailSec = 0.65;
+      // 30fps senkron çizim döngüsü + son ayetten sonra 1.35sn sessiz tampon boşaltma kuyruğu
+      const tailSec = 1.35;
       const firstNum = selected[0].numberInSurah;
       const lastNum = selected[selected.length - 1].numberInSurah;
       await new Promise((resolve) => {
@@ -1071,7 +1088,8 @@ export class ClipStudio {
             finishLoop();
             return;
           }
-          const elapsed = Math.max(0, audioCtx.currentTime - startAt);
+          const nowCtx = audioCtx.currentTime;
+          const elapsed = Math.max(0, nowCtx - startAt);
           const pct = Math.min(1, elapsed / Math.max(0.1, totalDur));
           let segIdx = segments.findIndex((s) => elapsed >= s.startSec && elapsed < s.endSec);
           if (segIdx < 0) segIdx = segments.length - 1;
@@ -1090,9 +1108,14 @@ export class ClipStudio {
           }
           const pctNum = Math.round(pct * 100);
           this.progressFill.style.width = `${Math.round(20 + pct * 80)}%`;
-          this.statusEl.textContent = `Kaydediliyor: Ayet ${seg.ayah.numberInSurah} (${firstNum}–${lastNum}) · %${pctNum} — Lütfen sekmede kalın`;
+          this.statusEl.textContent =
+            elapsed >= totalDur
+              ? 'Son ses kareleri videoya işleniyor...'
+              : `Kaydediliyor: Ayet ${seg.ayah.numberInSurah} (${firstNum}–${lastNum}) · %${pctNum} — Lütfen sekmede kalın`;
 
-          if ((lastSourceEnded && elapsed >= totalDur + tailSec) || elapsed >= totalDur + tailSec + 0.8) {
+          const endedTailDone = lastSourceEndedAt !== null && nowCtx - lastSourceEndedAt >= tailSec;
+          const hardDone = elapsed >= totalDur + tailSec + 1.2;
+          if (endedTailDone || hardDone) {
             finishLoop();
           }
         };
@@ -1115,10 +1138,15 @@ export class ClipStudio {
         } catch {
           // yok say
         }
-        await new Promise((r) => setTimeout(r, 140));
+        await new Promise((r) => setTimeout(r, 240));
         recorder.stop();
       }
       await donePromise;
+      try {
+        keepAliveSrc.stop();
+      } catch {
+        // yok say
+      }
 
       if (this.abortFlag) return;
 

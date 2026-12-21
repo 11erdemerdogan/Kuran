@@ -5948,5 +5948,166 @@ body.page-dragging * {
   color: var(--ink-secondary);
 }
 
+/* ===== Sesli Meal Popover & Okunan Ayet Vurgusu ===== */
+.player-meal-btn.active {
+  color: var(--accent);
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+}
+
+.player-meal-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(370px, calc(100vw - 20px));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.18);
+  padding: 12px 14px;
+  z-index: 95;
+  color: var(--ink-primary);
+}
+
+.meal-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+
+.meal-pop-close {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.meal-pop-close:hover {
+  background: var(--bg-surface-soft);
+}
+
+.meal-pop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-pop-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.meal-human-row,
+.meal-tts-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meal-pop-select,
+.meal-pop-rate {
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0 8px;
+}
+
+.meal-pop-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.meal-pop-primary-btn,
+.meal-pop-secondary-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.meal-pop-primary-btn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.meal-pop-primary-btn:hover {
+  background: var(--accent-hover);
+}
+
+.meal-pop-secondary-btn {
+  flex: 1;
+  border: 1px solid var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--ink-primary);
+}
+
+.meal-pop-secondary-btn.playing {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.meal-human-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+}
+
+.meal-human-progress input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.meal-pop-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 10px 0;
+}
+
+.meal-after-arabic-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--ink-primary);
+  background: var(--bg-surface-soft);
+  padding: 8px 9px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.meal-after-arabic-toggle input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.herkul-meal-verse.meal-speaking,
+.ayah-card.meal-speaking {
+  background: var(--gold-soft) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+  border-radius: 8px;
+}
+
+
 
 
