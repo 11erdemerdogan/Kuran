@@ -25,11 +25,11 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js';
+} from './data.js?v=20261220t';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261220t';
 import { RecitationPlayer } from './player.js?v=20261220j';
 import { HafizlikController } from './hafizlik.js';
-import { ClipStudio } from './clip.js?v=20261220s';
+import { ClipStudio } from './clip.js?v=20261220t';
 import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';
 
 const PREFS_KEY = 'kuran_prefs_v3';

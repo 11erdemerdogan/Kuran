@@ -123,16 +123,30 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
   }
 
   let editionsData;
+  let aliUnalMap = null;
+  const isAliUnal = translationId === 'en.aliunal';
+
   try {
-    editionsData = await fetchJson(
-      `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(translationId)},tr.transliteration`,
-      signal
-    );
+    if (isAliUnal) {
+      const [edRes, unalRes] = await Promise.all([
+        fetchJson(`${API_BASE}/surah/${num}/editions/quran-simple,tr.transliteration`, signal).catch(() =>
+          fetchJson(`${API_BASE}/surah/${num}/editions/quran-simple`, signal)
+        ),
+        fetchAliUnalChapter(num, signal)
+      ]);
+      editionsData = edRes;
+      aliUnalMap = unalRes;
+    } else {
+      editionsData = await fetchJson(
+        `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(translationId)},tr.transliteration`,
+        signal
+      );
+    }
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     try {
       editionsData = await fetchJson(
-        `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(translationId)}`,
+        `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(isAliUnal ? 'tr.yildirim' : translationId)}`,
         signal
       );
     } catch (err2) {
@@ -145,11 +159,13 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
   }
 
   const arabicEd = editionsData[0];
-  const mealEd = editionsData[1];
-  const translitEd = editionsData[2] || null;
+  const mealEd = isAliUnal ? null : editionsData[1];
+  const translitEd = isAliUnal ? (editionsData[1] || null) : (editionsData[2] || null);
 
   const ayahs = arabicEd.ayahs.map((a, idx) => {
-    const mealAyah = mealEd?.ayahs?.[idx];
+    const mealText = isAliUnal
+      ? (aliUnalMap?.get(a.numberInSurah) || '')
+      : (mealEd?.ayahs?.[idx]?.text || '');
     const translitAyah = translitEd?.ayahs?.[idx];
     const isSajda = Boolean(
       a.sajda && (a.sajda === true || a.sajda.recommended || a.sajda.obligatory)
@@ -166,7 +182,7 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
       sajda: isSajda,
       arabic: normalizeTurkishMushafArabic(stripped, num, a.numberInSurah),
       transliteration: translitAyah?.text || '',
-      translation: mealAyah?.text || ''
+      translation: mealText
     };
   });
 
@@ -182,9 +198,39 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
   return result;
 }
 
+const aliUnalChapterCache = new Map();
+let aliUnalFullCache = null;
+
+async function fetchAliUnalChapter(surahNumber, signal) {
+  const sNum = Math.max(1, Math.min(114, Number(surahNumber) || 1));
+  if (aliUnalChapterCache.has(sNum)) return aliUnalChapterCache.get(sNum);
+
+  const urls = [
+    `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/eng-aliunal/${sNum}.min.json`,
+    `https://raw.githubusercontent.com/fawazahmed0/quran-api/1/editions/eng-aliunal/${sNum}.min.json`
+  ];
+  let data = null;
+  for (const u of urls) {
+    try {
+      const res = await fetch(u, { signal });
+      if (!res.ok) continue;
+      data = await res.json();
+      if (data?.chapter?.length) break;
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+    }
+  }
+  const map = new Map();
+  (data?.chapter || []).forEach((v) => {
+    map.set(Number(v.verse), String(v.text || '').trim());
+  });
+  if (map.size > 0) aliUnalChapterCache.set(sNum, map);
+  return map;
+}
+
 /**
  * Fetch an official 604-Page Mushaf Page (1..604) with clean Turkish Mushaf harakat,
- * Turkish Meal (Suat Yıldırım default), and Turkish Transliteration.
+ * Turkish/English Meal (Suat Yıldırım default, plus Diyanet, Elmalılı, Ali Ünal EN), and Transliteration.
  */
 export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim', signal) {
   const page = Math.max(1, Math.min(604, Number(pageNumber) || 1));
@@ -199,16 +245,29 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
     return { ...stored, fromCache: true };
   }
 
+  const isAliUnal = translationId === 'en.aliunal';
+
   try {
     const [arabicPage, mealPage, translitPage] = await Promise.all([
       fetchJson(`${API_BASE}/page/${page}/quran-simple`, signal),
-      fetchJson(`${API_BASE}/page/${page}/${encodeURIComponent(translationId)}`, signal),
+      isAliUnal
+        ? Promise.resolve(null)
+        : fetchJson(`${API_BASE}/page/${page}/${encodeURIComponent(translationId)}`, signal),
       fetchJson(`${API_BASE}/page/${page}/tr.transliteration`, signal).catch(() => null)
     ]);
 
+    const unalBySurah = new Map();
+    if (isAliUnal) {
+      const uniqueSurahs = [...new Set(arabicPage.ayahs.map((a) => a.surah?.number || 1))];
+      const maps = await Promise.all(uniqueSurahs.map((s) => fetchAliUnalChapter(s, signal)));
+      uniqueSurahs.forEach((s, i) => unalBySurah.set(s, maps[i]));
+    }
+
     const ayahs = arabicPage.ayahs.map((a, idx) => {
       const sNum = a.surah?.number || 1;
-      const mealAyah = mealPage?.ayahs?.[idx];
+      const mealText = isAliUnal
+        ? (unalBySurah.get(sNum)?.get(a.numberInSurah) || '')
+        : (mealPage?.ayahs?.[idx]?.text || '');
       const translitAyah = translitPage?.ayahs?.[idx];
       const isSajda = Boolean(
         a.sajda && (a.sajda === true || a.sajda.recommended || a.sajda.obligatory)
@@ -225,7 +284,7 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
         sajda: isSajda,
         arabic: normalizeTurkishMushafArabic(stripped, sNum, a.numberInSurah),
         transliteration: translitAyah?.text || '',
-        translation: mealAyah?.text || ''
+        translation: mealText
       };
     });
 
@@ -250,11 +309,43 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
 }
 
 /**
- * Search Turkish meal text across the entire Quran.
+ * Search Turkish or English (Ali Ünal) meal text across the entire Quran.
  */
 export async function searchMealText(query, translationId = 'tr.yildirim', signal) {
   const clean = (query || '').trim();
   if (clean.length < 3) return [];
+
+  if (translationId === 'en.aliunal') {
+    try {
+      if (!aliUnalFullCache) {
+        const res = await fetch(
+          'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/eng-aliunal.min.json',
+          { signal }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          aliUnalFullCache = Array.isArray(json?.quran) ? json.quran : [];
+        }
+      }
+      const needle = clean.toLowerCase();
+      const out = [];
+      for (const v of aliUnalFullCache || []) {
+        if (String(v.text || '').toLowerCase().includes(needle)) {
+          out.push({
+            surahNumber: Number(v.chapter),
+            surahNameAr: '',
+            ayahInSurah: Number(v.verse),
+            text: v.text
+          });
+          if (out.length >= 12) break;
+        }
+      }
+      return out;
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+      return [];
+    }
+  }
 
   const url = `${API_BASE}/search/${encodeURIComponent(clean)}/all/${encodeURIComponent(translationId)}`;
   try {

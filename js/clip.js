@@ -14,8 +14,8 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js';
-import { fetchSurah } from './api.js';
+} from './data.js?v=20261220t';
+import { fetchSurah } from './api.js?v=20261220t';
 import { buildAudioCandidates } from './player.js';
 
 const THEMES = {

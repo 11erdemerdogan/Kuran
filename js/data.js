@@ -161,7 +161,8 @@ export const JUZ_LIST = [
 export const TRANSLATIONS = [
   { id: 'tr.yildirim', name: 'Suat Yıldırım (Varsayılan)' },
   { id: 'tr.diyanet', name: 'Diyanet İşleri Başkanlığı' },
-  { id: 'tr.yazir', name: 'Elmalılı Hamdi Yazır' }
+  { id: 'tr.yazir', name: 'Elmalılı Hamdi Yazır' },
+  { id: 'en.aliunal', name: 'Ali Ünal (English)' }
 ];
 
 /**
