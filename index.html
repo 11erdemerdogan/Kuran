@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261220w" />
+  <link rel="stylesheet" href="css/styles.css?v=20261222a" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -395,17 +395,22 @@
       <!-- Inline Status / Offline Banner -->
       <div class="status-banner hidden" id="statusBanner" role="status"></div>
 
-      <!-- Hafızlık Modu & Ücretsiz Kıraat Kontrolü Paneli -->
+      <!-- Hafızlık Modu & Gelişmiş Ücretsiz Kıraat Kontrolü Paneli -->
       <section class="hafizlik-panel hidden" id="hafizlikPanel" aria-label="Hafızlık modu ve ücretsiz kıraat kontrolü">
         <div class="hafiz-top-row">
           <div class="hafiz-primary-controls">
             <button type="button" class="hafiz-mic-btn" id="hafizMicBtn" title="Mikrofonla ücretsiz canlı kıraat kontrolünü başlat / durdur">
               <span class="hafiz-mic-dot" aria-hidden="true"></span>
-              <span id="hafizMicLabel">Mikrofonla Oku (Kıraat Kontrolü)</span>
+              <span id="hafizMicLabel">Mikrofonla Oku</span>
+              <span class="hafiz-mic-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            </button>
+
+            <button type="button" class="hafiz-callresp-btn" id="hafizCallRespBtn" title="Kari bir ayet okur, ardından mikrofon otomatik açılıp seni dinler; doğruysa sonraki ayete geçer">
+              🔁 Kari → Sen Oku
             </button>
 
             <div class="hafiz-seg-group" id="hafizMaskGroup" role="group" aria-label="Ezber gizleme seviyesi">
-              <button type="button" class="hafiz-seg-btn active" data-hafiz-mask="first-word" title="Her ayetin ilk kelimesini ipucu olarak göster, kalanını gizle">İlk Kelime Açık</button>
+              <button type="button" class="hafiz-seg-btn active" data-hafiz-mask="first-word" title="Her ayetin ilk kelimesini ipucu olarak göster, kalanını gizle">İlk Kelime</button>
               <button type="button" class="hafiz-seg-btn" data-hafiz-mask="all-hidden" title="Tüm kelimeleri gizle, okudukça aç">Tam Gizle</button>
               <button type="button" class="hafiz-seg-btn" data-hafiz-mask="visible" title="Metin açıkken okuduğun kelimeleri takip et ve hataları işaretle">Metin Açık</button>
             </div>
@@ -418,9 +423,10 @@
               <select id="hafizEndSelect" class="hafiz-select" aria-label="Bitiş ayeti"></select>
             </div>
 
-            <button type="button" class="hafiz-action-btn" id="hafizHintBtn" title="Sıradaki kelimeyi ipucu olarak aç (Kısayol: H)">İpucu Aç</button>
-            <button type="button" class="hafiz-action-btn" id="hafizListenReciterBtn" title="Seçili kariden bu ayetin doğru okunuşunu dinle">Doğrusunu Dinle</button>
+            <button type="button" class="hafiz-action-btn" id="hafizHintBtn" title="Sıradaki kelimeyi ipucu olarak aç (Kısayol: H)">İpucu</button>
+            <button type="button" class="hafiz-action-btn" id="hafizListenReciterBtn" title="Seçili kariden bu ayetin doğru okunuşunu dinle">Dinle</button>
             <button type="button" class="hafiz-action-btn" id="hafizResetBtn" title="İşaretleri sıfırla ve baştan dene">Sıfırla</button>
+            <button type="button" class="hafiz-action-btn" id="hafizReportToggleBtn" title="Ezberlenen sayfalar ve zayıf kelimeler raporu">📊 Rapor</button>
             <button type="button" class="icon-btn-sm" id="hafizCloseBtn" aria-label="Hafızlık modunu kapat" title="Hafızlık Modunu Kapat">✕</button>
           </div>
         </div>
@@ -433,20 +439,34 @@
           </div>
 
           <div class="hafiz-extra-tools">
-            <label class="hafiz-check-pill" title="Ezber çalışırken Türkçe meali bulanıklaştır">
+            <label class="hafiz-select-pill" title="Kıraat kontrol hassasiyeti">
+              <span>Hassasiyet:</span>
+              <select id="hafizStrictnessSelect" class="hafiz-select" aria-label="Kıraat hassasiyeti">
+                <option value="lenient">Esnek</option>
+                <option value="balanced" selected>Dengeli</option>
+                <option value="strict">Sıkı (Sınav)</option>
+              </select>
+            </label>
+            <label class="hafiz-check-pill" title="Yanlış okunan kelimede durur, doğru okuyana kadar bir sonraki kelimeye geçmez">
+              <input type="checkbox" id="hafizWaitCorrectCheck" />
+              <span>Doğruya Kadar Bekle</span>
+            </label>
+            <label class="hafiz-check-pill" title="Ezber çalışırken meali bulanıklaştır">
               <input type="checkbox" id="hafizHideMealCheck" checked />
               <span>Meali Gizle</span>
             </label>
             <label class="hafiz-check-pill" title="Yanlış okunan kelimede mikrofonu durdurup kariden doğrusunu dinlet">
               <input type="checkbox" id="hafizAutoPlayCheck" />
-              <span>Hatada Kariden Dinlet</span>
+              <span>Hatada Dinlet</span>
             </label>
-            <button type="button" class="hafiz-voice-btn" id="hafizRecordVoiceBtn" title="Kendi sesinizi kaydedip kari ile yan yana kıyaslayın (tüm tarayıcılarda ücretsiz)">⏺ Sesimi Kaydet</button>
-            <button type="button" class="hafiz-voice-btn hidden" id="hafizPlayVoiceBtn" title="Kaydettiğiniz okuyuşunuzu dinleyin">▶ Kaydımı Dinle</button>
+            <button type="button" class="hafiz-voice-btn" id="hafizRecordVoiceBtn" title="Kendi sesinizi kaydedip kari ile yan yana kıyaslayın">⏺ Kaydet</button>
+            <button type="button" class="hafiz-voice-btn hidden" id="hafizPlayVoiceBtn" title="Kaydettiğiniz okuyuşunuzu dinleyin">▶ Kaydım</button>
           </div>
         </div>
 
+        <div class="hafiz-tajweed-strip hidden" id="hafizTajweedStrip" aria-live="polite"></div>
         <div class="hafiz-mistake-strip hidden" id="hafizMistakeStrip" aria-live="polite"></div>
+        <div class="hafiz-report-box hidden" id="hafizReportBox"></div>
       </section>
 
       <!-- Verses / Herkülnağme Mushaf Render Surface -->
@@ -1088,6 +1108,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261220w"></script>
+  <script type="module" src="js/app.js?v=20261222a"></script>
 </body>
 </html>

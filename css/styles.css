@@ -6155,6 +6155,162 @@ body.page-dragging * {
   line-height: 1;
 }
 
+/* ===== Gelişmiş Kıraat Kontrolü: Mikrofon Seviye Çubuğu, Tecvid İpuçları, Kari->Sen Oku & Rapor ===== */
+.hafiz-mic-bars {
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-left: 2px;
+}
+
+.hafiz-mic-btn.listening .hafiz-mic-bars {
+  display: inline-flex;
+}
+
+.hafiz-mic-bars span {
+  width: 2.5px;
+  border-radius: 2px;
+  background: #ffffff;
+  animation: hafizMicBar 0.72s infinite ease-in-out;
+}
+
+.hafiz-mic-bars span:nth-child(1) { height: 5px; animation-delay: 0s; }
+.hafiz-mic-bars span:nth-child(2) { height: 11px; animation-delay: 0.14s; }
+.hafiz-mic-bars span:nth-child(3) { height: 7px; animation-delay: 0.28s; }
+.hafiz-mic-bars span:nth-child(4) { height: 10px; animation-delay: 0.42s; }
+
+@keyframes hafizMicBar {
+  0%, 100% { transform: scaleY(0.45); opacity: 0.7; }
+  50% { transform: scaleY(1.1); opacity: 1; }
+}
+
+.hafiz-callresp-btn {
+  border: 1px solid var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.hafiz-callresp-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.hafiz-select-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--bg-surface-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.hafiz-tajweed-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(169, 127, 52, 0.22);
+}
+
+.hafiz-tajweed-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.tajweed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.tajweed-pill[data-tone="med"] { background: rgba(198, 54, 44, 0.11); color: #b42820; border-color: rgba(198, 54, 44, 0.28); }
+.tajweed-pill[data-tone="gunne"] { background: rgba(169, 127, 52, 0.14); color: #8c6216; border-color: rgba(169, 127, 52, 0.34); }
+.tajweed-pill[data-tone="kalkale"] { background: rgba(21, 94, 73, 0.12); color: #125641; border-color: rgba(21, 94, 73, 0.28); }
+.tajweed-pill[data-tone="iklab"] { background: rgba(45, 98, 178, 0.12); color: #204c8f; border-color: rgba(45, 98, 178, 0.28); }
+.tajweed-pill[data-tone="idgam"] { background: rgba(118, 66, 168, 0.12); color: #5d2f8a; border-color: rgba(118, 66, 168, 0.28); }
+.tajweed-pill[data-tone="ihfa"] { background: rgba(186, 102, 24, 0.12); color: #914c0b; border-color: rgba(186, 102, 24, 0.28); }
+
+.hafiz-drill-btn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hafiz-report-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.hafiz-report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hafiz-report-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.hafiz-page-badge {
+  border: 1px solid var(--gold-border);
+  background: var(--bg-surface);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hafiz-weak-pill {
+  background: rgba(198, 54, 44, 0.09);
+  border: 1px solid rgba(198, 54, 44, 0.25);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.74rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+
 
 
 

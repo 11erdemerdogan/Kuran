@@ -1,22 +1,43 @@
 /**
  * Hafızlık Modu & Ücretsiz Kıraat Kontrolü (100% Tarayıcı İçi — Sıfır Sunucu / Sıfır Ücret)
  *
- * Özellikler:
+ * Gelişmiş Özellikler:
  * 1) Ezber Maskeleme: Tam Gizle, İlk Kelime Açık (İpucu), veya Açık Metin Üzerinden Kıraat Kontrolü
- * 2) Canlı Arapça Kıraat Kontrolü: Web Speech API (SpeechRecognition ar-SA) ile okunan kelimeleri
- *    gerçek zamanlı takip eder; doğru okunan kelimeleri yeşil açar ve Ok Takibini ilerletir,
- *    atlanan veya yanlış okunan kelimeleri kırmızı işaretleyip duyulan kelimeyi gösterir.
- * 3) Ses Kaydı & Kari Kıyaslama (MediaRecorder): Tüm tarayıcılarda kendi okuyuşunu kaydedip
- *    Kurra Hafız Mehmet Çevik Hoca veya seçili kari ile yan yana dinleyerek mahreç/tecvid kontrolü.
+ * 2) Canlı Arapça Kıraat Kontrolü (Web Speech API ar-SA):
+ *    - Hurûf-ı Mukattaa (الم، يس، حم، كهيعص، طه...) özel çok-kelimeli ses eşleştirme
+ *    - 3 Hassasiyet Seviyesi: Esnek / Dengeli / Sıkı (Hafızlık Sınavı)
+ *    - "Doğru okuyana kadar bekle" modu (hata yapılan kelimede durup düzeltmeyi bekler)
+ * 3) Canlı Tecvid İpuçları: Aktif kelimedeki Med, Kalkale, Ğunne, İklâb, İdğâm ve İhfâ kurallarını gösterir
+ * 4) Kari → Sen Oku Döngüsü: Kari ayeti okur → mikrofon otomatik açılır → doğruysa sonraki ayete geçer
+ * 5) Hatalı Ayetleri Çalış & Kalıcı Hafızlık Raporu (localStorage): Ezberlenen sayfalar ve en çok takılınan kelimeler
+ * 6) Ses Kaydı & Kari Kıyaslama (MediaRecorder)
  */
 
-import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js';
+import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261220t';
 
 const ISTIAZE_WORDS = new Set(['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم']);
 const BESMELE_SEQ = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
+const HISTORY_KEY = 'kuran_hafizlik_history_v1';
+
+// Hurûf-ı Mukattaa: ASR bunları çoğunlukla harf adlarıyla (ör. "الف لام ميم", "ياسين", "حا ميم") yazar
+const MUKATTAA_VARIANTS = {
+  الم: ['الم', 'الف لام ميم', 'الف لم ميم', 'الام ميم'],
+  المص: ['المص', 'الف لام ميم صاد', 'الف لام ميم ص'],
+  الر: ['الر', 'الف لام را', 'الف لام راء', 'الف لام ر'],
+  المر: ['المر', 'الف لام ميم را', 'الف لام ميم راء'],
+  كهيعص: ['كهيعص', 'كاف ها يا عين صاد', 'كاف هاء ياء عين صاد', 'كهيعص صاد'],
+  طه: ['طه', 'طا ها', 'طاها', 'طاء هاء'],
+  طسم: ['طسم', 'طا سين ميم', 'طاء سين ميم', 'طاسين ميم'],
+  طس: ['طس', 'طا سين', 'طاء سين', 'طاسين'],
+  يس: ['يس', 'يا سين', 'ياسين', 'ياء سين'],
+  ص: ['ص', 'صاد'],
+  حم: ['حم', 'حا ميم', 'حاميم', 'حاء ميم'],
+  عسق: ['عسق', 'عين سين قاف', 'عين سين ق'],
+  ق: ['ق', 'قاف'],
+  ن: ['ن', 'نون']
+};
 
 function consonantSkeleton(normWord) {
-  // Keep initial letter, strip internal weak long-vowel letters (ا و ي) for orthographic tolerance
   if (!normWord || normWord.length <= 2) return normWord;
   return normWord[0] + normWord.slice(1).replace(/[اوي]/g, '');
 }
@@ -43,28 +64,64 @@ function editDistance(a, b) {
 }
 
 /**
- * Compares a spoken Arabic ASR word against a normalized Quranic word.
- * Strict enough to catch wrong words / skipped words, tolerant of ASR orthographic spelling differences
- * (such as السماوات vs السموات, الصلاة vs الصلوه, الرحمن, ذلك).
+ * Checks whether spoken tokens starting at wPos match a Huruf-u Mukattaa target word.
+ * Returns number of spoken words consumed (1..5), or 0 if no match.
  */
-export function isArabicWordMatch(spokenNorm, targetNorm) {
+function matchMukattaaTokens(spokenWords, wPos, targetNorm) {
+  const variants = MUKATTAA_VARIANTS[targetNorm];
+  if (!variants) return 0;
+  for (let span = Math.min(5, spokenWords.length - wPos); span >= 1; span -= 1) {
+    const phrase = spokenWords.slice(wPos, wPos + span).join(' ');
+    for (const v of variants) {
+      if (phrase === v || editDistance(phrase, v) <= (v.length >= 6 ? 2 : 1)) {
+        return span;
+      }
+    }
+  }
+  return 0;
+}
+
+/**
+ * Compares a spoken Arabic ASR word against a normalized Quranic word.
+ * strictness: 'lenient' | 'balanced' | 'strict'
+ */
+export function isArabicWordMatch(spokenNorm, targetNorm, strictness = 'balanced') {
   if (!spokenNorm || !targetNorm) return false;
   if (spokenNorm === targetNorm) return true;
 
+  // Mukattaa single-word variant check
+  const mukVars = MUKATTAA_VARIANTS[targetNorm];
+  if (mukVars && mukVars.includes(spokenNorm)) return true;
+
   // Strip optional leading conjunction و / ف only if ASR detached/attached it
-  const sNoWaw = spokenNorm.length > 3 && spokenNorm.startsWith('و') ? spokenNorm.slice(1) : spokenNorm;
-  const tNoWaw = targetNorm.length > 3 && targetNorm.startsWith('و') ? targetNorm.slice(1) : targetNorm;
+  const sNoWaw = spokenNorm.length > 3 && (spokenNorm.startsWith('و') || spokenNorm.startsWith('ف')) ? spokenNorm.slice(1) : spokenNorm;
+  const tNoWaw = targetNorm.length > 3 && (targetNorm.startsWith('و') || targetNorm.startsWith('ف')) ? targetNorm.slice(1) : targetNorm;
   if (sNoWaw === targetNorm || spokenNorm === tNoWaw) return true;
 
-  // Compare consonant skeletons (handles dagger-alef / Uthmani vs modern ASR spelling)
+  if (strictness === 'strict') {
+    // Sıkı mod: yalnızca birebir veya ünsüz iskeleti (hatt-ı Osmanî / imlâ farkı) eşleşmesi
+    const sSkel = consonantSkeleton(spokenNorm);
+    const tSkel = consonantSkeleton(targetNorm);
+    return sSkel.length >= 3 && sSkel === tSkel && editDistance(spokenNorm, targetNorm) <= 1;
+  }
+
+  // Dengeli & Esnek: ünsüz iskeleti eşleşmesi (السموات vs السماوات, الصلوة vs الصلاة)
   const sSkel = consonantSkeleton(spokenNorm);
   const tSkel = consonantSkeleton(targetNorm);
   if (sSkel.length >= 2 && sSkel === tSkel) return true;
 
-  // Minor 1-letter ASR variation on medium/long words (length >= 4)
   const maxLen = Math.max(spokenNorm.length, targetNorm.length);
+  const dist = editDistance(spokenNorm, targetNorm);
+
+  if (strictness === 'lenient') {
+    if (maxLen >= 3 && dist <= 1) return true;
+    if (maxLen >= 5 && dist <= 2) return true;
+    if (maxLen >= 8 && dist <= 3 && editDistance(sSkel, tSkel) <= 1) return true;
+    return false;
+  }
+
+  // Balanced (default)
   if (maxLen >= 4) {
-    const dist = editDistance(spokenNorm, targetNorm);
     if (dist === 1) return true;
     if (maxLen >= 7 && dist <= 2 && editDistance(sSkel, tSkel) <= 1) return true;
   }
@@ -72,22 +129,115 @@ export function isArabicWordMatch(spokenNorm, targetNorm) {
   return false;
 }
 
+/**
+ * Detects key classical Tajweed rules on an Arabic Quranic word (and its junction with the next word).
+ * 100% client-side, instant, zero API.
+ */
+export function detectTajweedRules(rawWord, nextRawWord = '') {
+  if (!rawWord) return [];
+  const rules = [];
+  const addRule = (id, label, desc, tone) => {
+    if (!rules.some((r) => r.id === id)) {
+      rules.push({ id, label, desc, tone });
+    }
+  };
+
+  // 1) Med (Maddah ٓ veya uzun uzatma)
+  if (/\u0653/.test(rawWord)) {
+    addRule('med', 'Med (4 Elif)', 'Üstteki med işareti sebebiyle sesi 4 elif miktarı uzatın.', 'med');
+  } else if (/\u0670/.test(rawWord)) {
+    addRule('med-tabii', 'Asâr / Med', 'Çeker (dikey elif) harfini 1 elif miktarı uzatın.', 'med');
+  }
+
+  // 2) Ğunne (Şeddeli Nun نّ veya Mim مّ)
+  if (/[نم]\u0651/.test(rawWord) || /\u0651[نم]/.test(rawWord)) {
+    addRule('gunne', 'Ğunne', 'Şeddeli Nun/Mim harfini genizden 1,5–2 hareke tutarak okuyun.', 'gunne');
+  }
+
+  // 3) Kalkale (ق ط ب ج د cezimli)
+  if (/[قطبجد]\u0652/.test(rawWord)) {
+    addRule('kalkale', 'Kalkale', 'Cezimli (ق ط ب ج د) harfini hafifçe sıçratarak/vurgulayarak okuyun.', 'kalkale');
+  }
+
+  // 4) Sakin Nun (نْ) veya Tenvin (ً ٍ ٌ) kuralları — kelime içi ve sonraki kelime başı
+  const hasEndNunOrTanwin = /ن\u0652$/.test(rawWord) || /[\u064B\u064C\u064D]/.test(rawWord.slice(-3));
+  const nextFirstLetter = (nextRawWord || '').replace(/^[\u064B-\u065F\u0670\s]+/, '')[0] || '';
+
+  if (hasEndNunOrTanwin && nextFirstLetter) {
+    if (nextFirstLetter === 'ب') {
+      addRule('iklab', 'İklâb', 'Sakin Nun/Tenvin ardından "ب" geldiği için Mim sesine çevirip genizden tutun.', 'iklab');
+    } else if (/[ينمو]/.test(nextFirstLetter)) {
+      addRule('idgam-gunne', 'İdğâm-ı Mealğunne', 'Sakin Nun/Tenvin sonraki harfe genizden (ğunne ile) katılır.', 'idgam');
+    } else if (/[لر]/.test(nextFirstLetter)) {
+      addRule('idgam-bila', 'İdğâm-ı Bilâğunne', 'Sakin Nun/Tenvin sonraki Lam/Ra harfine ğunnesiz katılır.', 'idgam');
+    } else if (/[تثجدذزسشصضطظفقك]/.test(nextFirstLetter)) {
+      addRule('ihfa', 'İhfâ', 'Sakin Nun/Tenvin gizlenerek genizden hafifçe tutulur.', 'ihfa');
+    }
+  } else if (/ن\u0652([بتثجدذزسشصضطظفقك])/.test(rawWord)) {
+    const m = rawWord.match(/ن\u0652([بتثجدذزسشصضطظفقك])/);
+    if (m && m[1] === 'ب') {
+      addRule('iklab', 'İklâb', 'Kelime içinde sakin Nun ardından "ب" geldiği için Mim\'e çevirip tutun.', 'iklab');
+    } else {
+      addRule('ihfa', 'İhfâ', 'Kelime içindeki sakin Nun gizlenerek genizden okunur.', 'ihfa');
+    }
+  }
+
+  // 5) Hurûf-ı Mukattaa
+  const norm = normalizeArabicForSpeech(rawWord);
+  if (MUKATTAA_VARIANTS[norm]) {
+    addRule('mukattaa', 'Hurûf-ı Mukattaa', 'Harfleri adlarıyla (Elif, Lâm, Mîm gibi) uzatarak okuyun.', 'med');
+  }
+
+  return rules;
+}
+
+function loadHafizHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return { sessions: [], masteredPages: [], weakWords: {} };
+    const p = JSON.parse(raw);
+    return {
+      sessions: Array.isArray(p.sessions) ? p.sessions : [],
+      masteredPages: Array.isArray(p.masteredPages) ? p.masteredPages : [],
+      weakWords: p.weakWords && typeof p.weakWords === 'object' ? p.weakWords : {}
+    };
+  } catch {
+    return { sessions: [], masteredPages: [], weakWords: {} };
+  }
+}
+
+function saveHafizHistory(hist) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
+  } catch {
+    // yok say
+  }
+}
+
 export class HafizlikController {
   constructor(callbacks = {}) {
     this.callbacks = callbacks;
     this.enabled = false;
     this.maskMode = 'first-word'; // 'all-hidden' | 'first-word' | 'visible'
+    this.strictness = 'balanced'; // 'lenient' | 'balanced' | 'strict'
+    this.waitUntilCorrect = false;
+    this.callAndResponse = false; // Kari -> Sen Oku döngüsü
+    this.callAndResponsePhase = 'idle'; // 'idle' | 'reciter' | 'user'
+    this.callAndResponseAyahIdx = 0;
+
     this.hideMeal = true;
     this.soundAlert = true;
     this.autoPlayCorrectOnMistake = false;
 
     this.rangeStartIdx = 0;
     this.rangeEndIdx = 0;
+    this.drillAyahIndices = null; // null = full range, or Set/Array of ayahIdx for "Hatalı Ayetleri Çalış"
     this.ayahs = [];
-    this.flatWords = []; // [{ index, ayahIdx, wordIdx, raw, norm, surahNumber, numberInSurah }]
-    this.wordStates = new Map(); // `${ayahIdx}:${wordIdx}` -> 'correct' | 'mistake' | 'revealed'
-    this.mistakeLog = []; // [{ ayahIdx, wordIdx, expected, heard, ref }]
+    this.flatWords = [];
+    this.wordStates = new Map();
+    this.mistakeLog = [];
     this.cursor = 0;
+    this.history = loadHafizHistory();
 
     // Web Speech API state
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -99,6 +249,7 @@ export class HafizlikController {
     this._processedFinalTokens = 0;
     this._currentUtteranceProcessed = 0;
     this.lastHeardText = '';
+    this.lastSpeechPulseAt = 0;
 
     // MediaRecorder self-recording comparison state
     this.isRecordingAudio = false;
@@ -106,14 +257,14 @@ export class HafizlikController {
     this.recordedAudioUrl = null;
     this.recordedAudioEl = new Audio();
     this._recordChunks = [];
-
-    this._audioCtx = null;
   }
 
   setAyahs(ayahs = []) {
     this.ayahs = Array.isArray(ayahs) ? ayahs : [];
     this.rangeStartIdx = 0;
     this.rangeEndIdx = Math.max(0, this.ayahs.length - 1);
+    this.drillAyahIndices = null;
+    this.callAndResponsePhase = 'idle';
     this._rebuildFlatWords();
     this.resetProgress(false);
   }
@@ -124,13 +275,37 @@ export class HafizlikController {
     const e = Math.max(s, Math.min(this.ayahs.length - 1, Number(endIdx) || s));
     this.rangeStartIdx = s;
     this.rangeEndIdx = e;
+    this.drillAyahIndices = null;
+    this._rebuildFlatWords();
+    this.resetProgress(true);
+  }
+
+  /**
+   * Filters practice to ONLY the ayahs where mistakes occurred in the current pass.
+   */
+  startMistakeDrill() {
+    if (!this.mistakeLog.length) return false;
+    const uniqueAyahs = [...new Set(this.mistakeLog.map((m) => m.ayahIdx))].sort((a, b) => a - b);
+    if (!uniqueAyahs.length) return false;
+    this.drillAyahIndices = uniqueAyahs;
+    this._rebuildFlatWords();
+    this.resetProgress(true);
+    return true;
+  }
+
+  clearMistakeDrill() {
+    this.drillAyahIndices = null;
     this._rebuildFlatWords();
     this.resetProgress(true);
   }
 
   _rebuildFlatWords() {
     this.flatWords = [];
-    for (let aIdx = this.rangeStartIdx; aIdx <= this.rangeEndIdx; aIdx++) {
+    const targetIndices = this.drillAyahIndices
+      ? this.drillAyahIndices
+      : Array.from({ length: Math.max(0, this.rangeEndIdx - this.rangeStartIdx + 1) }, (_, i) => this.rangeStartIdx + i);
+
+    for (const aIdx of targetIndices) {
       const ayah = this.ayahs[aIdx];
       if (!ayah) continue;
       const words = tokenizeArabicWords(ayah.arabic);
@@ -144,7 +319,8 @@ export class HafizlikController {
           raw,
           norm,
           surahNumber: ayah.surahNumber,
-          numberInSurah: ayah.numberInSurah
+          numberInSurah: ayah.numberInSurah,
+          page: ayah.page || 1
         });
       });
     }
@@ -153,6 +329,7 @@ export class HafizlikController {
   setEnabled(flag) {
     this.enabled = Boolean(flag);
     if (!this.enabled) {
+      this.stopCallAndResponse();
       this.stopListening();
       this.stopVoiceRecording();
     } else {
@@ -168,6 +345,18 @@ export class HafizlikController {
     }
   }
 
+  setStrictness(level) {
+    if (['lenient', 'balanced', 'strict'].includes(level)) {
+      this.strictness = level;
+      this._emitUpdate();
+    }
+  }
+
+  setWaitUntilCorrect(flag) {
+    this.waitUntilCorrect = Boolean(flag);
+    this._emitUpdate();
+  }
+
   setHideMeal(flag) {
     this.hideMeal = Boolean(flag);
     this._emitUpdate();
@@ -179,6 +368,91 @@ export class HafizlikController {
 
   setAutoPlayCorrectOnMistake(flag) {
     this.autoPlayCorrectOnMistake = Boolean(flag);
+  }
+
+  // ==========================================================================
+  // Kari -> Sen Oku (Call & Response) Döngüsü
+  // ==========================================================================
+  toggleCallAndResponse() {
+    if (this.callAndResponse) {
+      this.stopCallAndResponse();
+    } else {
+      this.startCallAndResponse();
+    }
+  }
+
+  startCallAndResponse(startAyahIdx = null) {
+    if (!this.ayahs.length) return;
+    const firstIdx =
+      startAyahIdx !== null
+        ? startAyahIdx
+        : this.drillAyahIndices
+          ? this.drillAyahIndices[0]
+          : this.rangeStartIdx;
+
+    this.callAndResponse = true;
+    this.callAndResponseAyahIdx = firstIdx;
+    this._playReciterForCallAndResponse(firstIdx);
+  }
+
+  stopCallAndResponse() {
+    if (!this.callAndResponse && this.callAndResponsePhase === 'idle') return;
+    this.callAndResponse = false;
+    this.callAndResponsePhase = 'idle';
+    this.stopListening();
+    this._emitUpdate();
+  }
+
+  _playReciterForCallAndResponse(ayahIdx) {
+    if (!this.callAndResponse) return;
+    this.callAndResponseAyahIdx = ayahIdx;
+    this.callAndResponsePhase = 'reciter';
+    this.stopListening();
+    this.drillAyahIndices = [ayahIdx];
+    this._rebuildFlatWords();
+    this.resetProgress(false);
+    this._emitUpdate();
+    // Kari tek ayeti okusun; bitince app.js onReciterAyahFinishedForLoop() çağırır
+    this.callbacks.onCallAndResponsePlayAyah?.(ayahIdx);
+  }
+
+  onReciterAyahFinishedForLoop() {
+    if (!this.callAndResponse || this.callAndResponsePhase !== 'reciter') return;
+    this.callAndResponsePhase = 'user';
+    this.callbacks.onStatusMessage?.('Sıra sende! Şimdi bu ayeti ezberden oku...', 'info');
+    this._emitUpdate();
+    this.startListening();
+  }
+
+  _handleCallAndResponseAyahCompleted() {
+    if (!this.callAndResponse) return;
+    const curIdx = this.callAndResponseAyahIdx;
+    const hadMistakes = this.mistakeLog.length > 0;
+    this.stopListening();
+
+    if (hadMistakes) {
+      this.callbacks.onStatusMessage?.('Bu ayette hata oldu — kari tekrar dinletiyor...', 'warn');
+      setTimeout(() => {
+        if (this.callAndResponse) this._playReciterForCallAndResponse(curIdx);
+      }, 650);
+      return;
+    }
+
+    const nextIdx = curIdx + 1;
+    if (nextIdx <= this.rangeEndIdx && nextIdx < this.ayahs.length) {
+      this.callbacks.onStatusMessage?.('Harika! Sonraki ayeti kari okuyor...', 'info');
+      setTimeout(() => {
+        if (this.callAndResponse) this._playReciterForCallAndResponse(nextIdx);
+      }, 650);
+    } else {
+      this.callAndResponse = false;
+      this.callAndResponsePhase = 'idle';
+      this.drillAyahIndices = null;
+      this._rebuildFlatWords();
+      this._recordSessionToHistory(this.getStats());
+      this.callbacks.onComplete?.(this.getStats());
+      this._emitUpdate();
+    }
   }
 
   resetProgress(emit = true) {
@@ -193,9 +467,6 @@ export class HafizlikController {
     }
   }
 
-  /**
-   * Gives a 1-word hint at the current cursor when memorizing.
-   */
   revealNextHint() {
     if (!this.flatWords.length || this.cursor >= this.flatWords.length) return null;
     const target = this.flatWords[this.cursor];
@@ -207,9 +478,6 @@ export class HafizlikController {
     return target;
   }
 
-  /**
-   * Allows manual click on a masked word to toggle/peek or advance cursor.
-   */
   handleWordClick(ayahIdx, wordIdx) {
     if (!this.enabled) return false;
     const idx = this.flatWords.findIndex((w) => w.ayahIdx === ayahIdx && w.wordIdx === wordIdx);
@@ -227,6 +495,50 @@ export class HafizlikController {
     this._syncCursorPointer();
     this._emitUpdate();
     return true;
+  }
+
+  _recordSessionToHistory(stats) {
+    if (!stats || stats.total === 0) return;
+    const firstWord = this.flatWords[0];
+    const page = firstWord?.page || 1;
+    const surah = firstWord?.surahNumber || 1;
+
+    this.history.sessions.unshift({
+      page,
+      surah,
+      accuracy: stats.accuracy,
+      correct: stats.correct,
+      mistakes: stats.mistakes,
+      date: new Date().toISOString()
+    });
+    this.history.sessions = this.history.sessions.slice(0, 40);
+
+    if (stats.accuracy >= 90 && !this.history.masteredPages.includes(page)) {
+      this.history.masteredPages.push(page);
+      this.history.masteredPages.sort((a, b) => a - b);
+    }
+
+    for (const m of this.mistakeLog) {
+      const k = m.expected;
+      if (k) {
+        this.history.weakWords[k] = (this.history.weakWords[k] || 0) + 1;
+      }
+    }
+    saveHafizHistory(this.history);
+  }
+
+  clearHistory() {
+    this.history = { sessions: [], masteredPages: [], weakWords: {} };
+    saveHafizHistory(this.history);
+    this._emitUpdate();
+  }
+
+  getActiveTajweedRules() {
+    const cur = this.flatWords[this.cursor];
+    if (!cur) return [];
+    const next = this.flatWords[this.cursor + 1];
+    const sameAyahNext = next && next.ayahIdx === cur.ayahIdx ? next.raw : '';
+    return detectTajweedRules(cur.raw, sameAyahNext);
   }
 
   getStats() {
@@ -253,7 +565,15 @@ export class HafizlikController {
       accuracy,
       completed,
       currentTarget,
+      tajweedRules: this.getActiveTajweedRules(),
+      strictness: this.strictness,
+      waitUntilCorrect: this.waitUntilCorrect,
+      callAndResponse: this.callAndResponse,
+      callAndResponsePhase: this.callAndResponsePhase,
+      isDrillMode: Boolean(this.drillAyahIndices && !this.callAndResponse),
+      history: this.history,
       lastHeardText: this.lastHeardText,
+      lastSpeechPulseAt: this.lastSpeechPulseAt,
       mistakeLog: this.mistakeLog,
       isListening: this.isListening,
       isSpeechSupported: this.isSpeechSupported,
@@ -299,9 +619,9 @@ export class HafizlikController {
       rec.lang = 'ar-SA';
       rec.continuous = true;
       rec.interimResults = true;
-      rec.maxAlternatives = 3;
+      rec.maxAlternatives = 4;
 
-      this._resultTokensProcessed = new Map(); // resultIndex -> count of words already consumed
+      this._resultTokensProcessed = new Map();
 
       rec.onstart = () => {
         this.isListening = true;
@@ -310,6 +630,7 @@ export class HafizlikController {
       };
 
       rec.onresult = (event) => {
+        this.lastSpeechPulseAt = performance.now();
         this._handleSpeechResult(event);
       };
 
@@ -331,7 +652,6 @@ export class HafizlikController {
 
       rec.onend = () => {
         if (this._shouldKeepListening && this.enabled && this.cursor < this.flatWords.length) {
-          // Seamlessly restart continuous session on browser silence timeout
           clearTimeout(this._restartTimer);
           this._restartTimer = setTimeout(() => {
             if (this._shouldKeepListening && this.enabled) {
@@ -368,7 +688,6 @@ export class HafizlikController {
         rec.onresult = null;
         rec.onerror = null;
         rec.onend = null;
-        // abort() releases OS microphone hardware immediately (preventing Hands-Free / AEC muffled speaker audio!)
         rec.abort();
       } catch {
         // Ignore abort errors
@@ -380,10 +699,6 @@ export class HafizlikController {
     return wasListening;
   }
 
-  /**
-   * Releases any active microphone session (SpeechRecognition or MediaRecorder) and pauses self-recording playback
-   * so reciter audio always plays on full-quality stereo media output without OS echo-cancellation muffling.
-   */
   releaseAllAudioInputs() {
     const hadMic = this.isListening || this.isRecordingAudio || Boolean(this.recognition) || Boolean(this._activeStream);
     this.stopListening();
@@ -403,7 +718,6 @@ export class HafizlikController {
       const result = event.results[rIdx];
       const isFinal = result.isFinal;
 
-      // Collect primary transcript & alternatives for better Quranic matching
       const primaryTranscript = result[0]?.transcript || '';
       const altTranscripts = [];
       for (let a = 1; a < result.length; a++) {
@@ -418,9 +732,6 @@ export class HafizlikController {
       const altWordsByPos = altTranscripts.map((t) => normalizeArabicForSpeech(t).split(' ').filter(Boolean));
 
       const alreadyConsumed = this._resultTokensProcessed.get(rIdx) || 0;
-
-      // In interim results, we only greedily advance on POSITIVE matches (never penalize half-spoken syllables!).
-      // In final results, we also detect skipped or wrong words and mark mistakes accurately.
       let newConsumed = alreadyConsumed;
 
       for (let wPos = alreadyConsumed; wPos < spokenWords.length; wPos++) {
@@ -436,31 +747,42 @@ export class HafizlikController {
 
         const currentTarget = this.flatWords[this.cursor];
 
-        // Ignore İstiâze ("Eûzü billâhi mineşşeytânirracîm") & extra Besmele before ayah 1
-        if (
-          ISTIAZE_WORDS.has(spoken) &&
-          !isArabicWordMatch(spoken, currentTarget.norm)
-        ) {
+        // Ignore İstiâze & extra Besmele before ayah 1
+        if (ISTIAZE_WORDS.has(spoken) && !isArabicWordMatch(spoken, currentTarget.norm, this.strictness)) {
           newConsumed = wPos + 1;
           continue;
         }
         if (
           BESMELE_SEQ.includes(spoken) &&
           !(currentTarget.surahNumber === 1 && currentTarget.numberInSurah === 1) &&
-          !isArabicWordMatch(spoken, currentTarget.norm)
+          !isArabicWordMatch(spoken, currentTarget.norm, this.strictness)
         ) {
           newConsumed = wPos + 1;
           continue;
         }
 
-        // 1) Direct match on current expected word (or 2 spoken words joined == 1 Quran word, e.g. يا + ايها -> ياايها)
-        const matchedDirect = candidatesAtPos.some((cand) => isArabicWordMatch(cand, currentTarget.norm));
+        // 0) Hurûf-ı Mukattaa multi-word matching (ör. "الف لام ميم" -> "الم", "ياسين" -> "يس")
+        const mukSpan = matchMukattaaTokens(spokenWords, wPos, currentTarget.norm);
+        if (mukSpan > 0) {
+          this._markWord(currentTarget, 'correct', true);
+          this.cursor += 1;
+          this._syncCursorPointer();
+          wPos += mukSpan - 1;
+          newConsumed = wPos + 1;
+          continue;
+        }
+
+        // 1) Direct match on current expected word (or 2 spoken words joined == 1 Quran word)
+        const matchedDirect = candidatesAtPos.some((cand) =>
+          isArabicWordMatch(cand, currentTarget.norm, this.strictness)
+        );
         const twoSpokenJoined =
           wPos + 1 < spokenWords.length ? `${spokenWords[wPos]}${spokenWords[wPos + 1]}` : '';
-        const matchedJoined = twoSpokenJoined && isArabicWordMatch(twoSpokenJoined, currentTarget.norm);
+        const matchedJoined =
+          twoSpokenJoined && isArabicWordMatch(twoSpokenJoined, currentTarget.norm, this.strictness);
 
         if (matchedDirect || matchedJoined) {
-          this._markWord(currentTarget, 'correct');
+          this._markWord(currentTarget, 'correct', true);
           this.cursor += 1;
           this._syncCursorPointer();
           if (matchedJoined) {
@@ -472,45 +794,50 @@ export class HafizlikController {
 
         // 2) Check if 1 spoken word equals 2 consecutive short Quran words joined together
         const nextTarget = this.flatWords[this.cursor + 1];
-        if (nextTarget && isArabicWordMatch(spoken, `${currentTarget.norm}${nextTarget.norm}`)) {
-          this._markWord(currentTarget, 'correct');
-          this._markWord(nextTarget, 'correct');
+        if (nextTarget && isArabicWordMatch(spoken, `${currentTarget.norm}${nextTarget.norm}`, this.strictness)) {
+          this._markWord(currentTarget, 'correct', true);
+          this._markWord(nextTarget, 'correct', true);
           this.cursor += 2;
           this._syncCursorPointer();
           newConsumed = wPos + 1;
           continue;
         }
 
-        // If still interim, wait for the user to finish articulating the word before declaring an error
         if (!isFinal) {
           break;
         }
 
-        // 3) Finalized result mismatch: Check lookahead (1..3 words) to see if user SKIPPED a word
+        // "Doğru okuyana kadar bekle" modu açıksa kelimeyi atlama, aynı kelimede bekle
+        if (this.waitUntilCorrect) {
+          this._recordMistake(currentTarget, spoken);
+          newConsumed = wPos + 1;
+          continue;
+        }
+
+        // 3) Lookahead (1..3 words) to detect skipped word(s)
         let skipOffset = -1;
         for (let look = 1; look <= 3 && this.cursor + look < this.flatWords.length; look++) {
           const lookTarget = this.flatWords[this.cursor + look];
-          if (candidatesAtPos.some((cand) => isArabicWordMatch(cand, lookTarget.norm))) {
+          if (candidatesAtPos.some((cand) => isArabicWordMatch(cand, lookTarget.norm, this.strictness))) {
             skipOffset = look;
             break;
           }
         }
 
         if (skipOffset > 0) {
-          // Mark skipped word(s) as mistake, then mark the matched lookahead word as correct!
           for (let s = 0; s < skipOffset; s++) {
             const skippedWord = this.flatWords[this.cursor + s];
             this._recordMistake(skippedWord, '(Atlandı)');
           }
           const landedWord = this.flatWords[this.cursor + skipOffset];
-          this._markWord(landedWord, 'correct');
+          this._markWord(landedWord, 'correct', true);
           this.cursor += skipOffset + 1;
           this._syncCursorPointer();
           newConsumed = wPos + 1;
           continue;
         }
 
-        // 4) User pronounced a clearly different word at cursor
+        // 4) Distinct wrong word at cursor
         this._recordMistake(currentTarget, spoken);
         this.cursor += 1;
         this._syncCursorPointer();
@@ -521,18 +848,22 @@ export class HafizlikController {
     }
 
     if (this.cursor >= this.flatWords.length && this.flatWords.length > 0) {
-      this.stopListening();
-      this._playTone(660, 0.14, 'sine');
-      this.callbacks.onComplete?.(this.getStats());
+      if (this.callAndResponse) {
+        this._handleCallAndResponseAyahCompleted();
+      } else {
+        this.stopListening();
+        const finalStats = this.getStats();
+        this._recordSessionToHistory(finalStats);
+        this.callbacks.onComplete?.(finalStats);
+      }
     } else {
       this._emitUpdate();
     }
   }
 
-  _markWord(wordObj, status) {
+  _markWord(wordObj, status, allowCorrectOverwrite = false) {
     const key = `${wordObj.ayahIdx}:${wordObj.wordIdx}`;
-    // Don't overwrite an earlier mistake on the same pass unless reset
-    if (this.wordStates.get(key) === 'mistake' && status === 'correct') return;
+    if (!allowCorrectOverwrite && this.wordStates.get(key) === 'mistake' && status === 'correct') return;
     this.wordStates.set(key, status);
   }
 
@@ -549,10 +880,6 @@ export class HafizlikController {
     };
     this.mistakeLog.push(entry);
 
-    if (this.soundAlert) {
-      this._playTone(240, 0.16, 'triangle');
-    }
-
     if (this.autoPlayCorrectOnMistake) {
       this.stopListening();
       this.callbacks.onRequestPlayAyah?.(wordObj.ayahIdx, entry);
@@ -566,10 +893,6 @@ export class HafizlikController {
     if (target) {
       this.callbacks.onCursorMove?.(target.ayahIdx, target.wordIdx);
     }
-  }
-
-  _playTone() {
-    // Bilerek boş: AudioContext açmak telefonlarda ses yönlendirmesini bozup sesi boğuklaştırabiliyor.
   }
 
   // ==========================================================================
