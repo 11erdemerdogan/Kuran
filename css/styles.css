@@ -2941,6 +2941,17 @@ input[type="range"] {
   text-underline-offset: 6px;
 }
 
+.verses-surface.hafiz-active .q-word.hafiz-hesitation {
+  text-decoration: underline dashed #d97706 1.8px;
+  text-underline-offset: 6px;
+  background: rgba(217, 119, 6, 0.13);
+}
+
+.hafiz-score-text.hafiz-score-choppy {
+  color: #b45309;
+  font-weight: 700;
+}
+
 /* Blur Turkish Meal while Memorizing (hover to peek) */
 .verses-surface.hafiz-hide-meal .herkul-meal-item p,
 .verses-surface.hafiz-hide-meal .herkul-meal-text,

@@ -220,6 +220,7 @@ export class HafizlikController {
     this.enabled = false;
     this.maskMode = 'first-word'; // 'all-hidden' | 'first-word' | 'visible'
     this.strictness = 'balanced'; // 'lenient' | 'balanced' | 'strict'
+    this.paceMode = 'tedvir'; // 'tahkik' (yavaş) | 'tedvir' (orta/akıcı) | 'hadr' (hızlı)
     this.waitUntilCorrect = false;
     this.callAndResponse = false; // Kari -> Sen Oku döngüsü
     this.callAndResponsePhase = 'idle'; // 'idle' | 'reciter' | 'user'
@@ -235,8 +236,15 @@ export class HafizlikController {
     this.ayahs = [];
     this.flatWords = [];
     this.wordStates = new Map();
+    this.hesitationWords = new Set(); // `${ayahIdx}:${wordIdx}` — ayet içinde kesik/duraksamalı okunan kelimeler
     this.mistakeLog = [];
     this.cursor = 0;
+    this.fluentTransitions = 0;
+    this.hesitationTransitions = 0;
+    this._lastMatchTime = 0;
+    this._lastMatchAyahIdx = -1;
+    this._lastMatchHadWaqf = false;
+    this._sessionStartAt = 0;
     this.history = loadHafizHistory();
 
     // Web Speech API state
@@ -352,6 +360,37 @@ export class HafizlikController {
     }
   }
 
+  setPaceMode(mode) {
+    if (['tahkik', 'tedvir', 'hadr'].includes(mode)) {
+      this.paceMode = mode;
+      this._emitUpdate();
+    }
+  }
+
+  _getMaxFluentGapMs() {
+    if (this.paceMode === 'tahkik') return 1950;
+    if (this.paceMode === 'hadr') return 900;
+    return 1300; // tedvir (varsayılan akıcı tilavet)
+  }
+
+  _recordFluentTransition(wordObj) {
+    const now = performance.now();
+    if (!this._sessionStartAt) this._sessionStartAt = now;
+    const prevSameAyah = this._lastMatchTime > 0 && this._lastMatchAyahIdx === wordObj.ayahIdx;
+    if (prevSameAyah && !this._lastMatchHadWaqf) {
+      const gap = now - this._lastMatchTime;
+      if (gap > this._getMaxFluentGapMs()) {
+        this.hesitationTransitions += 1;
+        this.hesitationWords.add(`${wordObj.ayahIdx}:${wordObj.wordIdx}`);
+      } else {
+        this.fluentTransitions += 1;
+      }
+    }
+    this._lastMatchTime = now;
+    this._lastMatchAyahIdx = wordObj.ayahIdx;
+    this._lastMatchHadWaqf = /[ۖۗۘۙۚۛ]/.test(wordObj.raw || '');
+  }
+
   setWaitUntilCorrect(flag) {
     this.waitUntilCorrect = Boolean(flag);
     this._emitUpdate();
@@ -457,10 +496,17 @@ export class HafizlikController {
 
   resetProgress(emit = true) {
     this.wordStates.clear();
+    this.hesitationWords.clear();
     this.mistakeLog = [];
     this.cursor = 0;
     this.lastHeardText = '';
     this._currentUtteranceProcessed = 0;
+    this.fluentTransitions = 0;
+    this.hesitationTransitions = 0;
+    this._lastMatchTime = 0;
+    this._lastMatchAyahIdx = -1;
+    this._lastMatchHadWaqf = false;
+    this._sessionStartAt = 0;
     if (emit) {
       this._syncCursorPointer();
       this._emitUpdate();
@@ -507,13 +553,16 @@ export class HafizlikController {
       page,
       surah,
       accuracy: stats.accuracy,
+      fluency: stats.fluency ?? 100,
+      paceMode: stats.paceMode || this.paceMode,
       correct: stats.correct,
       mistakes: stats.mistakes,
       date: new Date().toISOString()
     });
     this.history.sessions = this.history.sessions.slice(0, 40);
 
-    if (stats.accuracy >= 90 && !this.history.masteredPages.includes(page)) {
+    // Kelime kelime kesik okumada sayfa "ezberlendi" sayılmaz; hem doğruluk (%90+) hem akıcılık (%70+) gerekir
+    if (stats.accuracy >= 90 && (stats.fluency ?? 100) >= 70 && !this.history.masteredPages.includes(page)) {
       this.history.masteredPages.push(page);
       this.history.masteredPages.sort((a, b) => a - b);
     }
@@ -556,6 +605,19 @@ export class HafizlikController {
     const currentTarget = this.flatWords[this.cursor] || null;
     const completed = total > 0 && this.cursor >= total;
 
+    const totalTransitions = this.fluentTransitions + this.hesitationTransitions;
+    const fluency = totalTransitions > 0
+      ? Math.round((this.fluentTransitions / totalTransitions) * 100)
+      : 100;
+    let fluencyLabel = 'Akıcı';
+    if (totalTransitions >= 2) {
+      if (fluency >= 85) fluencyLabel = 'Çok Akıcı';
+      else if (fluency >= 70) fluencyLabel = 'Akıcı';
+      else if (fluency >= 50) fluencyLabel = 'Kesik Kesik';
+      else fluencyLabel = 'Kelime Kelime';
+    }
+    const isChoppy = this.hesitationTransitions >= 3 && fluency < 70;
+
     return {
       total,
       correct,
@@ -563,6 +625,12 @@ export class HafizlikController {
       revealed,
       cursor: this.cursor,
       accuracy,
+      fluency,
+      fluencyLabel,
+      hesitationTransitions: this.hesitationTransitions,
+      hesitationWords: Array.from(this.hesitationWords),
+      paceMode: this.paceMode,
+      isChoppy,
       completed,
       currentTarget,
       tajweedRules: this.getActiveTajweedRules(),
@@ -765,6 +833,7 @@ export class HafizlikController {
         const mukSpan = matchMukattaaTokens(spokenWords, wPos, currentTarget.norm);
         if (mukSpan > 0) {
           this._markWord(currentTarget, 'correct', true);
+          this._recordFluentTransition(currentTarget);
           this.cursor += 1;
           this._syncCursorPointer();
           wPos += mukSpan - 1;
@@ -783,6 +852,7 @@ export class HafizlikController {
 
         if (matchedDirect || matchedJoined) {
           this._markWord(currentTarget, 'correct', true);
+          this._recordFluentTransition(currentTarget);
           this.cursor += 1;
           this._syncCursorPointer();
           if (matchedJoined) {
@@ -796,11 +866,75 @@ export class HafizlikController {
         const nextTarget = this.flatWords[this.cursor + 1];
         if (nextTarget && isArabicWordMatch(spoken, `${currentTarget.norm}${nextTarget.norm}`, this.strictness)) {
           this._markWord(currentTarget, 'correct', true);
+          this._recordFluentTransition(currentTarget);
           this._markWord(nextTarget, 'correct', true);
+          this._recordFluentTransition(nextTarget);
           this.cursor += 2;
           this._syncCursorPointer();
           newConsumed = wPos + 1;
           continue;
+        }
+
+        // 2.5) Hızlı Anlık İleri Bakış (Instant Interim Lookahead)
+        // Akıcı tilavette tarayıcı ASR'ı 1 kısa edatı (و، في، من، ما، لا) veya 1 kelimeyi yuttuğunda
+        // isFinal bekleyip 2-3 saniye donmak yerine, sonraki 2 kelime tutuyorsa anında ilerle.
+        if (!isFinal && !this.waitUntilCorrect) {
+          const nextSpoken = spokenWords[wPos + 1];
+          // A) 2 kelimelik doğrulama: spoken[wPos] == cursor+1 && spoken[wPos+1] == cursor+2 (veya cursor+2 & cursor+3)
+          let interimSkip = -1;
+          if (nextSpoken) {
+            for (let look = 1; look <= 2 && this.cursor + look + 1 < this.flatWords.length; look++) {
+              const t1 = this.flatWords[this.cursor + look];
+              const t2 = this.flatWords[this.cursor + look + 1];
+              if (
+                candidatesAtPos.some((cand) => isArabicWordMatch(cand, t1.norm, this.strictness)) &&
+                isArabicWordMatch(nextSpoken, t2.norm, this.strictness)
+              ) {
+                interimSkip = look;
+                break;
+              }
+            }
+          }
+
+          if (interimSkip > 0) {
+            for (let s = 0; s < interimSkip; s++) {
+              const skippedWord = this.flatWords[this.cursor + s];
+              // Kısa edatları (<=3 harf) akıcı geçişte ASR yutmuş olabilir; haksız hata yazma
+              if (skippedWord.norm.length <= 3) {
+                this._markWord(skippedWord, 'correct', true);
+                this._recordFluentTransition(skippedWord);
+              } else {
+                this._recordMistake(skippedWord, '(Atlandı)');
+              }
+            }
+            const landedWord = this.flatWords[this.cursor + interimSkip];
+            this._markWord(landedWord, 'correct', true);
+            this._recordFluentTransition(landedWord);
+            this.cursor += interimSkip + 1;
+            this._syncCursorPointer();
+            newConsumed = wPos + 1;
+            continue;
+          }
+
+          // B) Kısa edat köprüsü: mevcut hedef <=3 harf ve tamponda bir sonraki kelime zaten geldiyse
+          if (
+            wPos < spokenWords.length - 1 &&
+            currentTarget.norm.length <= 3 &&
+            nextTarget &&
+            nextTarget.norm.length >= 4 &&
+            candidatesAtPos.some((cand) => isArabicWordMatch(cand, nextTarget.norm, this.strictness))
+          ) {
+            this._markWord(currentTarget, 'correct', true);
+            this._recordFluentTransition(currentTarget);
+            this._markWord(nextTarget, 'correct', true);
+            this._recordFluentTransition(nextTarget);
+            this.cursor += 2;
+            this._syncCursorPointer();
+            newConsumed = wPos + 1;
+            continue;
+          }
+
+          break;
         }
 
         if (!isFinal) {
@@ -831,6 +965,7 @@ export class HafizlikController {
           }
           const landedWord = this.flatWords[this.cursor + skipOffset];
           this._markWord(landedWord, 'correct', true);
+          this._recordFluentTransition(landedWord);
           this.cursor += skipOffset + 1;
           this._syncCursorPointer();
           newConsumed = wPos + 1;

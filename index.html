@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261222a" />
+  <link rel="stylesheet" href="css/styles.css?v=20261223a" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -434,7 +434,7 @@
         <div class="hafiz-bottom-row">
           <div class="hafiz-status-box">
             <span class="hafiz-target-badge" id="hafizTargetBadge">1:1</span>
-            <span class="hafiz-score-text" id="hafizScoreText">Doğru: 0 · Hata: 0 · %100</span>
+            <span class="hafiz-score-text" id="hafizScoreText">Doğru: 0 · Hata: 0 · %100 · Akıcılık: %100</span>
             <span class="hafiz-heard-text" id="hafizHeardText">Mikrofona tıklayıp Arapça okumaya başlayın veya gizli kelimelere tıklayarak kontrol edin.</span>
           </div>
 
@@ -445,6 +445,14 @@
                 <option value="lenient">Esnek</option>
                 <option value="balanced" selected>Dengeli</option>
                 <option value="strict">Sıkı (Sınav)</option>
+              </select>
+            </label>
+            <label class="hafiz-select-pill" title="Tilâvet hızı ve akıcılık ölçüm eşiği (kelime arası duraklama kontrolü)">
+              <span>Tilâvet Hızı:</span>
+              <select id="hafizPaceSelect" class="hafiz-select" aria-label="Tilâvet hızı">
+                <option value="tahkik">Tahkîk (Yavaş)</option>
+                <option value="tedvir" selected>Tedvîr (Akıcı)</option>
+                <option value="hadr">Hadr (Hızlı)</option>
               </select>
             </label>
             <label class="hafiz-check-pill" title="Yanlış okunan kelimede durur, doğru okuyana kadar bir sonraki kelimeye geçmez">
@@ -1108,6 +1116,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261222a"></script>
+  <script type="module" src="js/app.js?v=20261223a"></script>
 </body>
 </html>
