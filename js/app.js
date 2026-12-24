@@ -28,7 +28,7 @@ import {
 } from './data.js?v=20261224a';
 import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261220t';
 import { RecitationPlayer } from './player.js?v=20261224a';
-import { HafizlikController } from './hafizlik.js?v=20261223a';
+import { HafizlikController } from './hafizlik.js?v=20261224b';
 import { ClipStudio } from './clip.js?v=20261220u';
 import { MealAudioController } from './mealAudio.js?v=20261220v';
 import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';

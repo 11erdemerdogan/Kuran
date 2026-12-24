@@ -13,7 +13,7 @@
  * 6) Ses Kaydı & Kari Kıyaslama (MediaRecorder)
  */
 
-import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261220t';
+import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261224a';
 
 const ISTIAZE_WORDS = new Set(['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم']);
 const BESMELE_SEQ = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
@@ -39,7 +39,7 @@ const MUKATTAA_VARIANTS = {
 
 function consonantSkeleton(normWord) {
   if (!normWord || normWord.length <= 2) return normWord;
-  return normWord[0] + normWord.slice(1).replace(/[اوي]/g, '');
+  return normWord[0] + normWord.slice(1).replace(/[اويء]/g, '');
 }
 
 function editDistance(a, b) {
@@ -89,29 +89,36 @@ export function isArabicWordMatch(spokenNorm, targetNorm, strictness = 'balanced
   if (!spokenNorm || !targetNorm) return false;
   if (spokenNorm === targetNorm) return true;
 
+  // Strip isolated hamza differences (السماء vs السما, أولئك vs اولائك)
+  const sClean = spokenNorm.replace(/ء/g, '');
+  const tClean = targetNorm.replace(/ء/g, '');
+  if (sClean && sClean === tClean) return true;
+
   // Mukattaa single-word variant check
   const mukVars = MUKATTAA_VARIANTS[targetNorm];
   if (mukVars && mukVars.includes(spokenNorm)) return true;
 
-  // Strip optional leading conjunction و / ف only if ASR detached/attached it
-  const sNoWaw = spokenNorm.length > 3 && (spokenNorm.startsWith('و') || spokenNorm.startsWith('ف')) ? spokenNorm.slice(1) : spokenNorm;
-  const tNoWaw = targetNorm.length > 3 && (targetNorm.startsWith('و') || targetNorm.startsWith('ف')) ? targetNorm.slice(1) : targetNorm;
-  if (sNoWaw === targetNorm || spokenNorm === tNoWaw) return true;
+  // Strip optional leading conjunction و / ف / ب / ل when ASR detached/attached it
+  const sNoPref = sClean.length > 3 && /^[وفبل]/.test(sClean) ? sClean.slice(1) : sClean;
+  const tNoPref = tClean.length > 3 && /^[وفبل]/.test(tClean) ? tClean.slice(1) : tClean;
+  if (sNoPref === tClean || sClean === tNoPref) return true;
 
   if (strictness === 'strict') {
     // Sıkı mod: yalnızca birebir veya ünsüz iskeleti (hatt-ı Osmanî / imlâ farkı) eşleşmesi
-    const sSkel = consonantSkeleton(spokenNorm);
-    const tSkel = consonantSkeleton(targetNorm);
-    return sSkel.length >= 3 && sSkel === tSkel && editDistance(spokenNorm, targetNorm) <= 1;
+    const sSkel = consonantSkeleton(sClean);
+    const tSkel = consonantSkeleton(tClean);
+    return sSkel.length >= 3 && sSkel === tSkel && editDistance(sClean, tClean) <= 1;
   }
 
-  // Dengeli & Esnek: ünsüz iskeleti eşleşmesi (السموات vs السماوات, الصلوة vs الصلاة)
-  const sSkel = consonantSkeleton(spokenNorm);
-  const tSkel = consonantSkeleton(targetNorm);
+  // Dengeli & Esnek: ünsüz iskeleti eşleşmesi (السموات vs السماوات, الصلوة vs الصلاة, الرحمن vs الرحمان)
+  const sSkel = consonantSkeleton(sClean);
+  const tSkel = consonantSkeleton(tClean);
   if (sSkel.length >= 2 && sSkel === tSkel) return true;
+  if (sNoPref.length >= 3 && consonantSkeleton(sNoPref) === tSkel) return true;
+  if (tNoPref.length >= 3 && sSkel === consonantSkeleton(tNoPref)) return true;
 
-  const maxLen = Math.max(spokenNorm.length, targetNorm.length);
-  const dist = editDistance(spokenNorm, targetNorm);
+  const maxLen = Math.max(sClean.length, tClean.length);
+  const dist = editDistance(sClean, tClean);
 
   if (strictness === 'lenient') {
     if (maxLen >= 3 && dist <= 1) return true;
@@ -121,10 +128,9 @@ export function isArabicWordMatch(spokenNorm, targetNorm, strictness = 'balanced
   }
 
   // Balanced (default)
-  if (maxLen >= 4) {
-    if (dist === 1) return true;
-    if (maxLen >= 7 && dist <= 2 && editDistance(sSkel, tSkel) <= 1) return true;
-  }
+  if (maxLen >= 3 && dist === 1 && editDistance(sSkel, tSkel) <= 1) return true;
+  if (maxLen >= 4 && dist === 1) return true;
+  if (maxLen >= 6 && dist <= 2 && editDistance(sSkel, tSkel) <= 1) return true;
 
   return false;
 }
@@ -681,31 +687,72 @@ export class HafizlikController {
     this._initAndStartRecognition();
   }
 
+  _startWatchdog() {
+    this._stopWatchdog();
+    this._watchdogTimer = setInterval(() => {
+      if (!this._shouldKeepListening || !this.enabled || !this.isListening) {
+        this._stopWatchdog();
+        return;
+      }
+      // Chrome / Android continuous SpeechRecognition bazen onend tetiklemeden sessizce donar.
+      // 14 saniye boyunca hiç olay gelmezse motoru sessizce tazele.
+      const idleMs = performance.now() - (this.lastSpeechPulseAt || 0);
+      if (idleMs > 14000 && this.recognition) {
+        this.lastSpeechPulseAt = performance.now();
+        const stale = this.recognition;
+        this.recognition = null;
+        try {
+          stale.onstart = null;
+          stale.onresult = null;
+          stale.onerror = null;
+          stale.onend = null;
+          stale.abort();
+        } catch {
+          // ignore
+        }
+        this._initAndStartRecognition();
+      }
+    }, 4000);
+  }
+
+  _stopWatchdog() {
+    if (this._watchdogTimer) {
+      clearInterval(this._watchdogTimer);
+      this._watchdogTimer = null;
+    }
+  }
+
   _initAndStartRecognition() {
     try {
       const rec = new this.SpeechRecognitionCtor();
       rec.lang = 'ar-SA';
       rec.continuous = true;
       rec.interimResults = true;
-      rec.maxAlternatives = 4;
+      rec.maxAlternatives = 5;
 
       this._resultTokensProcessed = new Map();
 
       rec.onstart = () => {
+        if (this.recognition !== rec) return;
         this.isListening = true;
+        this.lastSpeechPulseAt = performance.now();
+        this._startWatchdog();
         this._syncCursorPointer();
         this._emitUpdate();
       };
 
       rec.onresult = (event) => {
+        if (this.recognition !== rec) return;
         this.lastSpeechPulseAt = performance.now();
         this._handleSpeechResult(event);
       };
 
       rec.onerror = (event) => {
+        if (this.recognition !== rec) return;
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           this._shouldKeepListening = false;
           this.isListening = false;
+          this._stopWatchdog();
           this.callbacks.onStatusMessage?.(
             'Mikrofon izni verilmedi. Lütfen tarayıcı adres çubuğundan mikrofona izin verin.',
             'error'
@@ -713,28 +760,45 @@ export class HafizlikController {
           this._emitUpdate();
           return;
         }
+        if (event.error === 'network') {
+          this.callbacks.onStatusMessage?.('Ses tanıma bağlantısı yenileniyor...', 'warn');
+        }
         if (event.error === 'no-speech' || event.error === 'aborted') {
           return;
         }
       };
 
       rec.onend = () => {
+        // Eski/iptal edilmiş bir motorun gecikmeli onend olayı yeni motoru bozmasın
+        if (this.recognition !== rec) return;
+        this.recognition = null;
         if (this._shouldKeepListening && this.enabled && this.cursor < this.flatWords.length) {
           clearTimeout(this._restartTimer);
           this._restartTimer = setTimeout(() => {
             if (this._shouldKeepListening && this.enabled) {
               this._initAndStartRecognition();
             }
-          }, 140);
+          }, 220);
           return;
         }
         this.isListening = false;
+        this._stopWatchdog();
         this._emitUpdate();
       };
 
       this.recognition = rec;
       rec.start();
     } catch {
+      this._stopWatchdog();
+      if (this._shouldKeepListening && this.enabled) {
+        clearTimeout(this._restartTimer);
+        this._restartTimer = setTimeout(() => {
+          if (this._shouldKeepListening && this.enabled) {
+            this._initAndStartRecognition();
+          }
+        }, 500);
+        return;
+      }
       this._shouldKeepListening = false;
       this.isListening = false;
       this.callbacks.onStatusMessage?.('Ses tanıma başlatılamadı.', 'error');
@@ -745,6 +809,7 @@ export class HafizlikController {
   stopListening() {
     clearTimeout(this._restartTimer);
     this._restartTimer = null;
+    this._stopWatchdog();
     this._shouldKeepListening = false;
     const wasListening = this.isListening || Boolean(this.recognition);
     this.isListening = false;
@@ -781,6 +846,7 @@ export class HafizlikController {
 
   _handleSpeechResult(event) {
     if (!this.enabled || !this.flatWords.length) return;
+    if (!this._resultTokensProcessed) this._resultTokensProcessed = new Map();
 
     for (let rIdx = event.resultIndex; rIdx < event.results.length; rIdx++) {
       const result = event.results[rIdx];
@@ -799,7 +865,11 @@ export class HafizlikController {
       const spokenWords = normPrimary.split(' ').filter(Boolean);
       const altWordsByPos = altTranscripts.map((t) => normalizeArabicForSpeech(t).split(' ').filter(Boolean));
 
-      const alreadyConsumed = this._resultTokensProcessed.get(rIdx) || 0;
+      let alreadyConsumed = this._resultTokensProcessed.get(rIdx) || 0;
+      // Chrome interim sonucu revize edip kelime sayısını kısaltırsa imleç boşa düşmesin
+      if (alreadyConsumed > spokenWords.length) {
+        alreadyConsumed = Math.max(0, spokenWords.length - 1);
+      }
       let newConsumed = alreadyConsumed;
 
       for (let wPos = alreadyConsumed; wPos < spokenWords.length; wPos++) {
@@ -808,8 +878,11 @@ export class HafizlikController {
         const spoken = spokenWords[wPos];
         const candidatesAtPos = [spoken];
         for (const altArr of altWordsByPos) {
-          if (altArr[wPos] && !candidatesAtPos.includes(altArr[wPos])) {
-            candidatesAtPos.push(altArr[wPos]);
+          for (const offset of [0, -1, 1]) {
+            const altTok = altArr[wPos + offset];
+            if (altTok && !candidatesAtPos.includes(altTok)) {
+              candidatesAtPos.push(altTok);
+            }
           }
         }
 
@@ -875,29 +948,36 @@ export class HafizlikController {
           continue;
         }
 
-        // 2.5) Hızlı Anlık İleri Bakış (Instant Interim Lookahead)
-        // Akıcı tilavette tarayıcı ASR'ı 1 kısa edatı (و، في، من، ما، لا) veya 1 kelimeyi yuttuğunda
-        // isFinal bekleyip 2-3 saniye donmak yerine, sonraki 2 kelime tutuyorsa anında ilerle.
-        if (!isFinal && !this.waitUntilCorrect) {
-          const nextSpoken = spokenWords[wPos + 1];
-          // A) 2 kelimelik doğrulama: spoken[wPos] == cursor+1 && spoken[wPos+1] == cursor+2 (veya cursor+2 & cursor+3)
-          let interimSkip = -1;
+        // 2.2) Fazla / Gürültü ASR Kelimesini Anında Atla (Stray Token Recovery)
+        // Eğer spoken[wPos] hedefle eşleşmiyor ama hemen arkasındaki spoken[wPos+1] mevcut hedefle eşleşiyorsa,
+        // spoken[wPos] ASR gürültüsüdür — döngüyü kilitlemeden atla!
+        const nextSpoken = spokenWords[wPos + 1];
+        if (nextSpoken && isArabicWordMatch(nextSpoken, currentTarget.norm, this.strictness)) {
+          newConsumed = wPos + 1;
+          continue;
+        }
+
+        // 2.5) Geniş Çapalı Anlık İleri Bakış (Anti-Stall Anchor Lookahead, 1..6 kelime)
+        // Akıcı tilavette ASR 1-6 kelimeyi yutsa veya bozsa bile sonraki 2 kelime eşleştiği anda
+        // kilitlenmeden anında doğru konuma sıçrar.
+        if (!this.waitUntilCorrect) {
+          let anchorSkip = -1;
           if (nextSpoken) {
-            for (let look = 1; look <= 2 && this.cursor + look + 1 < this.flatWords.length; look++) {
+            for (let look = 1; look <= 6 && this.cursor + look + 1 < this.flatWords.length; look++) {
               const t1 = this.flatWords[this.cursor + look];
               const t2 = this.flatWords[this.cursor + look + 1];
               if (
                 candidatesAtPos.some((cand) => isArabicWordMatch(cand, t1.norm, this.strictness)) &&
                 isArabicWordMatch(nextSpoken, t2.norm, this.strictness)
               ) {
-                interimSkip = look;
+                anchorSkip = look;
                 break;
               }
             }
           }
 
-          if (interimSkip > 0) {
-            for (let s = 0; s < interimSkip; s++) {
+          if (anchorSkip > 0) {
+            for (let s = 0; s < anchorSkip; s++) {
               const skippedWord = this.flatWords[this.cursor + s];
               // Kısa edatları (<=3 harf) akıcı geçişte ASR yutmuş olabilir; haksız hata yazma
               if (skippedWord.norm.length <= 3) {
@@ -907,10 +987,10 @@ export class HafizlikController {
                 this._recordMistake(skippedWord, '(Atlandı)');
               }
             }
-            const landedWord = this.flatWords[this.cursor + interimSkip];
+            const landedWord = this.flatWords[this.cursor + anchorSkip];
             this._markWord(landedWord, 'correct', true);
             this._recordFluentTransition(landedWord);
-            this.cursor += interimSkip + 1;
+            this.cursor += anchorSkip + 1;
             this._syncCursorPointer();
             newConsumed = wPos + 1;
             continue;
@@ -933,11 +1013,15 @@ export class HafizlikController {
             newConsumed = wPos + 1;
             continue;
           }
-
-          break;
         }
 
+        // 2.8) Interim tamponunda bu kelimeden sonra 2+ yeni kelime gelmişse artık kuyrukta değil,
+        // bayat/bozuk bir ASR kelimesidir: tüm akışı kilitlememesi için tüketip devam et!
         if (!isFinal) {
+          if (wPos <= spokenWords.length - 3) {
+            newConsumed = wPos + 1;
+            continue;
+          }
           break;
         }
 
@@ -948,9 +1032,9 @@ export class HafizlikController {
           continue;
         }
 
-        // 3) Lookahead (1..3 words) to detect skipped word(s)
+        // 3) Final Lookahead (1..5 words) to detect skipped word(s)
         let skipOffset = -1;
-        for (let look = 1; look <= 3 && this.cursor + look < this.flatWords.length; look++) {
+        for (let look = 1; look <= 5 && this.cursor + look < this.flatWords.length; look++) {
           const lookTarget = this.flatWords[this.cursor + look];
           if (candidatesAtPos.some((cand) => isArabicWordMatch(cand, lookTarget.norm, this.strictness))) {
             skipOffset = look;
@@ -961,7 +1045,12 @@ export class HafizlikController {
         if (skipOffset > 0) {
           for (let s = 0; s < skipOffset; s++) {
             const skippedWord = this.flatWords[this.cursor + s];
-            this._recordMistake(skippedWord, '(Atlandı)');
+            if (skippedWord.norm.length <= 3) {
+              this._markWord(skippedWord, 'correct', true);
+              this._recordFluentTransition(skippedWord);
+            } else {
+              this._recordMistake(skippedWord, '(Atlandı)');
+            }
           }
           const landedWord = this.flatWords[this.cursor + skipOffset];
           this._markWord(landedWord, 'correct', true);
