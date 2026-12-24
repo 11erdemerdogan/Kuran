@@ -344,6 +344,19 @@ export const RECITERS = [
     syncProfile: { activeStart: 0.02, activeEnd: 0.93 }
   },
   {
+    id: 'badr_alturki',
+    name: 'Bedr et-Türkî (Badr Al-Turki)',
+    ar: 'بدر التركي',
+    initials: 'BT',
+    style: 'Kâbe İmamı · 114 Sure · Suudi Arabistan',
+    mode: 'ayah',
+    cdnId: 167,
+    surahMp3Base: 'https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem',
+    everyAyah: null,
+    islamicNet: null,
+    syncProfile: { activeStart: 0.02, activeEnd: 0.93 }
+  },
+  {
     id: 'hudhaify',
     name: 'Ali el-Huzeyfi',
     ar: 'علي بن عبد الرحمن الحذيفي',

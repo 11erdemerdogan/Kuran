@@ -509,6 +509,8 @@ export class RecitationPlayer {
     this.cdnLoadedKey = null; // `${cdnId}:${surahNumber}`
     this._pendingCdnSeekSec = null;
     this._cdnAdvancingLock = false;
+    this._estimatedSurahCache = new Map();
+    this._pendingEstimatedSurah = null;
     this.fineTuneMs = 0; // Optional user fine-tune in ms
 
     // Engine 3: Mehmet Çevik Hatim page-turn + real page-density weights + live calibration
@@ -933,6 +935,80 @@ export class RecitationPlayer {
     }
   }
 
+  _populateEstimatedSurahTimings(durationMs) {
+    const pending = this._pendingEstimatedSurah;
+    if (!pending || !Number.isFinite(durationMs) || durationMs <= 0) return;
+    this._pendingEstimatedSurah = null;
+
+    const { surahNumber, ayahInSurah, targetKey, audioUrl } = pending;
+    const meta = getSurahMeta(surahNumber);
+    const totalAyahs = Math.max(1, meta?.ayahs || 1);
+
+    // Collect phonetic weights for any ayahs of this surah present in the current playlist
+    const weightByAyah = new Map();
+    let knownSum = 0;
+    let knownCount = 0;
+    for (const p of this.playlist) {
+      if (p.surahNumber === surahNumber && p.ayahInSurah >= 1) {
+        const w = computeAyahWeight(p.arabic || '');
+        weightByAyah.set(p.ayahInSurah, w);
+        knownSum += w;
+        knownCount += 1;
+      }
+    }
+    const defaultWeight = knownCount > 0 ? knownSum / knownCount : 24;
+
+    const hasBesmeleLead = surahNumber !== 1 && surahNumber !== 9;
+    const besmeleMs = hasBesmeleLead ? Math.min(4200, durationMs * 0.08) : 0;
+    const usableMs = Math.max(1000, durationMs - besmeleMs);
+
+    const weights = new Float64Array(totalAyahs);
+    let totalWeight = 0;
+    for (let a = 1; a <= totalAyahs; a++) {
+      const w = weightByAyah.get(a) || defaultWeight;
+      weights[a - 1] = w;
+      totalWeight += w;
+    }
+
+    const timingsByKey = new Map();
+    let accMs = besmeleMs;
+    for (let a = 1; a <= totalAyahs; a++) {
+      const span = (weights[a - 1] / totalWeight) * usableMs;
+      const from = Math.round(accMs);
+      const to = a === totalAyahs ? Math.round(durationMs) : Math.round(accMs + span);
+      timingsByKey.set(`${surahNumber}:${a}`, {
+        verseKey: `${surahNumber}:${a}`,
+        timestampFrom: from,
+        timestampTo: Math.max(from + 100, to),
+        segments: [],
+        maxWordPos: 0
+      });
+      accMs += span;
+    }
+
+    const estData = {
+      cdnReciterId: null,
+      surahNumber,
+      audioUrl,
+      durationMs,
+      timingsByKey
+    };
+    this._estimatedSurahCache.set(targetKey, estData);
+    this.cdnSurahData = estData;
+    this.cdnLoadedKey = targetKey;
+
+    const vt = timingsByKey.get(`${surahNumber}:${ayahInSurah}`);
+    if (vt) {
+      const item = this.playlist[this.currentIndex];
+      const startSec = needsBesmele(item) ? 0 : vt.timestampFrom / 1000;
+      try {
+        this.audio.currentTime = startSec;
+      } catch {
+        this._pendingCdnSeekSec = startSec;
+      }
+    }
+  }
+
   _bindAudioEvents() {
     this.audio.addEventListener('loadstart', () => {
       if (this._isYouTubeActive()) return;
@@ -943,6 +1019,10 @@ export class RecitationPlayer {
     this.audio.addEventListener('loadedmetadata', () => {
       this._clearPerAyahTimer();
       if (this._isYouTubeActive()) return;
+      if (this._pendingEstimatedSurah && this.audio.duration && Number.isFinite(this.audio.duration)) {
+        this._populateEstimatedSurahTimings(this.audio.duration * 1000);
+        return;
+      }
       if (this.isCdnSurahMode && this._pendingCdnSeekSec !== null) {
         const target = this._pendingCdnSeekSec;
         this._pendingCdnSeekSec = null;
@@ -960,6 +1040,9 @@ export class RecitationPlayer {
 
     this.audio.addEventListener('canplay', () => {
       if (this._isYouTubeActive()) return;
+      if (this._pendingEstimatedSurah && this.audio.duration && Number.isFinite(this.audio.duration)) {
+        this._populateEstimatedSurahTimings(this.audio.duration * 1000);
+      }
       if (this.isCdnSurahMode && this._pendingCdnSeekSec !== null) {
         const target = this._pendingCdnSeekSec;
         this._pendingCdnSeekSec = null;
@@ -1008,11 +1091,19 @@ export class RecitationPlayer {
       if (this._isYouTubeActive()) return;
       this._stopProgressLoop();
       if (this.isCdnSurahMode) {
-        // Transparently fall back to EveryAyah / IslamicNet per-ayah MP3s!
         const wasPlaying = this.isPlaying || this.isLoading;
+        const curSrc = this.audio.src || '';
+        const item = this.playlist[this.currentIndex];
+        // If QuranCDN audio failed and reciter has a verified full-surah MP3Quran fallback, try it before per-ayah
+        if (this.reciter?.surahMp3Base && item && !curSrc.startsWith(this.reciter.surahMp3Base)) {
+          this._loadFullSurahFallback(item, this.currentIndex, wasPlaying);
+          return;
+        }
+        // Transparently fall back to EveryAyah / IslamicNet per-ayah MP3s!
         this.isCdnSurahMode = false;
         this.cdnSurahData = null;
         this.cdnLoadedKey = null;
+        this._pendingEstimatedSurah = null;
         this._loadPerAyahIndex(this.currentIndex, wasPlaying);
       } else {
         this._handleAudioError();
@@ -1364,8 +1455,82 @@ export class RecitationPlayer {
       }
     }
 
+    // Full-surah MP3 fallback (e.g. MP3Quran server10 for Badr Al-Turki when QuranCDN lacks verse_timings)
+    if (this.reciter.surahMp3Base) {
+      this._loadFullSurahFallback(item, bounded, autoPlay);
+      return;
+    }
+
     // Fallback or non-CDN reciter: Per-Ayah MP3 engine
     this._loadPerAyahIndex(bounded, autoPlay);
+  }
+
+  _loadFullSurahFallback(item, bounded, autoPlay = true) {
+    if (!item || !this.reciter?.surahMp3Base) return;
+    const surahNumber = item.surahNumber;
+    const targetKey = `mp3q:${this.reciter.id}:${surahNumber}`;
+    const audioUrl = `${this.reciter.surahMp3Base}/${pad3(surahNumber)}.mp3`;
+
+    this.callbacks.onAyahChange?.(item, bounded);
+    this._updateMediaSession(item);
+    this.isCdnSurahMode = true;
+    this._cdnAdvancingLock = false;
+    this.audio.playbackRate = this.playbackRate;
+    this.audio.volume = this.isMuted ? 0 : this.volume;
+
+    // Already loaded & timed for this surah
+    const cached = this._estimatedSurahCache.get(targetKey);
+    if (this.cdnLoadedKey === targetKey && cached && this.audio.src === audioUrl) {
+      const vt = cached.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
+      if (vt) {
+        this.cdnSurahData = cached;
+        const startMs = needsBesmele(item) ? 0 : vt.timestampFrom;
+        this.audio.currentTime = startMs / 1000;
+        if (!startMs) this.callbacks.onProgressFrame?.(0, `b${bounded}`, false);
+        else this._emitCdnWordForTime(vt.timestampFrom);
+        if (autoPlay) {
+          this.audio.play().catch(() => {});
+        } else {
+          this._emitState();
+        }
+        return;
+      }
+    }
+
+    if (cached) {
+      this.cdnSurahData = cached;
+      this.cdnLoadedKey = targetKey;
+      const vt = cached.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
+      this._pendingCdnSeekSec = vt ? (needsBesmele(item) ? 0 : vt.timestampFrom / 1000) : 0;
+      this._pendingEstimatedSurah = null;
+    } else {
+      this.cdnSurahData = null;
+      this.cdnLoadedKey = null;
+      this._pendingCdnSeekSec = null;
+      this._pendingEstimatedSurah = {
+        surahNumber,
+        ayahInSurah: item.ayahInSurah,
+        targetKey,
+        audioUrl
+      };
+    }
+
+    this.audio.src = audioUrl;
+    if (autoPlay) {
+      this.isLoading = true;
+      this._emitState();
+      const playPromise = this.audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          if (err.name === 'AbortError') return;
+          this.isPlaying = false;
+          this.isLoading = false;
+          this._emitState();
+        });
+      }
+    } else {
+      this._emitState();
+    }
   }
 
   _loadPerAyahIndex(bounded, autoPlay = true, skipBesmele = false) {
