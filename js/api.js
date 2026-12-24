@@ -517,3 +517,148 @@ export async function fetchJuzPageWeights(juzNumber, signal) {
   }
 }
 
+let mp3QuranReadsCache = null;
+const mp3QuranTimingCache = new Map();
+const surahAyahWeightCache = new Map();
+
+function pad3Local(n) {
+  return String(n).padStart(3, '0');
+}
+
+/**
+ * Fetches official millisecond ayah timings from MP3Quran API v3
+ * (`ayat_timing/reads` + `ayat_timing?surah={s}&read={id}`) for full-surah reciters
+ * such as Badr Al-Turki (`server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem`).
+ */
+export async function fetchMp3QuranSurahTimings(reciter, surahNumber, signal) {
+  if (!reciter?.surahMp3Base || !surahNumber) return null;
+  const ch = Math.max(1, Math.min(114, Number(surahNumber) || 1));
+  const cacheKey = `${reciter.id}:${ch}`;
+  if (mp3QuranTimingCache.has(cacheKey)) {
+    return mp3QuranTimingCache.get(cacheKey);
+  }
+
+  try {
+    if (!mp3QuranReadsCache) {
+      const readsRes = await fetch('https://www.mp3quran.net/api/v3/ayat_timing/reads', { signal });
+      if (readsRes.ok) {
+        const list = await readsRes.json();
+        mp3QuranReadsCache = Array.isArray(list) ? list : [];
+      } else {
+        mp3QuranReadsCache = [];
+      }
+    }
+
+    const baseNorm = reciter.surahMp3Base.replace(/\/+$/, '').toLowerCase();
+    const keyHint = (reciter.mp3QuranKey || '').toLowerCase();
+    const matchedRead = mp3QuranReadsCache.find((r) => {
+      const folder = String(r.folder_url || '').replace(/\/+$/, '').toLowerCase();
+      const name = String(r.name || '').toLowerCase();
+      if (folder && (folder === baseNorm || folder.includes(baseNorm.replace(/^https?:\/\//, '')))) return true;
+      if (keyHint && (folder.includes(`/${keyHint}/`) || name.includes(keyHint))) return true;
+      return false;
+    });
+
+    if (!matchedRead?.id) {
+      mp3QuranTimingCache.set(cacheKey, null);
+      return null;
+    }
+
+    const timingUrl = `https://www.mp3quran.net/api/v3/ayat_timing?surah=${ch}&read=${encodeURIComponent(matchedRead.id)}`;
+    const tRes = await fetch(timingUrl, { signal });
+    if (!tRes.ok) {
+      mp3QuranTimingCache.set(cacheKey, null);
+      return null;
+    }
+    const rawItems = await tRes.json();
+    if (!Array.isArray(rawItems) || !rawItems.length) {
+      mp3QuranTimingCache.set(cacheKey, null);
+      return null;
+    }
+
+    const timingsByKey = new Map();
+    const ordered = [];
+    for (const row of rawItems) {
+      const ayahNum = Number(row.ayah);
+      const startMs = Number(row.start_time);
+      const endMs = Number(row.end_time);
+      if (!Number.isInteger(ayahNum) || ayahNum < 1 || !Number.isFinite(startMs) || startMs < 0) continue;
+      const entry = {
+        verseKey: `${ch}:${ayahNum}`,
+        timestampFrom: startMs,
+        timestampTo: Number.isFinite(endMs) && endMs > startMs ? endMs : startMs + 2000,
+        segments: [],
+        maxWordPos: 0
+      };
+      ordered.push(entry);
+    }
+
+    if (!ordered.length) {
+      mp3QuranTimingCache.set(cacheKey, null);
+      return null;
+    }
+
+    ordered.sort((a, b) => a.timestampFrom - b.timestampFrom);
+    for (let i = 0; i < ordered.length; i++) {
+      const cur = ordered[i];
+      const next = ordered[i + 1];
+      if (next && (!cur.timestampTo || cur.timestampTo <= cur.timestampFrom)) {
+        cur.timestampTo = Math.max(cur.timestampFrom + 120, next.timestampFrom);
+      }
+      timingsByKey.set(cur.verseKey, cur);
+    }
+
+    const folderBase = String(matchedRead.folder_url || reciter.surahMp3Base).replace(/\/+$/, '');
+    const result = {
+      cdnReciterId: null,
+      surahNumber: ch,
+      audioUrl: `${folderBase}/${pad3Local(ch)}.mp3`,
+      durationMs: ordered[ordered.length - 1]?.timestampTo || 0,
+      timingsByKey
+    };
+    mp3QuranTimingCache.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    return null;
+  }
+}
+
+/**
+ * Fetches exact phonetic recitation weights for every ayah (1..N) of a surah
+ * so full-surah fallback seeking is accurate across the entire surah even in Mushaf page mode.
+ */
+export async function fetchSurahAyahWeights(surahNumber, signal) {
+  const ch = Math.max(1, Math.min(114, Number(surahNumber) || 1));
+  if (surahAyahWeightCache.has(ch)) {
+    return surahAyahWeightCache.get(ch);
+  }
+  const cacheKey = `surah_ayah_weights_v1_${ch}`;
+  const stored = readLocalCache(cacheKey);
+  if (Array.isArray(stored) && stored.length > 0) {
+    surahAyahWeightCache.set(ch, stored);
+    return stored;
+  }
+  try {
+    const data = await fetchJson(`${API_BASE}/surah/${ch}/quran-uthmani`, signal);
+    const ayahs = Array.isArray(data?.ayahs) ? data.ayahs : [];
+    if (!ayahs.length) return null;
+    const weights = ayahs.map((a) => {
+      const clean = stripPrependedBismillah(a.text, ch, a.numberInSurah);
+      const words = tokenizeArabicWords(clean);
+      let w = 0;
+      for (let i = 0; i < words.length; i++) {
+        w += computeArabicWordWeight(words[i], i === words.length - 1);
+      }
+      return Math.max(4, Math.round(w * 10) / 10);
+    });
+    surahAyahWeightCache.set(ch, weights);
+    writeLocalCache(cacheKey, weights);
+    return weights;
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    return null;
+  }
+}
+
+

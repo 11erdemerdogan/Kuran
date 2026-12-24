@@ -17,7 +17,12 @@ import {
   computeArabicWordWeight,
   computeHatimPageTimeline
 } from './data.js';
-import { fetchQuranCdnSurahAudio, fetchJuzPageWeights } from './api.js';
+import {
+  fetchQuranCdnSurahAudio,
+  fetchJuzPageWeights,
+  fetchMp3QuranSurahTimings,
+  fetchSurahAyahWeights
+} from './api.js?v=20261224c';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -940,9 +945,9 @@ export class RecitationPlayer {
     if (!pending || !Number.isFinite(durationMs) || durationMs <= 0) return;
     this._pendingEstimatedSurah = null;
 
-    const { surahNumber, ayahInSurah, targetKey, audioUrl } = pending;
+    const { surahNumber, ayahInSurah, targetKey, audioUrl, fullWeights } = pending;
     const meta = getSurahMeta(surahNumber);
-    const totalAyahs = Math.max(1, meta?.ayahs || 1);
+    const totalAyahs = Math.max(1, fullWeights?.length || meta?.ayahs || 1);
 
     // Collect phonetic weights for any ayahs of this surah present in the current playlist
     const weightByAyah = new Map();
@@ -959,13 +964,15 @@ export class RecitationPlayer {
     const defaultWeight = knownCount > 0 ? knownSum / knownCount : 24;
 
     const hasBesmeleLead = surahNumber !== 1 && surahNumber !== 9;
-    const besmeleMs = hasBesmeleLead ? Math.min(4200, durationMs * 0.08) : 0;
+    const besmeleMs = hasBesmeleLead ? Math.min(4500, durationMs * 0.08) : 0;
     const usableMs = Math.max(1000, durationMs - besmeleMs);
 
     const weights = new Float64Array(totalAyahs);
     let totalWeight = 0;
     for (let a = 1; a <= totalAyahs; a++) {
-      const w = weightByAyah.get(a) || defaultWeight;
+      const w = (Array.isArray(fullWeights) && fullWeights[a - 1] > 0)
+        ? fullWeights[a - 1]
+        : (weightByAyah.get(a) || defaultWeight);
       weights[a - 1] = w;
       totalWeight += w;
     }
@@ -1455,9 +1462,9 @@ export class RecitationPlayer {
       }
     }
 
-    // Full-surah MP3 fallback (e.g. MP3Quran server10 for Badr Al-Turki when QuranCDN lacks verse_timings)
+    // Full-surah MP3 with official MP3Quran millisecond ayah timings (e.g. Badr Al-Turki)
     if (this.reciter.surahMp3Base) {
-      this._loadFullSurahFallback(item, bounded, autoPlay);
+      await this._loadFullSurahFallback(item, bounded, autoPlay, token);
       return;
     }
 
@@ -1465,11 +1472,11 @@ export class RecitationPlayer {
     this._loadPerAyahIndex(bounded, autoPlay);
   }
 
-  _loadFullSurahFallback(item, bounded, autoPlay = true) {
+  async _loadFullSurahFallback(item, bounded, autoPlay = true, loadToken = this._loadToken) {
     if (!item || !this.reciter?.surahMp3Base) return;
     const surahNumber = item.surahNumber;
     const targetKey = `mp3q:${this.reciter.id}:${surahNumber}`;
-    const audioUrl = `${this.reciter.surahMp3Base}/${pad3(surahNumber)}.mp3`;
+    let audioUrl = `${this.reciter.surahMp3Base}/${pad3(surahNumber)}.mp3`;
 
     this.callbacks.onAyahChange?.(item, bounded);
     this._updateMediaSession(item);
@@ -1478,9 +1485,9 @@ export class RecitationPlayer {
     this.audio.playbackRate = this.playbackRate;
     this.audio.volume = this.isMuted ? 0 : this.volume;
 
-    // Already loaded & timed for this surah
+    // 1) Already loaded & timed for this surah (either real MP3Quran timings or full-surah phonetic map)
     const cached = this._estimatedSurahCache.get(targetKey);
-    if (this.cdnLoadedKey === targetKey && cached && this.audio.src === audioUrl) {
+    if (this.cdnLoadedKey === targetKey && cached && this.audio.src === cached.audioUrl) {
       const vt = cached.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
       if (vt) {
         this.cdnSurahData = cached;
@@ -1497,10 +1504,33 @@ export class RecitationPlayer {
       }
     }
 
-    if (cached) {
-      this.cdnSurahData = cached;
+    if (autoPlay) {
+      this.isLoading = true;
+      this._emitState();
+    }
+
+    let resolvedData = cached || null;
+    let fullWeights = null;
+
+    // 2) Try official MP3Quran API v3 real millisecond ayah timings first!
+    if (!resolvedData) {
+      const mp3Data = await fetchMp3QuranSurahTimings(this.reciter, surahNumber);
+      if (loadToken !== this._loadToken) return;
+      if (mp3Data?.timingsByKey?.has(`${surahNumber}:${item.ayahInSurah}`)) {
+        resolvedData = mp3Data;
+        this._estimatedSurahCache.set(targetKey, resolvedData);
+      } else {
+        // 3) If this surah isn't in MP3Quran timing DB, fetch real phonetic weights for ALL ayahs of the surah
+        fullWeights = await fetchSurahAyahWeights(surahNumber);
+        if (loadToken !== this._loadToken) return;
+      }
+    }
+
+    if (resolvedData) {
+      audioUrl = resolvedData.audioUrl || audioUrl;
+      this.cdnSurahData = resolvedData;
       this.cdnLoadedKey = targetKey;
-      const vt = cached.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
+      const vt = resolvedData.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
       this._pendingCdnSeekSec = vt ? (needsBesmele(item) ? 0 : vt.timestampFrom / 1000) : 0;
       this._pendingEstimatedSurah = null;
     } else {
@@ -1511,7 +1541,8 @@ export class RecitationPlayer {
         surahNumber,
         ayahInSurah: item.ayahInSurah,
         targetKey,
-        audioUrl
+        audioUrl,
+        fullWeights
       };
     }
 

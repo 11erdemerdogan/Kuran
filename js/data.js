@@ -352,6 +352,7 @@ export const RECITERS = [
     mode: 'ayah',
     cdnId: 167,
     surahMp3Base: 'https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem',
+    mp3QuranKey: 'bader',
     everyAyah: null,
     islamicNet: null,
     syncProfile: { activeStart: 0.02, activeEnd: 0.93 }
