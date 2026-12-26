@@ -13,7 +13,7 @@
  * 6) Ses Kaydı & Kari Kıyaslama (MediaRecorder)
  */
 
-import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226h';
+import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226i';
 
 const ISTIAZE_WORDS = new Set(['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم']);
 const BESMELE_SEQ = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
@@ -149,19 +149,19 @@ export function detectTajweedRules(rawWord, nextRawWord = '') {
 
   // 1) Med (Maddah ٓ veya uzun uzatma)
   if (/\u0653/.test(rawWord)) {
-    addRule('med', 'Med (4 Elif)', 'Üstteki med işareti sebebiyle sesi 4 elif miktarı uzatın.', 'med');
+    addRule('med', 'Med · 4 elif uzat', 'Üstteki med işareti sebebiyle sesi 4 elif miktarı uzatın.', 'med');
   } else if (/\u0670/.test(rawWord)) {
-    addRule('med-tabii', 'Asâr / Med', 'Çeker (dikey elif) harfini 1 elif miktarı uzatın.', 'med');
+    addRule('med-tabii', 'Asâr · 1 elif uzat', 'Çeker (dikey elif) harfini 1 elif miktarı uzatın.', 'med');
   }
 
   // 2) Ğunne (Şeddeli Nun نّ veya Mim مّ)
   if (/[نم]\u0651/.test(rawWord) || /\u0651[نم]/.test(rawWord)) {
-    addRule('gunne', 'Ğunne', 'Şeddeli Nun/Mim harfini genizden 1,5–2 hareke tutarak okuyun.', 'gunne');
+    addRule('gunne', 'Ğunne · 2 hareke genizden tut', 'Şeddeli Nun/Mim harfini genizden 1,5–2 hareke tutarak okuyun.', 'gunne');
   }
 
   // 3) Kalkale (ق ط ب ج د cezimli)
   if (/[قطبجد]\u0652/.test(rawWord)) {
-    addRule('kalkale', 'Kalkale', 'Cezimli (ق ط ب ج د) harfini hafifçe sıçratarak/vurgulayarak okuyun.', 'kalkale');
+    addRule('kalkale', 'Kalkale · hafif sıçrat', 'Cezimli (ق ط ب ج د) harfini hafifçe sıçratarak/vurgulayarak okuyun.', 'kalkale');
   }
 
   // 4) Sakin Nun (نْ) veya Tenvin (ً ٍ ٌ) kuralları — kelime içi ve sonraki kelime başı
@@ -170,27 +170,27 @@ export function detectTajweedRules(rawWord, nextRawWord = '') {
 
   if (hasEndNunOrTanwin && nextFirstLetter) {
     if (nextFirstLetter === 'ب') {
-      addRule('iklab', 'İklâb', 'Sakin Nun/Tenvin ardından "ب" geldiği için Mim sesine çevirip genizden tutun.', 'iklab');
+      addRule('iklab', 'İklâb · Mim’e çevirip genizden tut', 'Sakin Nun/Tenvin ardından "ب" geldiği için Mim sesine çevirip genizden tutun.', 'iklab');
     } else if (/[ينمو]/.test(nextFirstLetter)) {
-      addRule('idgam-gunne', 'İdğâm-ı Mealğunne', 'Sakin Nun/Tenvin sonraki harfe genizden (ğunne ile) katılır.', 'idgam');
+      addRule('idgam-gunne', 'İdğâm-ı Mealğunne · genizden kat', 'Sakin Nun/Tenvin sonraki harfe genizden (ğunne ile) katılır.', 'idgam');
     } else if (/[لر]/.test(nextFirstLetter)) {
-      addRule('idgam-bila', 'İdğâm-ı Bilâğunne', 'Sakin Nun/Tenvin sonraki Lam/Ra harfine ğunnesiz katılır.', 'idgam');
+      addRule('idgam-bila', 'İdğâm-ı Bilâğunne · ğunnesiz kat', 'Sakin Nun/Tenvin sonraki Lam/Ra harfine ğunnesiz katılır.', 'idgam');
     } else if (/[تثجدذزسشصضطظفقك]/.test(nextFirstLetter)) {
-      addRule('ihfa', 'İhfâ', 'Sakin Nun/Tenvin gizlenerek genizden hafifçe tutulur.', 'ihfa');
+      addRule('ihfa', 'İhfâ · genizde gizleyerek tut', 'Sakin Nun/Tenvin gizlenerek genizden hafifçe tutulur.', 'ihfa');
     }
   } else if (/ن\u0652([بتثجدذزسشصضطظفقك])/.test(rawWord)) {
     const m = rawWord.match(/ن\u0652([بتثجدذزسشصضطظفقك])/);
     if (m && m[1] === 'ب') {
-      addRule('iklab', 'İklâb', 'Kelime içinde sakin Nun ardından "ب" geldiği için Mim\'e çevirip tutun.', 'iklab');
+      addRule('iklab', 'İklâb · Mim’e çevirip tut', 'Kelime içinde sakin Nun ardından "ب" geldiği için Mim\'e çevirip tutun.', 'iklab');
     } else {
-      addRule('ihfa', 'İhfâ', 'Kelime içindeki sakin Nun gizlenerek genizden okunur.', 'ihfa');
+      addRule('ihfa', 'İhfâ · genizde gizle', 'Kelime içindeki sakin Nun gizlenerek genizden okunur.', 'ihfa');
     }
   }
 
   // 5) Hurûf-ı Mukattaa
   const norm = normalizeArabicForSpeech(rawWord);
   if (MUKATTAA_VARIANTS[norm]) {
-    addRule('mukattaa', 'Hurûf-ı Mukattaa', 'Harfleri adlarıyla (Elif, Lâm, Mîm gibi) uzatarak okuyun.', 'med');
+    addRule('mukattaa', 'Hurûf-ı Mukattaa · harf adlarıyla uzat', 'Harfleri adlarıyla (Elif, Lâm, Mîm gibi) uzatarak okuyun.', 'med');
   }
 
   return rules;

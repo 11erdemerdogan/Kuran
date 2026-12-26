@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226h" />
+  <link rel="stylesheet" href="css/styles.css?v=20261226i" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -486,9 +486,10 @@
           </div>
         </div>
 
-        <div class="hafiz-honest-note" role="note">
-          <strong>Bilgi:</strong> Ücretsiz canlı takip metin tabanlı ses tanıma (Web Speech API) kullanır; <em>mahreç, med ve ince hareke</em> hatalarını tek başına ölçemez. Kaydınızı alıp <strong>〰 Analiz</strong> ile ücretsiz olarak kari dalga formu, süre/med akışı, duraklamalar ve 0.75x/0.5x yavaşlatma ile kıyaslayabilirsiniz.
-        </div>
+        <details class="hafiz-honest-note">
+          <summary>ⓘ Canlı takip kapsamı hakkında kısa bilgi</summary>
+          <p>Ücretsiz canlı takip metin tabanlı ses tanıma (Web Speech API) kullanır; <em>mahreç, med ve ince hareke</em> hatalarını tek başına ölçemez. Kaydınızı alıp <strong>〰 Analiz</strong> ile ücretsiz olarak kari dalga formu, süre/med akışı, duraklamalar ve 0.75x/0.5x yavaşlatma ile kıyaslayabilirsiniz.</p>
+        </details>
 
         <div class="hafiz-tajweed-strip hidden" id="hafizTajweedStrip" aria-live="polite"></div>
         <div class="hafiz-mistake-strip hidden" id="hafizMistakeStrip" aria-live="polite"></div>
@@ -1147,6 +1148,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261226h"></script>
+  <script type="module" src="js/app.js?v=20261226i"></script>
 </body>
 </html>
