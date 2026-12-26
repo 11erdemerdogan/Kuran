@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226z" />
+  <link rel="stylesheet" href="css/styles.css?v=20261227a" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -1113,87 +1113,93 @@
       </div>
 
       <div class="clip-modal-body">
-        <div class="clip-controls-grid">
-          <div class="clip-field clip-field-wide clip-quick-search-wrap">
-            <span>Hızlı Sure / Ayet Aralığı Bul</span>
-            <div class="clip-quick-search-row">
-              <input
-                type="search"
-                id="clipSurahSearchInput"
-                class="clip-search-input"
-                placeholder="Sure veya aralık yaz (ör. Yasin 1-12, Bakara 255, 18:10-15)..."
-                autocomplete="off"
-                aria-label="Klip için sure veya ayet aralığı ara"
-              />
-              <button type="button" id="clipSurahSearchApplyBtn" class="clip-search-apply-btn">Seç</button>
+        <div class="clip-studio-layout">
+          <div class="clip-col-controls">
+            <div class="clip-controls-grid">
+              <div class="clip-field clip-field-wide clip-quick-search-wrap">
+                <span>Hızlı Sure / Ayet Aralığı Bul</span>
+                <div class="clip-quick-search-row">
+                  <input
+                    type="search"
+                    id="clipSurahSearchInput"
+                    class="clip-search-input"
+                    placeholder="Sure veya aralık (ör. Yasin 1-12)"
+                    autocomplete="off"
+                    aria-label="Klip için sure veya ayet aralığı ara"
+                  />
+                  <button type="button" id="clipSurahSearchApplyBtn" class="clip-search-apply-btn">Seç</button>
+                </div>
+                <div class="clip-search-suggestions hidden" id="clipSearchSuggestions" role="listbox" aria-label="Sure ve ayet önerileri"></div>
+              </div>
+              <label class="clip-field clip-field-wide">
+                <span>Sure</span>
+                <select id="clipSurahSelect" class="clip-select"></select>
+              </label>
+              <label class="clip-field">
+                <span>Başlangıç Ayeti</span>
+                <select id="clipStartAyah" class="clip-select"></select>
+              </label>
+              <label class="clip-field">
+                <span>Bitiş Ayeti</span>
+                <select id="clipEndAyah" class="clip-select"></select>
+              </label>
+              <label class="clip-field">
+                <span>Video Formatı</span>
+                <select id="clipFormat" class="clip-select">
+                  <option value="9:16" selected>9:16 Dikey (Reels / Shorts)</option>
+                  <option value="1:1">1:1 Kare (Instagram)</option>
+                  <option value="16:9">16:9 Yatay (YouTube)</option>
+                </select>
+              </label>
+              <label class="clip-field">
+                <span>Arka Plan Teması</span>
+                <select id="clipTheme" class="clip-select">
+                  <option value="krem" selected>Krem Mushaf</option>
+                  <option value="zumrut">Zümrüt Yeşil</option>
+                  <option value="gece">Klasik Gece &amp; Altın</option>
+                </select>
+              </label>
+              <label class="clip-field clip-field-wide">
+                <span>Ayet Görünümü</span>
+                <select id="clipLayoutMode" class="clip-select">
+                  <option value="single" selected>Ayet Ayet (Her ayet ayrı ekranda)</option>
+                  <option value="all">Tüm Ayetler Birlikte (Komple Mushaf akışı)</option>
+                </select>
+              </label>
             </div>
-            <div class="clip-search-suggestions hidden" id="clipSearchSuggestions" role="listbox" aria-label="Sure ve ayet önerileri"></div>
+
+            <div class="clip-toggles-row">
+              <label class="clip-check">
+                <input type="checkbox" id="clipShowOk" checked />
+                <span>Ok Takibi</span>
+              </label>
+              <label class="clip-check">
+                <input type="checkbox" id="clipShowMeal" checked />
+                <span>Türkçe Meal Göster</span>
+              </label>
+            </div>
           </div>
-          <label class="clip-field clip-field-wide">
-            <span>Sure (Tüm Sure Ayetleri)</span>
-            <select id="clipSurahSelect" class="clip-select"></select>
-          </label>
-          <label class="clip-field">
-            <span>Başlangıç Ayeti</span>
-            <select id="clipStartAyah" class="clip-select"></select>
-          </label>
-          <label class="clip-field">
-            <span>Bitiş Ayeti</span>
-            <select id="clipEndAyah" class="clip-select"></select>
-          </label>
-          <label class="clip-field">
-            <span>Video Formatı</span>
-            <select id="clipFormat" class="clip-select">
-              <option value="9:16" selected>9:16 Dikey (Reels / Shorts)</option>
-              <option value="1:1">1:1 Kare (Instagram)</option>
-              <option value="16:9">16:9 Yatay (YouTube)</option>
-            </select>
-          </label>
-          <label class="clip-field">
-            <span>Arka Plan Teması</span>
-            <select id="clipTheme" class="clip-select">
-              <option value="krem" selected>Krem Mushaf</option>
-              <option value="zumrut">Zümrüt Yeşil</option>
-              <option value="gece">Klasik Gece &amp; Altın</option>
-            </select>
-          </label>
-          <label class="clip-field clip-field-wide">
-            <span>Ayet Görünümü</span>
-            <select id="clipLayoutMode" class="clip-select">
-              <option value="single" selected>Ayet Ayet (Her ayet ayrı ekranda)</option>
-              <option value="all">Tüm Ayetler Birlikte (Komple Mushaf akışı)</option>
-            </select>
-          </label>
-        </div>
 
-        <div class="clip-toggles-row">
-          <label class="clip-check">
-            <input type="checkbox" id="clipShowOk" checked />
-            <span>Ok Takibi (Kelime vurgusu + ok)</span>
-          </label>
-          <label class="clip-check">
-            <input type="checkbox" id="clipShowMeal" checked />
-            <span>Türkçe Meal Göster</span>
-          </label>
-        </div>
+          <div class="clip-col-preview">
+            <div class="clip-preview-stage">
+              <canvas id="clipPreviewCanvas" width="720" height="1280" aria-label="Video klip önizlemesi"></canvas>
+            </div>
 
-        <div class="clip-preview-stage">
-          <canvas id="clipPreviewCanvas" width="720" height="1280" aria-label="Video klip önizlemesi"></canvas>
-        </div>
+            <div class="clip-progress-wrap hidden" id="clipProgressWrap">
+              <div class="clip-progress-fill" id="clipProgressFill" style="width: 0%"></div>
+            </div>
+            <p class="clip-status-text" id="clipStatusText">Önizleme hazır.</p>
 
-        <div class="clip-progress-wrap hidden" id="clipProgressWrap">
-          <div class="clip-progress-fill" id="clipProgressFill" style="width: 0%"></div>
-        </div>
-        <p class="clip-status-text" id="clipStatusText">Önizleme hazır.</p>
+            <div class="clip-action-row">
+              <button type="button" class="clip-primary-btn" id="clipRecordBtn">🎬 Klibi Oluştur ve İndir</button>
+              <button type="button" class="clip-cancel-btn hidden" id="clipCancelBtn">İptal</button>
+            </div>
 
-        <div class="clip-action-row">
-          <button type="button" class="clip-primary-btn" id="clipRecordBtn">🎬 Klibi Oluştur ve İndir</button>
-          <button type="button" class="clip-cancel-btn hidden" id="clipCancelBtn">İptal</button>
-        </div>
-
-        <div class="clip-result-wrap hidden" id="clipResultWrap">
-          <video id="clipResultVideo" controls playsinline></video>
-          <a id="clipDownloadLink" class="clip-download-btn" download="kuran_klip.webm">⬇ Tekrar İndir</a>
+            <div class="clip-result-wrap hidden" id="clipResultWrap">
+              <video id="clipResultVideo" controls playsinline></video>
+              <a id="clipDownloadLink" class="clip-download-btn" download="kuran_klip.webm">⬇ Tekrar İndir</a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1223,6 +1229,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261226z"></script>
+  <script type="module" src="js/app.js?v=20261227a"></script>
 </body>
 </html>
