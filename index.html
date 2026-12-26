@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226u" />
+  <link rel="stylesheet" href="css/styles.css?v=20261226v" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -452,6 +452,15 @@
           <div class="hafiz-extra-tools">
             <button type="button" class="hafiz-voice-btn" id="hafizTalimBtn" title="3 adımlı talim döngüsü: Kari okur → Sesin kaydedilir → Kendini dinlersin">🎧 Dinle-Oku-Dinle</button>
             <button type="button" class="hafiz-voice-btn" id="hafizChainBtn" title="Ayetleri tek tek bağlayarak ezberle: 1 → 2 → 1+2 → 3 → 1+2+3">🔗 Ayetleri Bağla</button>
+            <label class="hafiz-select-pill" title="Dinle-Oku-Dinle ve Ayetleri Bağla için tekrar tur sayısı">
+              <span>Tur:</span>
+              <select id="hafizRoundsSelect" class="hafiz-select" aria-label="Tekrar tur sayısı">
+                <option value="1" selected>1x</option>
+                <option value="3">3x</option>
+                <option value="5">5x</option>
+                <option value="7">7x</option>
+              </select>
+            </label>
             <button type="button" class="hafiz-voice-btn" id="hafizFadeBtn" title="Yazıyı aşama aşama gizleyerek ezberle: Tam → Yarı → İlk Kelime → Kapalı">🌫 Gizleme: 1/4</button>
             <button type="button" class="hafiz-voice-btn" id="hafizSrsToggleBtn" title="Zorlandığın ayetleri işaretle; uygulama sana zamanı gelince hatırlatsın">📅 Tekrarım (<span id="hafizSrsDueCount">0</span>)</button>
             <button type="button" class="hafiz-voice-btn" id="hafizGoalBadgeBtn" title="Günlük ayet hedefi ve devamlılık serisi">🔥 Hedef: <span id="hafizGoalText">0/5</span></button>
@@ -1182,6 +1191,27 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261226u"></script>
+  <!-- Müteşâbihât Yan Yana Kıyaslama Penceresi -->
+  <div class="modal-backdrop hidden" id="mutashabihCompareModal" role="dialog" aria-modal="true" aria-labelledby="mutCompareTitle">
+    <div class="modal-card mut-compare-card">
+      <div class="modal-head">
+        <h2 id="mutCompareTitle">⇄ Müteşâbihât Kıyaslama</h2>
+        <button type="button" class="icon-btn-sm" id="closeMutCompareBtn" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <p class="mut-compare-note" id="mutCompareNote"></p>
+      <div class="mut-compare-grid" id="mutCompareGrid"></div>
+      <div class="mut-compare-foot">
+        <button type="button" class="btn-secondary" id="mutCompareJumpBtn">Bu Ayete Git →</button>
+        <button type="button" class="btn-primary" id="mutCompareOkBtn">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=20261226v"></script>
 </body>
 </html>

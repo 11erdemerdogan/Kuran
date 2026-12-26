@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226u';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226v';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,25 +25,25 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226u';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226u';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226u';
-import { HafizlikController } from './hafizlik.js?v=20261226u';
-import { ClipStudio } from './clip.js?v=20261226u';
-import { MealAudioController } from './mealAudio.js?v=20261226u';
+} from './data.js?v=20261226v';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226v';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226v';
+import { HafizlikController } from './hafizlik.js?v=20261226v';
+import { ClipStudio } from './clip.js?v=20261226v';
+import { MealAudioController } from './mealAudio.js?v=20261226v';
 import {
   fetchSurahTafsir,
   renderTafsirParagraphsHtml,
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261226u';
+} from './tafsir.js?v=20261226v';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226u';
+} from './audioCompare.js?v=20261226v';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -55,7 +55,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261226u';
+} from './hafizTools.js?v=20261226v';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -1157,10 +1157,13 @@ const hafizExtrasState = {
   talimActive: false,
   talimPhase: 'idle', // 'idle' | 'reciter' | 'record' | 'playback' | 'done'
   talimAyahIdx: 0,
+  roundsTarget: 1,
+  roundsCurrent: 1,
   chainActive: false,
   chainSteps: [],
   chainStepPos: 0,
   chainQueuePos: 0,
+  chainRoundCurrent: 1,
   fadeStepIdx: 0,
   activeChunkIdx: null, // null = all visible
   srsOpen: false,
@@ -1193,17 +1196,15 @@ function stopTalimLoop() {
   renderTalimBar();
 }
 
-function startTalimForAyah(ayahIdx) {
-  stopTalimAndChainListeners();
-  hafizExtrasState.chainActive = false;
-  hafizExtrasState.talimActive = true;
-  hafizExtrasState.talimAyahIdx = ayahIdx;
-  hafizExtrasState.talimPhase = 'reciter';
-  hafizlik.stopListening();
-  renderTalimBar();
-
+function playTalimReciterRound(ayahIdx) {
   _afterReciterAyah = () => {
     if (!hafizExtrasState.talimActive) return;
+    if (hafizExtrasState.roundsCurrent < hafizExtrasState.roundsTarget) {
+      hafizExtrasState.roundsCurrent += 1;
+      renderTalimBar();
+      setTimeout(() => playTalimReciterRound(ayahIdx), 280);
+      return;
+    }
     hafizExtrasState.talimPhase = 'record';
     renderTalimBar();
     if (!hafizlik.isRecordingAudio) {
@@ -1211,6 +1212,18 @@ function startTalimForAyah(ayahIdx) {
     }
   };
   player.playAyahIndex(ayahIdx);
+}
+
+function startTalimForAyah(ayahIdx) {
+  stopTalimAndChainListeners();
+  hafizExtrasState.chainActive = false;
+  hafizExtrasState.talimActive = true;
+  hafizExtrasState.talimAyahIdx = ayahIdx;
+  hafizExtrasState.talimPhase = 'reciter';
+  hafizExtrasState.roundsCurrent = 1;
+  hafizlik.stopListening();
+  renderTalimBar();
+  playTalimReciterRound(ayahIdx);
 }
 
 function waitForRecorderReady(maxWaitMs = 2500) {
@@ -1297,9 +1310,13 @@ function renderTalimBar() {
       <button type="button" class="hafiz-voice-btn active" data-talim-action="next">Sonraki Ayet →</button>
     `;
   }
+  const roundText =
+    hafizExtrasState.roundsTarget > 1 && p === 'reciter'
+      ? ` · Tur ${hafizExtrasState.roundsCurrent}/${hafizExtrasState.roundsTarget}`
+      : '';
   bar.innerHTML = `
     <div class="hafiz-talim-steps">
-      <strong>🎧 Talim (${escapeHtml(label)}):</strong>
+      <strong>🎧 Talim (${escapeHtml(label)}${roundText}):</strong>
       <span class="${cls('reciter', 1)}">1. Kari Okur</span>
       <span class="${cls('record', 2)}">2. Oku (Kayıt)</span>
       <span class="${cls('playback', 3)}">3. Kendini Dinle</span>
@@ -1322,13 +1339,20 @@ function playNextChainItem() {
     return;
   }
   const ayahIdx = step.indices[hafizExtrasState.chainQueuePos];
-  showToast(`🔗 Zincir: ${step.label}`);
+  const rSuffix = hafizExtrasState.roundsTarget > 1 ? ` (${hafizExtrasState.chainRoundCurrent}/${hafizExtrasState.roundsTarget})` : '';
+  showToast(`🔗 Zincir: ${step.label}${rSuffix}`);
   _afterReciterAyah = () => {
     if (!hafizExtrasState.chainActive) return;
     hafizExtrasState.chainQueuePos += 1;
     if (hafizExtrasState.chainQueuePos >= step.indices.length) {
-      hafizExtrasState.chainStepPos += 1;
-      hafizExtrasState.chainQueuePos = 0;
+      if (hafizExtrasState.chainRoundCurrent < hafizExtrasState.roundsTarget) {
+        hafizExtrasState.chainRoundCurrent += 1;
+        hafizExtrasState.chainQueuePos = 0;
+      } else {
+        hafizExtrasState.chainRoundCurrent = 1;
+        hafizExtrasState.chainStepPos += 1;
+        hafizExtrasState.chainQueuePos = 0;
+      }
     }
     setTimeout(playNextChainItem, 300);
   };
@@ -1350,6 +1374,7 @@ function toggleChainMode() {
   hafizExtrasState.chainSteps = buildChainSequence(s, e);
   hafizExtrasState.chainStepPos = 0;
   hafizExtrasState.chainQueuePos = 0;
+  hafizExtrasState.chainRoundCurrent = 1;
   hafizExtrasState.chainActive = true;
   if (btn) btn.classList.add('active');
   playNextChainItem();
@@ -1422,14 +1447,14 @@ function syncHafizExtrasUI() {
         .slice(0, 4)
         .map(
           (s) =>
-            `<button type="button" class="hafiz-sister-chip" data-jump-surah="${s.surah}" data-jump-ayah="${s.ayah}">${escapeHtml(s.tr)}</button>`
+            `<button type="button" class="hafiz-sister-chip" data-compare-surah="${s.surah}" data-compare-ayah="${s.ayah}" data-compare-label="${escapeHtml(s.tr)}" data-compare-note="${escapeHtml(first.note)}">${escapeHtml(s.tr)}</button>`
         )
         .join('');
       mutStrip.innerHTML = `<span class="hafiz-strip-title" title="${escapeHtml(first.note)}">⇄ Müteşâbih (<span class="hafiz-tajweed-ar" dir="rtl" lang="ar">${escapeHtml(first.label)}</span>):</span>${links}`;
     }
   }
 
-  // SRS & Daily Goal Drawer
+  // SRS, Classic Lesson Plan, Daily Goal & Optional Share Drawer
   const srsBox = document.getElementById('hafizSrsBox');
   if (srsBox) {
     if (!hafizExtrasState.srsOpen) {
@@ -1452,6 +1477,9 @@ function syncHafizExtrasUI() {
             `<button type="button" class="hafiz-chunk-chip${goal.dailyTarget === n ? ' active' : ''}" data-goal-target="${n}">${n}</button>`
         )
         .join('');
+
+      const plan = getLessonPlan();
+      const hasRec = Boolean(hafizlik.recordedAudioBlob);
       srsBox.innerHTML = `
         <div class="hafiz-srs-row">
           <strong>Bu Ayeti (${escapeHtml(key)}) İşaretle${curEntry ? ` · (${curEntry.intervalDays}g)` : ''}:</strong>
@@ -1470,7 +1498,81 @@ function syncHafizExtrasUI() {
           <div class="hafiz-due-list">${goalChips}</div>
         </div>
         <div class="hafiz-goal-track"><div class="hafiz-goal-fill" style="width:${goal.pct}%"></div></div>
+        <div class="hafiz-plan-section">
+          <div class="hafiz-srs-row">
+            <strong>📖 Klasik Ders Planı (Yeni · Dün · Eski)</strong>
+            <div class="hafiz-due-list">
+              <button type="button" class="hafiz-chunk-chip${plan.pacePages === 0.5 ? ' active' : ''}" data-plan-pace="0.5">Yarım Sayfa</button>
+              <button type="button" class="hafiz-chunk-chip${plan.pacePages === 1 ? ' active' : ''}" data-plan-pace="1">1 Sayfa</button>
+            </div>
+          </div>
+          <div class="hafiz-due-list">
+            <button type="button" class="hafiz-sister-chip" data-plan-page="${plan.newLesson.page}">Yeni: ${escapeHtml(plan.newLesson.label)}</button>
+            ${plan.yesterdayLesson ? `<button type="button" class="hafiz-sister-chip" data-plan-page="${plan.yesterdayLesson.page}">Dün: ${escapeHtml(plan.yesterdayLesson.label)}</button>` : ''}
+            ${plan.oldLesson ? `<button type="button" class="hafiz-sister-chip" data-plan-page="${plan.oldLesson.page}">Eski: ${escapeHtml(plan.oldLesson.label)}</button>` : ''}
+            <button type="button" class="hafiz-voice-btn${plan.doneToday ? ' active' : ''}" data-plan-complete="1">${plan.doneToday ? '✓ Bugün Tamamlandı' : '✓ Bugünü Tamamla'}</button>
+          </div>
+        </div>
+        <div class="hafiz-share-section">
+          <div class="hafiz-srs-row">
+            <strong>📤 Haftalık Özet Paylaş (İsteğe Bağlı)</strong>
+            <span style="color:var(--ink-muted);font-size:0.7rem">İsterseniz hocanıza gönderin</span>
+          </div>
+          <div class="hafiz-share-actions">
+            <button type="button" class="hafiz-voice-btn" data-share-report="copy">📋 Kopyala</button>
+            <button type="button" class="hafiz-voice-btn" data-share-report="email">✉ E-posta</button>
+            <button type="button" class="hafiz-voice-btn" data-share-report="whatsapp">💬 WhatsApp</button>
+            ${hasRec ? '<button type="button" class="hafiz-voice-btn" data-share-report="audio">⬇ Ses Kaydımı İndir</button>' : ''}
+          </div>
+        </div>
       `;
+    }
+  }
+}
+
+let _mutCompareTarget = null;
+async function openMutashabihCompareModal(sisterSurah, sisterAyah, sisterLabel, note) {
+  const modal = document.getElementById('mutashabihCompareModal');
+  const grid = document.getElementById('mutCompareGrid');
+  const noteEl = document.getElementById('mutCompareNote');
+  if (!modal || !grid) return;
+
+  _mutCompareTarget = { surah: sisterSurah, ayah: sisterAyah };
+  if (noteEl) noteEl.textContent = note || 'İki benzer ayeti yan yana inceleyebilirsiniz.';
+
+  const { ayahObj } = getActiveHafizAyahInfo();
+  const curMeta = ayahObj ? getSurahMeta(ayahObj.surahNumber) : null;
+  const curLabel = ayahObj ? `${curMeta?.tr || ayahObj.surahNumber} ${ayahObj.numberInSurah}` : 'Mevcut Ayet';
+
+  grid.innerHTML = `
+    <div class="mut-compare-col">
+      <div class="mut-compare-col-head">${escapeHtml(curLabel)} (Şu anki)</div>
+      <div class="mut-compare-ar" lang="ar">${escapeHtml(ayahObj?.arabic || '')}</div>
+      <p class="mut-compare-meal">${escapeHtml(ayahObj?.translation || '')}</p>
+    </div>
+    <div class="mut-compare-col">
+      <div class="mut-compare-col-head">${escapeHtml(sisterLabel || `${sisterSurah}:${sisterAyah}`)} (Benzer)</div>
+      <div class="mut-compare-ar" lang="ar">Yükleniyor...</div>
+      <p class="mut-compare-meal"></p>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+
+  try {
+    const sData = await fetchSurah(sisterSurah, state.prefs.translationId || 'tr.yildirim');
+    const target = sData?.ayahs?.find((a) => a.numberInSurah === sisterAyah);
+    const secondCol = grid.children[1];
+    if (secondCol && target) {
+      secondCol.innerHTML = `
+        <div class="mut-compare-col-head">${escapeHtml(sisterLabel || `${sisterSurah}:${sisterAyah}`)} (Benzer)</div>
+        <div class="mut-compare-ar" lang="ar">${escapeHtml(target.arabic || '')}</div>
+        <p class="mut-compare-meal">${escapeHtml(target.translation || '')}</p>
+      `;
+    }
+  } catch {
+    const secondCol = grid.children[1];
+    if (secondCol) {
+      secondCol.innerHTML = `<div class="mut-compare-col-head">${escapeHtml(sisterLabel)}</div><p class="mut-compare-meal">Ayet metni şu an yüklenemedi.</p>`;
     }
   }
 }
@@ -4654,9 +4756,95 @@ function bindEvents() {
       }
     }
   };
-  document.getElementById('hafizMutashabihStrip')?.addEventListener('click', handleSisterJump);
+  document.getElementById('hafizRoundsSelect')?.addEventListener('change', (e) => {
+    hafizExtrasState.roundsTarget = Math.max(1, Number(e.target.value) || 1);
+    showToast(`Tekrar tur sayısı: ${hafizExtrasState.roundsTarget}x`);
+  });
+
+  document.getElementById('hafizMutashabihStrip')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-compare-surah]');
+    if (!chip) return;
+    openMutashabihCompareModal(
+      Number(chip.dataset.compareSurah),
+      Number(chip.dataset.compareAyah),
+      chip.dataset.compareLabel || '',
+      chip.dataset.compareNote || ''
+    );
+  });
+
+  const closeMutModal = () => document.getElementById('mutashabihCompareModal')?.classList.add('hidden');
+  document.getElementById('closeMutCompareBtn')?.addEventListener('click', closeMutModal);
+  document.getElementById('mutCompareOkBtn')?.addEventListener('click', closeMutModal);
+  document.getElementById('mutashabihCompareModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'mutashabihCompareModal') closeMutModal();
+  });
+  document.getElementById('mutCompareJumpBtn')?.addEventListener('click', () => {
+    if (_mutCompareTarget) {
+      const { surah, ayah } = _mutCompareTarget;
+      closeMutModal();
+      state.tafsirFocus = { surah, ayah };
+      if (typeof jumpToSurahAyah === 'function') jumpToSurahAyah(surah, ayah);
+      else loadSurah(surah, ayah);
+    }
+  });
 
   document.getElementById('hafizSrsBox')?.addEventListener('click', (e) => {
+    const paceBtn = e.target.closest('[data-plan-pace]');
+    if (paceBtn) {
+      configureLessonPlan({ pacePages: Number(paceBtn.dataset.planPace) });
+      syncHafizExtrasUI();
+      showToast(`Ders planı: günde ${paceBtn.dataset.planPace === '0.5' ? 'yarım' : '1'} sayfa.`);
+      return;
+    }
+    const planPageBtn = e.target.closest('[data-plan-page]');
+    if (planPageBtn) {
+      const pg = Number(planPageBtn.dataset.planPage);
+      if (pg >= 1 && pg <= 604) loadPage(pg);
+      return;
+    }
+    if (e.target.closest('[data-plan-complete]')) {
+      const next = completeTodayLesson();
+      syncHafizExtrasUI();
+      showToast(`Tebrikler! Bugünün dersi tamamlandı. Sıradaki: Sayfa ${next.currentPage}.`);
+      return;
+    }
+    const shareBtn = e.target.closest('[data-share-report]');
+    if (shareBtn) {
+      const mode = shareBtn.dataset.shareReport;
+      if (mode === 'audio') {
+        if (!hafizlik.recordedAudioBlob) {
+          showToast('İndirilecek ses kaydı yok.');
+          return;
+        }
+        const ext = (hafizlik.recordedAudioBlob.type || '').includes('mp4') ? 'm4a' : 'webm';
+        const url = URL.createObjectURL(hafizlik.recordedAudioBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hafizlik-kayit.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Ses kaydınız indirildi.');
+        return;
+      }
+      const { key } = getActiveHafizAyahInfo();
+      const text = buildWeeklyReportText({
+        history: typeof hafizlik.getHistory === 'function' ? hafizlik.getHistory() : hafizlik.history,
+        goal: getGoalState(),
+        plan: getLessonPlan(),
+        dueCount: getDueSrsItems().length,
+        currentAyahKey: key
+      });
+      if (mode === 'copy') {
+        navigator.clipboard?.writeText(text).then(() => showToast('Haftalık özet panoya kopyalandı.')).catch(() => showToast('Kopyalanamadı.'));
+      } else if (mode === 'email') {
+        window.location.href = `mailto:?subject=${encodeURIComponent('Hafızlık Haftalık Çalışma Özeti')}&body=${encodeURIComponent(text)}`;
+      } else if (mode === 'whatsapp') {
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      }
+      return;
+    }
     const rateBtn = e.target.closest('[data-srs-rate]');
     if (rateBtn) {
       const { ayahObj, key } = getActiveHafizAyahInfo();

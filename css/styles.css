@@ -7674,6 +7674,94 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   }
 }
 
+/* ==========================================================================
+   Side-by-Side Mutashabihat Compare Modal, Classic Lesson Plan & Optional Share
+   ========================================================================== */
+.mut-compare-card {
+  width: min(760px, 94vw);
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mut-compare-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.mut-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mut-compare-col {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface-soft);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mut-compare-col-head {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mut-compare-ar {
+  font-family: var(--font-arabic);
+  font-size: 1.45rem;
+  line-height: 2.05;
+  color: var(--ink-arabic);
+  direction: rtl;
+  text-align: right;
+}
+
+.mut-compare-meal {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.mut-compare-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hafiz-plan-section,
+.hafiz-share-section {
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hafiz-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 720px) {
+  .mut-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 
