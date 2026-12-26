@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226v';
+} from './data.js?v=20261226w';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -706,12 +706,11 @@ export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
 
   const s3 = pad3Local(ch);
   const encFolder = encodeURIComponent(reciter.hfWordTimingFolder);
-  const base = `${HF_RECITATION_BASE}/${encFolder}/Full%20Surah/${s3}`;
-  const jsonUrl = `${base}/${s3}.json`;
-  const audioUrl = `${base}/${s3}.opus`;
+  const versesBase = `${HF_RECITATION_BASE}/${encFolder}/Verses/${s3}`;
+  const versesJsonUrl = `${versesBase}/${s3}.json`;
 
   try {
-    const res = await fetch(jsonUrl, { signal });
+    const res = await fetch(versesJsonUrl, { signal });
     if (!res.ok) {
       hfWordTimingCache.set(cacheKey, null);
       return null;
@@ -749,10 +748,14 @@ export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
 
       if (!segments.length || !Number.isFinite(minStart)) continue;
       segments.sort((a, b) => a.from - b.from);
+      const verseFile = v.audioFile || `${s3}${pad3Local(ayahNum)}.opus`;
+      const verseDur = Number(v.duration_ms) || (maxEnd > 0 ? maxEnd : 1000);
       ordered.push({
         verseKey: `${ch}:${ayahNum}`,
-        timestampFrom: minStart,
-        timestampTo: maxEnd > minStart ? maxEnd : minStart + 1000,
+        ayahNum,
+        audioUrl: `${versesBase}/${verseFile}`,
+        timestampFrom: 0,
+        timestampTo: Math.max(verseDur, maxEnd),
         segments,
         maxWordPos
       });
@@ -763,23 +766,19 @@ export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
       return null;
     }
 
-    ordered.sort((a, b) => a.timestampFrom - b.timestampFrom);
-    for (let i = 0; i < ordered.length; i++) {
-      const cur = ordered[i];
-      const next = ordered[i + 1];
-      if (next && cur.timestampTo > next.timestampFrom) {
-        cur.timestampTo = Math.max(cur.timestampFrom + 120, next.timestampFrom);
-      }
+    ordered.sort((a, b) => a.ayahNum - b.ayahNum);
+    for (const cur of ordered) {
       timingsByKey.set(cur.verseKey, cur);
     }
 
     const result = {
       cdnReciterId: null,
       surahNumber: ch,
-      audioUrl,
-      durationMs: Number(data?.metadata?.duration_ms) || ordered[ordered.length - 1]?.timestampTo || 0,
+      audioUrl: null,
+      durationMs: 0,
       timingsByKey,
-      isHfWordSync: true
+      isHfWordSync: true,
+      isPerVerseHf: true
     };
     hfWordTimingCache.set(cacheKey, result);
     return result;

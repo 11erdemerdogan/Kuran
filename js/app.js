@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226v';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226w';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,25 +25,25 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226v';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226v';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226v';
-import { HafizlikController } from './hafizlik.js?v=20261226v';
-import { ClipStudio } from './clip.js?v=20261226v';
-import { MealAudioController } from './mealAudio.js?v=20261226v';
+} from './data.js?v=20261226w';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226w';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226w';
+import { HafizlikController } from './hafizlik.js?v=20261226w';
+import { ClipStudio } from './clip.js?v=20261226w';
+import { MealAudioController } from './mealAudio.js?v=20261226w';
 import {
   fetchSurahTafsir,
   renderTafsirParagraphsHtml,
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261226v';
+} from './tafsir.js?v=20261226w';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226v';
+} from './audioCompare.js?v=20261226w';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -55,7 +55,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261226v';
+} from './hafizTools.js?v=20261226w';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -5642,9 +5642,33 @@ function init() {
   bindEvents();
   initPageDrag();
 
+  const rawHash = window.location.hash || '';
+  const hasExplicitPageHash = /^#page\/(\d{1,3})$/.exec(rawHash);
+  const hasExplicitSurahHash = /^#surah\/(\d{1,3})(?:\/(\d{1,3}))?$/.exec(rawHash);
+  const hasExplicitHashRoute = Boolean(hasExplicitPageHash || hasExplicitSurahHash);
+
   const startupDecision = initLandingScreen(hadSavedReading, savedLastRead);
 
-  if (startupDecision === 'auto-resume' && savedLastRead) {
+  if (hasExplicitHashRoute) {
+    const landingEl = document.getElementById('landingScreen');
+    if (landingEl) {
+      landingEl.classList.add('hidden');
+      landingEl.classList.remove('landing-leaving');
+    }
+    if (hasExplicitPageHash) {
+      const pg = Math.max(1, Math.min(604, Number(hasExplicitPageHash[1]) || 1));
+      loadPage(pg, null, null, false);
+    } else {
+      const sNum = Math.max(1, Math.min(114, Number(hasExplicitSurahHash[1]) || 1));
+      const aNum = hasExplicitSurahHash[2] ? Math.max(1, Number(hasExplicitSurahHash[2])) : 1;
+      if (isPageBasedMode(state.prefs.viewMode)) {
+        const targetMeta = getSurahMeta(sNum);
+        loadPage(targetMeta?.page || 1, sNum, aNum, false);
+      } else {
+        loadSurah(sNum, aNum, false);
+      }
+    }
+  } else if (startupDecision === 'auto-resume' && savedLastRead) {
     if (isPageBasedMode(state.prefs.viewMode)) {
       loadPage(savedLastRead.page || 1, savedLastRead.surah || null, savedLastRead.ayah || null, true);
     } else {

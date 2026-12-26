@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226v';
+} from './data.js?v=20261226w';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226v';
+} from './api.js?v=20261226w';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -857,6 +857,12 @@ export class RecitationPlayer {
       return;
     }
 
+    // Per-verse HF Opus files start at 0.000s and advance cleanly on the native `ended` event.
+    if (this.cdnSurahData.isPerVerseHf) {
+      this._emitCdnWordForTime(rawMs);
+      return;
+    }
+
     // Check if we crossed the end of the active ayah
     if (rawMs >= vt.timestampTo - 25) {
       if (this._shouldRepeatCurrentAyah()) {
@@ -1161,14 +1167,27 @@ export class RecitationPlayer {
         return;
       }
     }
-    const nextIdx = this._getNextPlayableIndex(this.currentIndex);
-    if (nextIdx >= 0) {
-      this.loadIndex(nextIdx, true);
+    const advanceNow = () => {
+      const nextIdx = this._getNextPlayableIndex(this.currentIndex);
+      if (nextIdx >= 0) {
+        this.loadIndex(nextIdx, true);
+        return;
+      }
+      this.isPlaying = false;
+      this._emitState();
+      this.callbacks.onPlaylistEnded?.(curItem);
+    };
+    if (this.callbacks.shouldSpeakMealAfterAyah?.() && this.callbacks.onAfterAyahAudio) {
+      this._cdnAdvancingLock = true;
+      const tok = this._loadToken;
+      Promise.resolve(this.callbacks.onAfterAyahAudio(curItem)).then((ok) => {
+        this._cdnAdvancingLock = false;
+        if (!ok || tok !== this._loadToken || !this.isPlaying) return;
+        advanceNow();
+      });
       return;
     }
-    this.isPlaying = false;
-    this._emitState();
-    this.callbacks.onPlaylistEnded?.(curItem);
+    advanceNow();
   }
 
   _startProgressLoop() {
@@ -1540,11 +1559,43 @@ export class RecitationPlayer {
     this.audio.playbackRate = this.playbackRate;
     this.audio.volume = this.isMuted ? 0 : this.volume;
 
-    // 1) Already loaded & timed for this surah (either real MP3Quran timings or full-surah phonetic map)
+    // 1) Already loaded & timed for this surah (either real HF per-verse / MP3Quran timings or full-surah phonetic map)
     const cached = this._estimatedSurahCache.get(targetKey);
-    if (this.cdnLoadedKey === targetKey && cached && this.audio.src === cached.audioUrl) {
+    if (this.cdnLoadedKey === targetKey && cached) {
       const vt = cached.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
-      if (vt) {
+      if (vt && cached.isPerVerseHf && vt.audioUrl) {
+        this.cdnSurahData = cached;
+        this._pendingCdnSeekSec = null;
+        this._seekRetryCount = 0;
+        this._pendingEstimatedSurah = null;
+        if (this.audio.src !== vt.audioUrl) {
+          this.audio.src = vt.audioUrl;
+        } else {
+          this.audio.currentTime = 0;
+        }
+        const nextVt = cached.timingsByKey.get(`${surahNumber}:${item.ayahInSurah + 1}`);
+        if (nextVt?.audioUrl) {
+          this.preloader.src = nextVt.audioUrl;
+          this.preloader.load();
+        }
+        if (autoPlay) {
+          this.isLoading = true;
+          this._emitState();
+          const playPromise = this.audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch((err) => {
+              if (err.name === 'AbortError') return;
+              this.isPlaying = false;
+              this.isLoading = false;
+              this._emitState();
+            });
+          }
+        } else {
+          this._emitState();
+        }
+        return;
+      }
+      if (vt && !cached.isPerVerseHf && this.audio.src === cached.audioUrl) {
         this.cdnSurahData = cached;
         const startMs = needsBesmele(item) ? 0 : vt.timestampFrom;
         this._pendingCdnSeekSec = startMs / 1000;
@@ -1569,7 +1620,7 @@ export class RecitationPlayer {
     let resolvedData = cached || null;
     let fullWeights = null;
 
-    // 2) Prefer REAL millisecond word-level timings (Hugging Face Apache 2.0) when available!
+    // 2) Prefer REAL millisecond word-level timings (Hugging Face Apache 2.0 per-verse Opus) when available!
     if (!resolvedData && this.reciter.hfWordTimingFolder) {
       const hfData = await fetchHfSurahWordTimings(this.reciter, surahNumber);
       if (loadToken !== this._loadToken) return;
@@ -1594,12 +1645,23 @@ export class RecitationPlayer {
     }
 
     if (resolvedData) {
-      audioUrl = resolvedData.audioUrl || audioUrl;
+      const vt = resolvedData.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
       this.cdnSurahData = resolvedData;
       this.cdnLoadedKey = targetKey;
-      const vt = resolvedData.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
-      this._pendingCdnSeekSec = vt ? (needsBesmele(item) ? 0 : vt.timestampFrom / 1000) : 0;
       this._pendingEstimatedSurah = null;
+      this._seekRetryCount = 0;
+      if (resolvedData.isPerVerseHf && vt?.audioUrl) {
+        audioUrl = vt.audioUrl;
+        this._pendingCdnSeekSec = null;
+        const nextVt = resolvedData.timingsByKey.get(`${surahNumber}:${item.ayahInSurah + 1}`);
+        if (nextVt?.audioUrl) {
+          this.preloader.src = nextVt.audioUrl;
+          this.preloader.load();
+        }
+      } else {
+        audioUrl = resolvedData.audioUrl || audioUrl;
+        this._pendingCdnSeekSec = vt ? (needsBesmele(item) ? 0 : vt.timestampFrom / 1000) : 0;
+      }
     } else if (audioUrl) {
       this.cdnSurahData = null;
       this.cdnLoadedKey = null;
