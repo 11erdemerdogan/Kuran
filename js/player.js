@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226w';
+} from './data.js?v=20261226x';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226w';
+} from './api.js?v=20261226x';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -1140,12 +1140,12 @@ export class RecitationPlayer {
         const wasPlaying = this.isPlaying || this.isLoading;
         const curSrc = this.audio.src || '';
         const item = this.playlist[this.currentIndex];
-        // If QuranCDN audio failed and reciter has a verified full-surah MP3Quran fallback, try it before per-ayah
-        if (this.reciter?.surahMp3Base && item && !curSrc.startsWith(this.reciter.surahMp3Base)) {
+        // If QuranCDN/HF audio failed and reciter has no EveryAyah per-verse MP3, try full-surah MP3Quran fallback
+        if (!this.reciter?.everyAyah && this.reciter?.surahMp3Base && item && !curSrc.startsWith(this.reciter.surahMp3Base)) {
           this._loadFullSurahFallback(item, this.currentIndex, wasPlaying);
           return;
         }
-        // Transparently fall back to EveryAyah / IslamicNet per-ayah MP3s!
+        // Transparently fall back to EveryAyah / IslamicNet per-ayah MP3s (0:00 start, zero seek)!
         this.isCdnSurahMode = false;
         this.cdnSurahData = null;
         this.cdnLoadedKey = null;
@@ -1620,17 +1620,23 @@ export class RecitationPlayer {
     let resolvedData = cached || null;
     let fullWeights = null;
 
-    // 2) Prefer REAL millisecond word-level timings (Hugging Face Apache 2.0 per-verse Opus) when available!
+    // 2) Prefer REAL millisecond word-level timings (HF Apache 2.0 per-verse Opus, or exact EveryAyah MP3 on iOS)
     if (!resolvedData && this.reciter.hfWordTimingFolder) {
       const hfData = await fetchHfSurahWordTimings(this.reciter, surahNumber);
       if (loadToken !== this._loadToken) return;
       if (hfData?.timingsByKey?.has(`${surahNumber}:${item.ayahInSurah}`)) {
         resolvedData = hfData;
         this._estimatedSurahCache.set(targetKey, resolvedData);
+      } else if (this.reciter.everyAyah) {
+        // Avoid seeking huge 52-211 MB full-surah MP3s on phones without Opus support;
+        // play the guaranteed-exact per-verse MP3 from EveryAyah (0:00 start, zero seek).
+        this.isCdnSurahMode = false;
+        this._loadPerAyahIndex(bounded, autoPlay);
+        return;
       }
     }
 
-    // 3) Fallback to official MP3Quran API v3 real millisecond ayah timings!
+    // 3) Fallback to official MP3Quran API v3 real millisecond ayah timings (only for reciters with no EveryAyah mirror, e.g. Badr)
     if (!resolvedData) {
       const mp3Data = await fetchMp3QuranSurahTimings(this.reciter, surahNumber);
       if (loadToken !== this._loadToken) return;

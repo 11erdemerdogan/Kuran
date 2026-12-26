@@ -217,6 +217,7 @@ export const RECITERS = [
     mode: 'ayah',
     cdnId: null,
     hfWordTimingFolder: 'Abdul Basit Abdul Samad (Murattal)',
+    hfEveryAyahExact: true,
     everyAyah: 'Abdul_Basit_Murattal_192kbps',
     islamicNet: { edition: 'ar.abdulbasitmurattal', bitrate: 192 },
     syncProfile: { activeStart: 0.02, activeEnd: 0.91 }
@@ -269,6 +270,7 @@ export const RECITERS = [
     mode: 'ayah',
     cdnId: null,
     hfWordTimingFolder: 'Mahmoud Khalil Al Husary (Mujawwad)',
+    hfEveryAyahExact: true,
     surahMp3Base: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r2',
     mp3QuranReadId: 119,
     mp3QuranKey: 'mahmoud-husary',

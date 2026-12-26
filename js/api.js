@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226w';
+} from './data.js?v=20261226x';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -686,20 +686,27 @@ const HF_RECITATION_BASE = 'https://huggingface.co/datasets/zaibihsn/Quranic-Rec
  * from the Apache 2.0 Hugging Face Quranic-Recitation-Data dataset.
  */
 function canPlayOpusOgg() {
-  if (typeof document === 'undefined') return true;
+  if (typeof document === 'undefined' || typeof navigator === 'undefined') return true;
   try {
+    const ua = navigator.userAgent || '';
+    const isIos = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIos) return false;
     const a = document.createElement('audio');
-    return Boolean(a.canPlayType && a.canPlayType('audio/ogg; codecs="opus"'));
+    if (!a.canPlayType) return false;
+    const res = a.canPlayType('audio/ogg; codecs="opus"');
+    return res === 'probably';
   } catch {
-    return true;
+    return false;
   }
 }
 
 export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
   if (!reciter?.hfWordTimingFolder || !surahNumber) return null;
-  if (!canPlayOpusOgg()) return null;
+  const opusOk = canPlayOpusOgg();
+  const useEveryAyahMp3 = Boolean(reciter.hfEveryAyahExact && reciter.everyAyah && !opusOk);
+  if (!opusOk && !useEveryAyahMp3) return null;
   const ch = Math.max(1, Math.min(114, Number(surahNumber) || 1));
-  const cacheKey = `${reciter.id}:${ch}`;
+  const cacheKey = `${reciter.id}:${ch}:${useEveryAyahMp3 ? 'mp3' : 'opus'}`;
   if (hfWordTimingCache.has(cacheKey)) {
     return hfWordTimingCache.get(cacheKey);
   }
@@ -748,12 +755,16 @@ export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
 
       if (!segments.length || !Number.isFinite(minStart)) continue;
       segments.sort((a, b) => a.from - b.from);
-      const verseFile = v.audioFile || `${s3}${pad3Local(ayahNum)}.opus`;
+      const a3 = pad3Local(ayahNum);
+      const verseFile = v.audioFile || `${s3}${a3}.opus`;
       const verseDur = Number(v.duration_ms) || (maxEnd > 0 ? maxEnd : 1000);
+      const verseAudioUrl = useEveryAyahMp3
+        ? `https://everyayah.com/data/${reciter.everyAyah}/${s3}${a3}.mp3`
+        : `${versesBase}/${verseFile}`;
       ordered.push({
         verseKey: `${ch}:${ayahNum}`,
         ayahNum,
-        audioUrl: `${versesBase}/${verseFile}`,
+        audioUrl: verseAudioUrl,
         timestampFrom: 0,
         timestampTo: Math.max(verseDur, maxEnd),
         segments,
