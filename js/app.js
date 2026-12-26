@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226f';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226g';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,13 +25,19 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226f';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226f';
-import { RecitationPlayer } from './player.js?v=20261226f';
-import { HafizlikController } from './hafizlik.js?v=20261226f';
-import { ClipStudio } from './clip.js?v=20261226f';
-import { MealAudioController } from './mealAudio.js?v=20261226f';
-import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226f';
+} from './data.js?v=20261226g';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226g';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226g';
+import { HafizlikController } from './hafizlik.js?v=20261226g';
+import { ClipStudio } from './clip.js?v=20261226g';
+import { MealAudioController } from './mealAudio.js?v=20261226g';
+import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226g';
+import {
+  analyzeAudioBlob,
+  analyzeReciterUrls,
+  compareAcousticMetrics,
+  drawWaveformCanvas
+} from './audioCompare.js?v=20261226g';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -844,6 +850,268 @@ function renderHafizlikReport(hist) {
   `;
 }
 
+const hafizAcousticState = {
+  open: false,
+  loading: false,
+  speed: 1,
+  error: '',
+  userAnalysis: null,
+  reciterAnalysis: null,
+  reciterUrl: '',
+  reciterLabel: '',
+  comparison: null,
+  ayahIdx: 0,
+  ayahKey: '',
+  rafId: 0
+};
+
+function stopAcousticCursorLoop() {
+  if (hafizAcousticState.rafId) {
+    cancelAnimationFrame(hafizAcousticState.rafId);
+    hafizAcousticState.rafId = 0;
+  }
+}
+
+function redrawAcousticCanvases() {
+  const recCanvas = document.getElementById('hafizWaveReciter');
+  const userCanvas = document.getElementById('hafizWaveUser');
+  const isDark = document.documentElement.dataset.theme === 'dark';
+
+  if (recCanvas && hafizAcousticState.reciterAnalysis) {
+    const a = hafizAcousticState.reciterAnalysis;
+    const rawT = player.audio && !player.audio.paused ? player.audio.currentTime : 0;
+    const prog = rawT > 0 ? Math.max(0, Math.min(1, (rawT - a.trimStart) / Math.max(0.1, a.activeDuration))) : 0;
+    drawWaveformCanvas(recCanvas, a, {
+      barColor: isDark ? 'rgba(72, 199, 155, 0.55)' : 'rgba(20, 108, 83, 0.45)',
+      playedColor: isDark ? '#5eead4' : '#0f5c46',
+      pauseColor: 'rgba(198, 54, 44, 0.16)',
+      cursorColor: '#b88424',
+      progress: prog
+    });
+  }
+
+  if (userCanvas && hafizAcousticState.userAnalysis) {
+    const a = hafizAcousticState.userAnalysis;
+    const el = hafizlik.recordedAudioEl;
+    const rawT = el && !el.paused ? el.currentTime : 0;
+    const prog = rawT > 0 ? Math.max(0, Math.min(1, (rawT - a.trimStart) / Math.max(0.1, a.activeDuration))) : 0;
+    drawWaveformCanvas(userCanvas, a, {
+      barColor: isDark ? 'rgba(226, 184, 91, 0.58)' : 'rgba(184, 132, 36, 0.48)',
+      playedColor: isDark ? '#f6d47d' : '#8f6312',
+      pauseColor: 'rgba(198, 54, 44, 0.16)',
+      cursorColor: '#146c53',
+      progress: prog
+    });
+  }
+}
+
+function startAcousticCursorLoop() {
+  stopAcousticCursorLoop();
+  const tick = () => {
+    if (!hafizAcousticState.open) {
+      stopAcousticCursorLoop();
+      return;
+    }
+    redrawAcousticCanvases();
+    const recPlaying = player.audio && !player.audio.paused;
+    const userPlaying = hafizlik.recordedAudioEl && !hafizlik.recordedAudioEl.paused;
+    if (recPlaying || userPlaying) {
+      hafizAcousticState.rafId = requestAnimationFrame(tick);
+    } else {
+      hafizAcousticState.rafId = 0;
+    }
+  };
+  hafizAcousticState.rafId = requestAnimationFrame(tick);
+}
+
+function renderHafizAcousticBox() {
+  const box = document.getElementById('hafizAcousticBox');
+  if (!box) return;
+  if (!hafizAcousticState.open) {
+    box.classList.add('hidden');
+    stopAcousticCursorLoop();
+    return;
+  }
+  box.classList.remove('hidden');
+
+  const closeIcon = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
+  const speedChips = [1, 0.75, 0.5]
+    .map(
+      (s) =>
+        `<button type="button" class="hafiz-speed-chip${hafizAcousticState.speed === s ? ' active' : ''}" data-acoustic-speed="${s}">${s}x</button>`
+    )
+    .join('');
+
+  if (hafizAcousticState.loading) {
+    box.innerHTML = `
+      <div class="hafiz-acoustic-head">
+        <div class="hafiz-acoustic-title">
+          <strong>〰 Akıllı Kıyaslama</strong>
+          <span class="hafiz-acoustic-badge">Ücretsiz · Tarayıcı İçi</span>
+        </div>
+        <button type="button" class="hafiz-acoustic-close" data-close-acoustic="1" aria-label="Analiz panelini kapat">${closeIcon}</button>
+      </div>
+      <div class="hafiz-acoustic-foot">Ses dalga formu, süre/med akışı ve duraklamalar analiz ediliyor...</div>
+    `;
+    return;
+  }
+
+  if (hafizAcousticState.error) {
+    box.innerHTML = `
+      <div class="hafiz-acoustic-head">
+        <div class="hafiz-acoustic-title"><strong>〰 Akıllı Kıyaslama</strong></div>
+        <button type="button" class="hafiz-acoustic-close" data-close-acoustic="1" aria-label="Analiz panelini kapat">${closeIcon}</button>
+      </div>
+      <div class="hafiz-ai-error">${escapeHtml(hafizAcousticState.error)}</div>
+    `;
+    return;
+  }
+
+  const cmp = hafizAcousticState.comparison;
+  const u = hafizAcousticState.userAnalysis;
+  const r = hafizAcousticState.reciterAnalysis;
+
+  const metricsHtml = [];
+  if (cmp?.hasReciter) {
+    metricsHtml.push(`<span class="hafiz-metric-pill">Ritim Uyumu: %${cmp.rhythmScore}</span>`);
+    metricsHtml.push(`<span class="hafiz-metric-pill">Süre Oranı: ${cmp.durationRatio.toFixed(2)}x</span>`);
+    metricsHtml.push(`<span class="hafiz-metric-pill">Duraklama: ${cmp.userPauses} / ${cmp.reciterPauses} (Kari)</span>`);
+  } else if (u) {
+    metricsHtml.push(`<span class="hafiz-metric-pill">Aktif Süre: ${u.activeDuration.toFixed(1)} sn</span>`);
+    metricsHtml.push(`<span class="hafiz-metric-pill">Duraklama: ${u.pauseCount}</span>`);
+    metricsHtml.push(`<span class="hafiz-metric-pill">Ses Doluluğu: %${Math.round(u.voicedRatio * 100)}</span>`);
+  }
+
+  const tipsHtml = (cmp?.tips || [])
+    .map(
+      (t) =>
+        `<div class="hafiz-tip-card" data-tone="${escapeHtml(t.tone || 'info')}"><strong>${escapeHtml(t.title)}</strong><span>${escapeHtml(t.text)}</span></div>`
+    )
+    .join('');
+
+  box.innerHTML = `
+    <div class="hafiz-acoustic-head">
+      <div class="hafiz-acoustic-title">
+        <strong>〰 Akıllı Kıyaslama (${escapeHtml(hafizAcousticState.ayahKey || '')})</strong>
+        <span class="hafiz-acoustic-badge">Ücretsiz · Tarayıcı İçi</span>
+      </div>
+      <div class="hafiz-acoustic-controls">
+        ${speedChips}
+        <button type="button" class="hafiz-acoustic-close" data-close-acoustic="1" aria-label="Analiz panelini kapat">${closeIcon}</button>
+      </div>
+    </div>
+    <div class="hafiz-wave-tracks">
+      <div class="hafiz-wave-track">
+        <div class="hafiz-wave-meta">
+          <span class="hafiz-wave-label reciter">Kari: ${escapeHtml(hafizAcousticState.reciterLabel || 'Seçili Okuyucu')}</span>
+          <span class="hafiz-wave-stats">${r ? `${r.activeDuration.toFixed(1)} sn · ${r.pauseCount} duraklama` : 'Dalga formu alınamadı (CORS)'}</span>
+        </div>
+        ${r ? '<canvas class="hafiz-wave-canvas" id="hafizWaveReciter" title="Tıklayarak karinin o noktasından dinleyin"></canvas>' : ''}
+      </div>
+      <div class="hafiz-wave-track">
+        <div class="hafiz-wave-meta">
+          <span class="hafiz-wave-label user">Sizin Kaydınız</span>
+          <span class="hafiz-wave-stats">${u ? `${u.activeDuration.toFixed(1)} sn · ${u.pauseCount} duraklama` : '—'}</span>
+        </div>
+        ${u ? '<canvas class="hafiz-wave-canvas" id="hafizWaveUser" title="Tıklayarak kaydınızın o noktasından dinleyin"></canvas>' : ''}
+      </div>
+    </div>
+    <div class="hafiz-acoustic-actions">
+      <button type="button" class="hafiz-voice-btn" data-acoustic-play="both">⇄ Sırayla Çal (${hafizAcousticState.speed}x)</button>
+      <button type="button" class="hafiz-voice-btn" data-acoustic-play="reciter">▶ Kariyi Çal</button>
+      <button type="button" class="hafiz-voice-btn" data-acoustic-play="user">▶ Kaydımı Çal</button>
+    </div>
+    <div class="hafiz-acoustic-metrics">${metricsHtml.join('')}</div>
+    <div class="hafiz-acoustic-tips">${tipsHtml}</div>
+    <div class="hafiz-acoustic-foot">Not: Bu yerel analiz süre/tempo, ses doluluğu (med akışı tahmini) ve duraklamaları ölçer; mahreç ve ince hareke için 0.75x / 0.5x yavaşlatıp kulakla kıyaslayın.</div>
+  `;
+
+  requestAnimationFrame(() => redrawAcousticCanvases());
+}
+
+async function runHafizAcousticAnalysis() {
+  if (!hafizlik.recordedAudioBlob) {
+    showToast('Analiz için önce "Kaydet" ile sesinizi kaydedin.');
+    return;
+  }
+  const stats = hafizlik.getStats();
+  const ayahIdx = stats.currentTarget ? stats.currentTarget.ayahIdx : hafizlik.rangeStartIdx;
+  const ayahObj = state.currentData?.ayahs?.[ayahIdx];
+  hafizAcousticState.open = true;
+  hafizAcousticState.loading = true;
+  hafizAcousticState.error = '';
+  hafizAcousticState.ayahIdx = ayahIdx;
+  hafizAcousticState.ayahKey = ayahObj ? `${ayahObj.surahNumber}:${ayahObj.numberInSurah}` : '';
+  hafizAcousticState.reciterLabel = player.reciter?.name || 'Seçili Kari';
+  renderHafizAcousticBox();
+
+  try {
+    const userPromise = analyzeAudioBlob(hafizlik.recordedAudioBlob);
+    const candidates = player.reciter && ayahObj ? buildAudioCandidates(player.reciter, ayahObj) : [];
+    const reciterPromise = candidates.length ? analyzeReciterUrls(candidates) : Promise.resolve(null);
+
+    const [userRes, reciterRes] = await Promise.all([userPromise, reciterPromise]);
+    hafizAcousticState.userAnalysis = userRes;
+    hafizAcousticState.reciterAnalysis = reciterRes?.analysis || null;
+    hafizAcousticState.reciterUrl = reciterRes?.url || '';
+    hafizAcousticState.comparison = compareAcousticMetrics(
+      userRes,
+      hafizAcousticState.reciterAnalysis,
+      hafizlik.paceMode
+    );
+    hafizAcousticState.loading = false;
+    renderHafizAcousticBox();
+  } catch (err) {
+    hafizAcousticState.loading = false;
+    hafizAcousticState.error = `Ses analizi tamamlanamadı: ${err?.message || 'Bilinmeyen hata'}`;
+    renderHafizAcousticBox();
+  }
+}
+
+function playAcousticSequential(mode = 'both') {
+  const speed = hafizAcousticState.speed || 1;
+  hafizlik.stopListening();
+  const el = hafizlik.recordedAudioEl;
+
+  if (mode === 'user') {
+    if (!hafizlik.recordedAudioUrl || !el) return;
+    player.audio?.pause();
+    el.playbackRate = speed;
+    el.currentTime = 0;
+    el.play().catch(() => {});
+    startAcousticCursorLoop();
+    return;
+  }
+
+  if (mode === 'reciter') {
+    el?.pause();
+    player.playAyahIndex(hafizAcousticState.ayahIdx);
+    if (player.audio) player.audio.playbackRate = speed;
+    startAcousticCursorLoop();
+    return;
+  }
+
+  // Sequential: reciter -> user at chosen speed
+  el?.pause();
+  showToast(`Önce kari okuyor (${speed}x), ardından kaydınız çalınacak...`);
+  player.playAyahIndex(hafizAcousticState.ayahIdx);
+  if (player.audio) player.audio.playbackRate = speed;
+  startAcousticCursorLoop();
+
+  const onDone = () => {
+    player.audio.removeEventListener('ended', onDone);
+    if (!hafizlik.recordedAudioUrl || !el) return;
+    setTimeout(() => {
+      showToast(`Şimdi sizin kaydınız çalınıyor (${speed}x)...`);
+      el.playbackRate = speed;
+      el.currentTime = 0;
+      el.play().catch(() => {});
+      startAcousticCursorLoop();
+    }, 350);
+  };
+  player.audio.addEventListener('ended', onDone, { once: true });
+}
+
 function renderHafizAiResultBox(stats) {
   const box = document.getElementById('hafizAiResultBox');
   if (!box) return;
@@ -942,6 +1210,10 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
   const compareBtn = document.getElementById('hafizCompareBtn');
   if (compareBtn) {
     compareBtn.classList.toggle('hidden', !stats.hasRecordedAudio);
+  }
+  const acousticBtn = document.getElementById('hafizAcousticBtn');
+  if (acousticBtn) {
+    acousticBtn.classList.toggle('hidden', !stats.hasRecordedAudio);
   }
   const aiEvalBtn = document.getElementById('hafizAiEvalBtn');
   if (aiEvalBtn) {
@@ -3837,6 +4109,62 @@ function bindEvents() {
   document.getElementById('hafizAiResultBox')?.addEventListener('click', (e) => {
     if (e.target.closest('[data-close-ai-box]')) {
       hafizlik.clearAiEvaluation();
+    }
+  });
+
+  document.getElementById('hafizAcousticBtn')?.addEventListener('click', () => {
+    runHafizAcousticAnalysis();
+  });
+
+  document.getElementById('hafizAcousticBox')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-acoustic]')) {
+      hafizAcousticState.open = false;
+      renderHafizAcousticBox();
+      return;
+    }
+    const speedBtn = e.target.closest('[data-acoustic-speed]');
+    if (speedBtn) {
+      const nextSpeed = Number(speedBtn.dataset.acousticSpeed) || 1;
+      hafizAcousticState.speed = nextSpeed;
+      if (player.audio && !player.audio.paused) player.audio.playbackRate = nextSpeed;
+      if (hafizlik.recordedAudioEl && !hafizlik.recordedAudioEl.paused) {
+        hafizlik.recordedAudioEl.playbackRate = nextSpeed;
+      }
+      renderHafizAcousticBox();
+      return;
+    }
+    const playBtn = e.target.closest('[data-acoustic-play]');
+    if (playBtn) {
+      playAcousticSequential(playBtn.dataset.acousticPlay);
+      return;
+    }
+    const recCanvas = e.target.closest('#hafizWaveReciter');
+    if (recCanvas && hafizAcousticState.reciterAnalysis) {
+      const rect = recCanvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      const a = hafizAcousticState.reciterAnalysis;
+      hafizlik.recordedAudioEl?.pause();
+      player.playAyahIndex(hafizAcousticState.ayahIdx);
+      if (player.audio) {
+        player.audio.playbackRate = hafizAcousticState.speed || 1;
+        player.audio.currentTime = a.trimStart + frac * a.activeDuration;
+      }
+      startAcousticCursorLoop();
+      return;
+    }
+    const userCanvas = e.target.closest('#hafizWaveUser');
+    if (userCanvas && hafizAcousticState.userAnalysis && hafizlik.recordedAudioUrl) {
+      const rect = userCanvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      const a = hafizAcousticState.userAnalysis;
+      player.audio?.pause();
+      const el = hafizlik.recordedAudioEl;
+      if (el) {
+        el.playbackRate = hafizAcousticState.speed || 1;
+        el.currentTime = a.trimStart + frac * a.activeDuration;
+        el.play().catch(() => {});
+        startAcousticCursorLoop();
+      }
     }
   });
 

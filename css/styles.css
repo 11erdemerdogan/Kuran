@@ -6574,6 +6574,219 @@ body.page-dragging * {
   line-height: 1.45;
 }
 
+/* Free Web Audio API waveform & acoustic comparison panel */
+.hafiz-acoustic-box {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hafiz-acoustic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hafiz-acoustic-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.hafiz-acoustic-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(20, 108, 83, 0.14);
+  color: var(--accent);
+}
+
+.hafiz-acoustic-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hafiz-speed-chip {
+  border: 1px solid var(--border);
+  background: var(--bg-surface-soft);
+  color: var(--ink-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hafiz-speed-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hafiz-speed-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.hafiz-acoustic-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.hafiz-acoustic-close:hover {
+  background: var(--bg-surface-soft);
+  color: var(--ink-primary);
+}
+
+.hafiz-wave-tracks {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.hafiz-wave-track {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hafiz-wave-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.73rem;
+}
+
+.hafiz-wave-label {
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.hafiz-wave-label.reciter {
+  color: var(--accent);
+}
+
+.hafiz-wave-label.user {
+  color: #9a6d18;
+}
+
+html[data-theme="dark"] .hafiz-wave-label.user {
+  color: #e2b85b;
+}
+
+.hafiz-wave-stats {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hafiz-wave-canvas {
+  width: 100%;
+  height: 52px;
+  display: block;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.hafiz-acoustic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.hafiz-acoustic-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hafiz-metric-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border);
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hafiz-acoustic-tips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.hafiz-tip-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-surface-soft);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.hafiz-tip-card strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-primary);
+  font-size: 0.76rem;
+}
+
+.hafiz-tip-card[data-tone="warn"] {
+  border-left-color: #c27803;
+}
+
+.hafiz-tip-card[data-tone="info"] {
+  border-left-color: #2563eb;
+}
+
+.hafiz-acoustic-foot {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  .hafiz-wave-canvas {
+    height: 44px;
+  }
+  .hafiz-speed-chip {
+    min-height: 32px;
+    padding: 4px 11px;
+  }
+}
+
+
 .tajweed-pill {
   display: inline-flex;
   align-items: center;

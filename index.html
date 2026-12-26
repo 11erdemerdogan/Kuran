@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226f" />
+  <link rel="stylesheet" href="css/styles.css?v=20261226g" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -481,16 +481,18 @@
             <button type="button" class="hafiz-voice-btn" id="hafizRecordVoiceBtn" title="Kendi sesinizi kaydedip kari ile yan yana kıyaslayın">⏺ Kaydet</button>
             <button type="button" class="hafiz-voice-btn hidden" id="hafizPlayVoiceBtn" title="Kaydettiğiniz okuyuşunuzu dinleyin">▶ Kaydım</button>
             <button type="button" class="hafiz-voice-btn hidden" id="hafizCompareBtn" title="Önce seçili karinin okunuşunu, hemen ardından kendi kaydınızı çalarak kıyaslayın">⇄ Kıyasla</button>
+            <button type="button" class="hafiz-voice-btn hidden" id="hafizAcousticBtn" title="Ücretsiz Web Audio dalga formu, med/süre, tempo ve duraklama analizi aç">〰 Analiz</button>
             <button type="button" class="hafiz-voice-btn hidden" id="hafizAiEvalBtn" title="İsteğe bağlı Fem-i Muhsin (AI) servisi tanımlıysa kaydınızı detaylı analiz eder">✨ Fem-i Muhsin</button>
           </div>
         </div>
 
         <div class="hafiz-honest-note" role="note">
-          <strong>Bilgi:</strong> Ücretsiz canlı takip tarayıcının metin tabanlı ses tanıma (Web Speech API) motorunu kullanır; <em>mahreç, med süresi, ğünne, idğam veya ince hareke</em> hatalarını tek başına ölçemez. Hassas kıyaslama için sesinizi kaydedip kari ile dinleyin veya isteğe bağlı harici Fem-i Muhsin servisi bağlayın.
+          <strong>Bilgi:</strong> Ücretsiz canlı takip metin tabanlı ses tanıma (Web Speech API) kullanır; <em>mahreç, med ve ince hareke</em> hatalarını tek başına ölçemez. Kaydınızı alıp <strong>〰 Analiz</strong> ile ücretsiz olarak kari dalga formu, süre/med akışı, duraklamalar ve 0.75x/0.5x yavaşlatma ile kıyaslayabilirsiniz.
         </div>
 
         <div class="hafiz-tajweed-strip hidden" id="hafizTajweedStrip" aria-live="polite"></div>
         <div class="hafiz-mistake-strip hidden" id="hafizMistakeStrip" aria-live="polite"></div>
+        <div class="hafiz-acoustic-box hidden" id="hafizAcousticBox" aria-live="polite"></div>
         <div class="hafiz-ai-result-box hidden" id="hafizAiResultBox" aria-live="polite"></div>
         <div class="hafiz-report-box hidden" id="hafizReportBox"></div>
       </section>
@@ -1145,6 +1147,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261226f"></script>
+  <script type="module" src="js/app.js?v=20261226g"></script>
 </body>
 </html>
