@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261227d" />
+  <link rel="stylesheet" href="css/styles.css?v=20261227e" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -85,9 +85,25 @@
         </svg>
       </div>
       <div class="landing-besmele landing-anim-2" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>
-      <h1 class="landing-title landing-anim-3">Kur'ân-ı Kerîm</h1>
-      <div class="landing-divider landing-anim-3" aria-hidden="true"><span></span><i>۞</i><span></span></div>
-      <p class="landing-subtitle landing-anim-4">604 Sayfa Mushaf · Türkçe Meal · Elmalılı Tefsiri · Ok Takipli Tilavet · Hafızlık&nbsp;Modu</p>
+      <h1 class="landing-title landing-anim-3">Kur’ân-ı Kerîm</h1>
+      <div class="landing-divider landing-anim-3" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3">
+          <rect x="4.5" y="4.5" width="11" height="11" rx="1"/>
+          <rect x="4.5" y="4.5" width="11" height="11" rx="1" transform="rotate(45 10 10)"/>
+          <circle cx="10" cy="10" r="1.8" fill="currentColor" stroke="none"/>
+        </svg>
+        <span></span>
+      </div>
+      <p class="landing-subtitle landing-anim-4">
+        <span>604 Sayfa Mushaf</span>
+        <i aria-hidden="true">·</i>
+        <span>Türkçe Meal</span>
+        <i aria-hidden="true">·</i>
+        <span>Elmalılı Tefsiri</span>
+        <i aria-hidden="true">·</i>
+        <span>Tilavet &amp; Hafızlık</span>
+      </p>
       <p class="landing-ayah-quote landing-anim-4" id="landingAyahQuote">“Andolsun, Biz Kur’ân’ı öğüt alınsın diye kolaylaştırdık.” <span>— Kamer, 17</span></p>
 
       <!-- Kaldığınız Yerden Devam Kartı (tarayıcıda kayıtlı yer varsa görünür) -->
@@ -98,8 +114,11 @@
         </div>
         <p class="landing-resume-question">Kaldığınız yerden devam edelim mi?</p>
         <div class="landing-resume-actions">
-          <button type="button" class="landing-btn-primary" id="landingResumeBtn">📖 Kaldığım Yerden Devam Et</button>
-          <button type="button" class="landing-btn-secondary" id="landingStartOverBtn">Baştan Başla (Fâtiha)</button>
+          <button type="button" class="landing-btn-primary" id="landingResumeBtn">
+            <span>Kaldığım Yerden Devam Et</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="landing-btn-secondary" id="landingStartOverBtn">Baştan Başla</button>
         </div>
         <label class="landing-dont-ask">
           <input type="checkbox" id="landingDontAskCheck" />
@@ -109,28 +128,55 @@
 
       <!-- İlk kez gelenler veya doğrudan başlamak isteyenler için ana düğme -->
       <div class="landing-first-cta" id="landingFirstCta">
-        <button type="button" class="landing-btn-primary landing-btn-lg" id="landingEnterBtn">📖 Okumaya Başla (Mushaf + Meal)</button>
+        <button type="button" class="landing-btn-primary landing-btn-lg" id="landingEnterBtn">
+          <span>Okumaya Başla</span>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
 
       <!-- Hızlı Giriş Kartları -->
       <div class="landing-modes-grid">
         <button type="button" class="landing-mode-card" data-landing-action="mushaf-meal">
-          <span class="landing-mode-ico">📖</span>
+          <span class="landing-mode-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 0 2 22z"/>
+              <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5A2.5 2.5 0 0 1 22 22z"/>
+            </svg>
+          </span>
           <strong>Mushaf + Meal</strong>
           <span>Yan yana açık kitap</span>
         </button>
         <button type="button" class="landing-mode-card" data-landing-action="tafsir-only">
-          <span class="landing-mode-ico">📜</span>
+          <span class="landing-mode-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              <line x1="9" y1="7" x2="16" y2="7"/>
+              <line x1="9" y1="11" x2="14" y2="11"/>
+            </svg>
+          </span>
           <strong>Elmalılı Tefsiri</strong>
           <span>Azim Yayınları</span>
         </button>
         <button type="button" class="landing-mode-card" data-landing-action="hafizlik">
-          <span class="landing-mode-ico">🎙</span>
+          <span class="landing-mode-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+              <path d="M5 10.5a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="17.5" x2="12" y2="21.5"/>
+              <line x1="8.5" y1="21.5" x2="15.5" y2="21.5"/>
+            </svg>
+          </span>
           <strong>Hafızlık Modu</strong>
-          <span>Ücretsiz kıraat kontrolü</span>
+          <span>Kıraat ve ezber</span>
         </button>
         <button type="button" class="landing-mode-card" data-landing-action="surah-menu">
-          <span class="landing-mode-ico">🧭</span>
+          <span class="landing-mode-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polygon points="15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6 15.5 8.5"/>
+            </svg>
+          </span>
           <strong>Sure / Cüz Seç</strong>
           <span>114 Sure · 30 Cüz</span>
         </button>
@@ -138,15 +184,19 @@
 
       <!-- Sık Okunan Sureler -->
       <div class="landing-quick-surahs">
-        <span class="landing-quick-label">Hızlı Erişim:</span>
-        <button type="button" class="landing-surah-pill" data-quick-surah="1" data-quick-page="1">Fâtiha</button>
-        <button type="button" class="landing-surah-pill" data-quick-surah="36" data-quick-page="440">Yâsîn</button>
-        <button type="button" class="landing-surah-pill" data-quick-surah="67" data-quick-page="562">Mülk</button>
-        <button type="button" class="landing-surah-pill" data-quick-surah="55" data-quick-page="531">Rahmân</button>
-        <button type="button" class="landing-surah-pill" data-quick-surah="18" data-quick-page="293">Kehf</button>
-        <button type="button" class="landing-surah-pill" data-quick-surah="56" data-quick-page="534">Vâkıa</button>
-        <button type="button" class="landing-surah-pill" data-quick-surah="2" data-quick-ayah="255" data-quick-page="42">Âyetel Kürsî</button>
+        <span class="landing-quick-label">Hızlı Erişim</span>
+        <div class="landing-quick-pills">
+          <button type="button" class="landing-surah-pill" data-quick-surah="1" data-quick-page="1">Fâtiha</button>
+          <button type="button" class="landing-surah-pill" data-quick-surah="36" data-quick-page="440">Yâsîn</button>
+          <button type="button" class="landing-surah-pill" data-quick-surah="67" data-quick-page="562">Mülk</button>
+          <button type="button" class="landing-surah-pill" data-quick-surah="55" data-quick-page="531">Rahmân</button>
+          <button type="button" class="landing-surah-pill" data-quick-surah="18" data-quick-page="293">Kehf</button>
+          <button type="button" class="landing-surah-pill" data-quick-surah="56" data-quick-page="534">Vâkıa</button>
+          <button type="button" class="landing-surah-pill" data-quick-surah="2" data-quick-ayah="255" data-quick-page="42">Âyetel Kürsî</button>
+        </div>
       </div>
+
+      <div class="landing-meta-foot" aria-hidden="true">604 Sayfa · 114 Sure · 30 Cüz · Ücretsiz &amp; Reklamsız</div>
     </div>
   </section>
 
@@ -1234,6 +1284,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261227d"></script>
+  <script type="module" src="js/app.js?v=20261227e"></script>
 </body>
 </html>
