@@ -13,7 +13,7 @@
  * 6) Ses Kaydı & Kari Kıyaslama (MediaRecorder)
  */
 
-import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261224a';
+import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226a';
 
 const ISTIAZE_WORDS = new Set(['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم']);
 const BESMELE_SEQ = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
@@ -84,6 +84,7 @@ function matchMukattaaTokens(spokenWords, wPos, targetNorm) {
 /**
  * Compares a spoken Arabic ASR word against a normalized Quranic word.
  * strictness: 'lenient' | 'balanced' | 'strict'
+ * Monotonic thresholds: strict < balanced < lenient.
  */
 export function isArabicWordMatch(spokenNorm, targetNorm, strictness = 'balanced') {
   if (!spokenNorm || !targetNorm) return false;
@@ -98,27 +99,26 @@ export function isArabicWordMatch(spokenNorm, targetNorm, strictness = 'balanced
   const mukVars = MUKATTAA_VARIANTS[targetNorm];
   if (mukVars && mukVars.includes(spokenNorm)) return true;
 
-  // Strip optional leading conjunction و / ف / ب / ل when ASR detached/attached it
+  const sSkel = consonantSkeleton(sClean);
+  const tSkel = consonantSkeleton(tClean);
+  const maxLen = Math.max(sClean.length, tClean.length);
+  const dist = editDistance(sClean, tClean);
+
+  // 1) STRICT (Sınav): No dropped/added leading prefixes (و/ف/ب/ل).
+  // Only exact match or authentic Uthmani spelling (same consonant skeleton, editDistance <= 1, length >= 3).
+  if (strictness === 'strict') {
+    return sSkel.length >= 3 && sSkel === tSkel && dist <= 1;
+  }
+
+  // 2) BALANCED & LENIENT: Allow optional leading prefix و/ف/ب/ل when ASR splits/merges it
   const sNoPref = sClean.length > 3 && /^[وفبل]/.test(sClean) ? sClean.slice(1) : sClean;
   const tNoPref = tClean.length > 3 && /^[وفبل]/.test(tClean) ? tClean.slice(1) : tClean;
   if (sNoPref === tClean || sClean === tNoPref) return true;
 
-  if (strictness === 'strict') {
-    // Sıkı mod: yalnızca birebir veya ünsüz iskeleti (hatt-ı Osmanî / imlâ farkı) eşleşmesi
-    const sSkel = consonantSkeleton(sClean);
-    const tSkel = consonantSkeleton(tClean);
-    return sSkel.length >= 3 && sSkel === tSkel && editDistance(sClean, tClean) <= 1;
-  }
-
-  // Dengeli & Esnek: ünsüz iskeleti eşleşmesi (السموات vs السماوات, الصلوة vs الصلاة, الرحمن vs الرحمان)
-  const sSkel = consonantSkeleton(sClean);
-  const tSkel = consonantSkeleton(tClean);
+  // Uthmani consonant skeleton match (السموات vs السماوات, الصلوة vs الصلاة, الرحمن vs الرحمان)
   if (sSkel.length >= 2 && sSkel === tSkel) return true;
   if (sNoPref.length >= 3 && consonantSkeleton(sNoPref) === tSkel) return true;
   if (tNoPref.length >= 3 && sSkel === consonantSkeleton(tNoPref)) return true;
-
-  const maxLen = Math.max(sClean.length, tClean.length);
-  const dist = editDistance(sClean, tClean);
 
   if (strictness === 'lenient') {
     if (maxLen >= 3 && dist <= 1) return true;
@@ -127,8 +127,7 @@ export function isArabicWordMatch(spokenNorm, targetNorm, strictness = 'balanced
     return false;
   }
 
-  // Balanced (default)
-  if (maxLen >= 3 && dist === 1 && editDistance(sSkel, tSkel) <= 1) return true;
+  // Balanced (default): strictly tighter than lenient, looser than strict
   if (maxLen >= 4 && dist === 1) return true;
   if (maxLen >= 6 && dist <= 2 && editDistance(sSkel, tSkel) <= 1) return true;
 
@@ -259,7 +258,13 @@ export class HafizlikController {
     this.isSpeechSupported = Boolean(SpeechRec);
     this.recognition = null;
     this.isListening = false;
+    this._isStarting = false;
     this._shouldKeepListening = false;
+    this._consecutiveErrors = 0;
+    this._maxRetries = 5;
+    this._lastStartedAt = 0;
+    this._resultTokensProcessed = new Map();
+    this._lastLoggedMistakeKey = '';
     this._processedFinalTokens = 0;
     this._currentUtteranceProcessed = 0;
     this.lastHeardText = '';
@@ -268,6 +273,7 @@ export class HafizlikController {
     // MediaRecorder self-recording comparison state
     this.isRecordingAudio = false;
     this.mediaRecorder = null;
+    this._activeStream = null;
     this.recordedAudioUrl = null;
     this.recordedAudioEl = new Audio();
     this._recordChunks = [];
@@ -346,6 +352,9 @@ export class HafizlikController {
       this.stopCallAndResponse();
       this.stopListening();
       this.stopVoiceRecording();
+      this.drillAyahIndices = null;
+      this._rebuildFlatWords();
+      this.resetProgress(false);
     } else {
       this.resetProgress(false);
     }
@@ -507,6 +516,12 @@ export class HafizlikController {
     this.cursor = 0;
     this.lastHeardText = '';
     this._currentUtteranceProcessed = 0;
+    this._lastLoggedMistakeKey = '';
+    if (this._resultTokensProcessed) {
+      this._resultTokensProcessed.clear();
+    } else {
+      this._resultTokensProcessed = new Map();
+    }
     this.fluentTransitions = 0;
     this.hesitationTransitions = 0;
     this._lastMatchTime = 0;
@@ -551,6 +566,10 @@ export class HafizlikController {
 
   _recordSessionToHistory(stats) {
     if (!stats || stats.total === 0) return;
+    // Hiçbir kelime okunmadan (ör. tümü İpucu ile açılarak) oturum kaydedilmesin
+    const attempted = (stats.correct || 0) + (stats.mistakes || 0);
+    if (attempted <= 0 || stats.accuracy === null) return;
+
     const firstWord = this.flatWords[0];
     const page = firstWord?.page || 1;
     const surah = firstWord?.surahNumber || 1;
@@ -559,7 +578,7 @@ export class HafizlikController {
       page,
       surah,
       accuracy: stats.accuracy,
-      fluency: stats.fluency ?? 100,
+      fluency: typeof stats.fluency === 'number' ? stats.fluency : null,
       paceMode: stats.paceMode || this.paceMode,
       correct: stats.correct,
       mistakes: stats.mistakes,
@@ -567,8 +586,9 @@ export class HafizlikController {
     });
     this.history.sessions = this.history.sessions.slice(0, 40);
 
-    // Kelime kelime kesik okumada sayfa "ezberlendi" sayılmaz; hem doğruluk (%90+) hem akıcılık (%70+) gerekir
-    if (stats.accuracy >= 90 && (stats.fluency ?? 100) >= 70 && !this.history.masteredPages.includes(page)) {
+    // Kelime kelime kesik okumada sayfa "ezberlendi" sayılmaz; doğruluk (%90+) ve varsa akıcılık (%70+) gerekir
+    const fluencyOk = stats.fluency === null ? stats.total <= 1 : stats.fluency >= 70;
+    if (stats.accuracy >= 90 && fluencyOk && !this.history.masteredPages.includes(page)) {
       this.history.masteredPages.push(page);
       this.history.masteredPages.sort((a, b) => a - b);
     }
@@ -607,28 +627,31 @@ export class HafizlikController {
       else if (val === 'revealed') revealed++;
     }
     const attempted = correct + mistakes;
-    const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 100;
+    const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : null;
     const currentTarget = this.flatWords[this.cursor] || null;
     const completed = total > 0 && this.cursor >= total;
 
     const totalTransitions = this.fluentTransitions + this.hesitationTransitions;
     const fluency = totalTransitions > 0
       ? Math.round((this.fluentTransitions / totalTransitions) * 100)
-      : 100;
-    let fluencyLabel = 'Akıcı';
-    if (totalTransitions >= 2) {
+      : null;
+    let fluencyLabel = 'Veri yok';
+    if (totalTransitions >= 2 && fluency !== null) {
       if (fluency >= 85) fluencyLabel = 'Çok Akıcı';
       else if (fluency >= 70) fluencyLabel = 'Akıcı';
       else if (fluency >= 50) fluencyLabel = 'Kesik Kesik';
       else fluencyLabel = 'Kelime Kelime';
+    } else if (totalTransitions === 1 && fluency !== null) {
+      fluencyLabel = 'Ölçülüyor';
     }
-    const isChoppy = this.hesitationTransitions >= 3 && fluency < 70;
+    const isChoppy = fluency !== null && this.hesitationTransitions >= 3 && fluency < 70;
 
     return {
       total,
       correct,
       mistakes,
       revealed,
+      attempted,
       cursor: this.cursor,
       accuracy,
       fluency,
@@ -650,6 +673,7 @@ export class HafizlikController {
       lastSpeechPulseAt: this.lastSpeechPulseAt,
       mistakeLog: this.mistakeLog,
       isListening: this.isListening,
+      isStarting: this._isStarting,
       isSpeechSupported: this.isSpeechSupported,
       isRecordingAudio: this.isRecordingAudio,
       hasRecordedAudio: Boolean(this.recordedAudioUrl)
@@ -660,7 +684,7 @@ export class HafizlikController {
   // Free Browser Arabic SpeechRecognition (Kıraat Kontrolü)
   // ==========================================================================
   toggleListening() {
-    if (this.isListening) {
+    if (this.isListening || this._isStarting || this._shouldKeepListening) {
       this.stopListening();
     } else {
       this.startListening();
@@ -676,13 +700,14 @@ export class HafizlikController {
       return;
     }
 
-    if (this.isListening) return;
+    if (this.isListening || this._isStarting) return;
     if (this.cursor >= this.flatWords.length) {
       this.resetProgress(false);
     }
 
     this.callbacks.onBeforeListen?.();
     this._shouldKeepListening = true;
+    this._consecutiveErrors = 0;
     setAudioSession('play-and-record');
     this._initAndStartRecognition();
   }
@@ -699,17 +724,9 @@ export class HafizlikController {
       const idleMs = performance.now() - (this.lastSpeechPulseAt || 0);
       if (idleMs > 14000 && this.recognition) {
         this.lastSpeechPulseAt = performance.now();
-        const stale = this.recognition;
+        this._teardownRecognitionInstance(this.recognition);
         this.recognition = null;
-        try {
-          stale.onstart = null;
-          stale.onresult = null;
-          stale.onerror = null;
-          stale.onend = null;
-          stale.abort();
-        } catch {
-          // ignore
-        }
+        this._isStarting = false;
         this._initAndStartRecognition();
       }
     }, 4000);
@@ -722,7 +739,56 @@ export class HafizlikController {
     }
   }
 
+  _teardownRecognitionInstance(rec) {
+    if (!rec) return;
+    try {
+      rec.onstart = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      rec.abort();
+    } catch {
+      // Ignore abort errors
+    }
+  }
+
+  _scheduleRecognitionRestart(delayMs = 250) {
+    clearTimeout(this._restartTimer);
+    if (!this._shouldKeepListening || !this.enabled || this.cursor >= this.flatWords.length) {
+      this.isListening = false;
+      this._isStarting = false;
+      this._stopWatchdog();
+      this._emitUpdate();
+      return;
+    }
+    this._consecutiveErrors += 1;
+    if (this._consecutiveErrors > this._maxRetries) {
+      this._shouldKeepListening = false;
+      this.isListening = false;
+      this._isStarting = false;
+      this._stopWatchdog();
+      this.callbacks.onStatusMessage?.(
+        'Ses tanıma art arda kesildi ve durduruldu. Bağlantınızı veya mikrofonunuzu kontrol edip tekrar başlatın.',
+        'error'
+      );
+      this._emitUpdate();
+      return;
+    }
+    const backoff = Math.min(2500, delayMs * Math.pow(1.4, this._consecutiveErrors - 1));
+    this._restartTimer = setTimeout(() => {
+      if (this._shouldKeepListening && this.enabled && this.cursor < this.flatWords.length) {
+        this._initAndStartRecognition();
+      }
+    }, Math.round(backoff));
+  }
+
   _initAndStartRecognition() {
+    // Önceki instance hâlâ duruyorsa kesin olarak kapat (çift dinlemeyi önle)
+    if (this.recognition) {
+      this._teardownRecognitionInstance(this.recognition);
+      this.recognition = null;
+    }
+
     try {
       const rec = new this.SpeechRecognitionCtor();
       rec.lang = 'ar-SA';
@@ -731,11 +797,15 @@ export class HafizlikController {
       rec.maxAlternatives = 5;
 
       this._resultTokensProcessed = new Map();
+      this._isStarting = true;
+      let fatalErrorSeen = false;
 
       rec.onstart = () => {
         if (this.recognition !== rec) return;
+        this._isStarting = false;
         this.isListening = true;
-        this.lastSpeechPulseAt = performance.now();
+        this._lastStartedAt = performance.now();
+        this.lastSpeechPulseAt = this._lastStartedAt;
         this._startWatchdog();
         this._syncCursorPointer();
         this._emitUpdate();
@@ -744,59 +814,101 @@ export class HafizlikController {
       rec.onresult = (event) => {
         if (this.recognition !== rec) return;
         this.lastSpeechPulseAt = performance.now();
+        this._consecutiveErrors = 0;
         this._handleSpeechResult(event);
       };
 
       rec.onerror = (event) => {
         if (this.recognition !== rec) return;
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        const code = event?.error || '';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          fatalErrorSeen = true;
           this._shouldKeepListening = false;
+          this._isStarting = false;
           this.isListening = false;
           this._stopWatchdog();
           this.callbacks.onStatusMessage?.(
-            'Mikrofon izni verilmedi. Lütfen tarayıcı adres çubuğundan mikrofona izin verin.',
+            'Mikrofon izni verilmedi. Lütfen tarayıcı ayarlarından mikrofona izin verin (Safari/iOS için HTTPS gerekir).',
             'error'
           );
           this._emitUpdate();
           return;
         }
-        if (event.error === 'network') {
-          this.callbacks.onStatusMessage?.('Ses tanıma bağlantısı yenileniyor...', 'warn');
-        }
-        if (event.error === 'no-speech' || event.error === 'aborted') {
+        if (code === 'audio-capture') {
+          fatalErrorSeen = true;
+          this._shouldKeepListening = false;
+          this._isStarting = false;
+          this.isListening = false;
+          this._stopWatchdog();
+          this.callbacks.onStatusMessage?.(
+            'Mikrofon bulunamadı veya başka bir uygulama tarafından kullanılıyor.',
+            'error'
+          );
+          this._emitUpdate();
           return;
         }
+        if (code === 'language-not-supported') {
+          fatalErrorSeen = true;
+          this._shouldKeepListening = false;
+          this._isStarting = false;
+          this.isListening = false;
+          this._stopWatchdog();
+          this.callbacks.onStatusMessage?.(
+            'Bu tarayıcı Arapça (ar-SA) ses tanımayı desteklemiyor.',
+            'error'
+          );
+          this._emitUpdate();
+          return;
+        }
+        if (code === 'network') {
+          if (this._consecutiveErrors < this._maxRetries) {
+            this.callbacks.onStatusMessage?.('Ses tanıma ağı kesildi — yeniden bağlanılıyor...', 'warn');
+          }
+          return;
+        }
+        // 'no-speech' ve 'aborted' normal akış olaylarıdır; sessizce onend ile devam etsin
       };
 
       rec.onend = () => {
         // Eski/iptal edilmiş bir motorun gecikmeli onend olayı yeni motoru bozmasın
         if (this.recognition !== rec) return;
         this.recognition = null;
-        if (this._shouldKeepListening && this.enabled && this.cursor < this.flatWords.length) {
-          clearTimeout(this._restartTimer);
-          this._restartTimer = setTimeout(() => {
-            if (this._shouldKeepListening && this.enabled) {
-              this._initAndStartRecognition();
-            }
-          }, 220);
-          return;
-        }
+        this._isStarting = false;
         this.isListening = false;
         this._stopWatchdog();
+
+        if (fatalErrorSeen) {
+          this._shouldKeepListening = false;
+          this._emitUpdate();
+          return;
+        }
+
+        if (this._shouldKeepListening && this.enabled && this.cursor < this.flatWords.length) {
+          // Eğer 2.5 saniyeden uzun sağlıklı çalıştıysa hata sayacını sıfırla (normal nefes arası/oturum yenileme)
+          const aliveMs = this._lastStartedAt > 0 ? performance.now() - this._lastStartedAt : 0;
+          if (aliveMs > 2500) {
+            this._consecutiveErrors = 0;
+            this._restartTimer = setTimeout(() => {
+              if (this._shouldKeepListening && this.enabled && this.cursor < this.flatWords.length) {
+                this._initAndStartRecognition();
+              }
+            }, 220);
+          } else {
+            this._scheduleRecognitionRestart(380);
+          }
+          return;
+        }
         this._emitUpdate();
       };
 
       this.recognition = rec;
       rec.start();
+      this._emitUpdate();
     } catch {
+      this._isStarting = false;
       this._stopWatchdog();
       if (this._shouldKeepListening && this.enabled) {
-        clearTimeout(this._restartTimer);
-        this._restartTimer = setTimeout(() => {
-          if (this._shouldKeepListening && this.enabled) {
-            this._initAndStartRecognition();
-          }
-        }, 500);
+        this._scheduleRecognitionRestart(450);
         return;
       }
       this._shouldKeepListening = false;
@@ -811,29 +923,29 @@ export class HafizlikController {
     this._restartTimer = null;
     this._stopWatchdog();
     this._shouldKeepListening = false;
+    this._isStarting = false;
+    this._consecutiveErrors = 0;
     const wasListening = this.isListening || Boolean(this.recognition);
     this.isListening = false;
     if (this.recognition) {
       const rec = this.recognition;
       this.recognition = null;
-      try {
-        rec.onstart = null;
-        rec.onresult = null;
-        rec.onerror = null;
-        rec.onend = null;
-        rec.abort();
-      } catch {
-        // Ignore abort errors
-      }
+      this._teardownRecognitionInstance(rec);
     }
     if (wasListening) {
+      setAudioSession('playback');
       this._emitUpdate();
     }
     return wasListening;
   }
 
   releaseAllAudioInputs() {
-    const hadMic = this.isListening || this.isRecordingAudio || Boolean(this.recognition) || Boolean(this._activeStream);
+    const hadMic =
+      this.isListening ||
+      this._isStarting ||
+      this.isRecordingAudio ||
+      Boolean(this.recognition) ||
+      Boolean(this._activeStream);
     this.stopListening();
     this.stopVoiceRecording();
     if (this.recordedAudioEl && !this.recordedAudioEl.paused) {
@@ -847,6 +959,13 @@ export class HafizlikController {
   _handleSpeechResult(event) {
     if (!this.enabled || !this.flatWords.length) return;
     if (!this._resultTokensProcessed) this._resultTokensProcessed = new Map();
+
+    // Bellek sızıntısını ve eski indeks çakışmasını önlemek için eski resultIndex kayıtlarını temizle
+    for (const key of this._resultTokensProcessed.keys()) {
+      if (key < event.resultIndex) {
+        this._resultTokensProcessed.delete(key);
+      }
+    }
 
     for (let rIdx = event.resultIndex; rIdx < event.results.length; rIdx++) {
       const result = event.results[rIdx];
@@ -872,6 +991,16 @@ export class HafizlikController {
       }
       let newConsumed = alreadyConsumed;
 
+      // İstiâze/Besmele sadece başta (cursor === 0 veya sure başı 1. ayette) atlanabilir;
+      // sayfa ortasında "من / بالله / الله / الرحمن / الرحيم" kelimeleri ASLA yutulmaz!
+      const allowIstiazeSkip = this.cursor === 0 && spokenWords[0] === 'اعوذ';
+      const firstTarget = this.flatWords[0];
+      const allowBesmeleSkip =
+        this.cursor === 0 &&
+        firstTarget &&
+        firstTarget.numberInSurah === 1 &&
+        firstTarget.surahNumber !== 1;
+
       for (let wPos = alreadyConsumed; wPos < spokenWords.length; wPos++) {
         if (this.cursor >= this.flatWords.length) break;
 
@@ -888,21 +1017,27 @@ export class HafizlikController {
 
         const currentTarget = this.flatWords[this.cursor];
 
-        // Ignore İstiâze & extra Besmele before ayah 1
-        if (ISTIAZE_WORDS.has(spoken) && !isArabicWordMatch(spoken, currentTarget.norm, this.strictness)) {
+        // 0a) Bağlamsal İstiâze & ek Besmele atlama (yalnızca başlangıçta)
+        if (
+          allowIstiazeSkip &&
+          wPos < 5 &&
+          ISTIAZE_WORDS.has(spoken) &&
+          !isArabicWordMatch(spoken, currentTarget.norm, this.strictness)
+        ) {
           newConsumed = wPos + 1;
           continue;
         }
         if (
+          allowBesmeleSkip &&
+          wPos < 9 &&
           BESMELE_SEQ.includes(spoken) &&
-          !(currentTarget.surahNumber === 1 && currentTarget.numberInSurah === 1) &&
           !isArabicWordMatch(spoken, currentTarget.norm, this.strictness)
         ) {
           newConsumed = wPos + 1;
           continue;
         }
 
-        // 0) Hurûf-ı Mukattaa multi-word matching (ör. "الف لام ميم" -> "الم", "ياسين" -> "يس")
+        // 0b) Hurûf-ı Mukattaa multi-word matching (ör. "الف لام ميم" -> "الم", "ياسين" -> "يس")
         const mukSpan = matchMukattaaTokens(spokenWords, wPos, currentTarget.norm);
         if (mukSpan > 0) {
           this._markWord(currentTarget, 'correct', true);
@@ -948,9 +1083,19 @@ export class HafizlikController {
           continue;
         }
 
+        // 2.1) Tekrar Okuma Koruması (Self-correction / Breath Repetition Guard):
+        // Kullanıcı az önce doğru okuduğu 1-2 kelimeyi nefes/tekrar için yeniden söylerse hata sayma!
+        const prev1 = this.flatWords[this.cursor - 1];
+        const prev2 = this.flatWords[this.cursor - 2];
+        const isHarmlessRepeat =
+          (prev1 && candidatesAtPos.some((c) => isArabicWordMatch(c, prev1.norm, this.strictness))) ||
+          (prev2 && candidatesAtPos.some((c) => isArabicWordMatch(c, prev2.norm, this.strictness)));
+        if (isHarmlessRepeat) {
+          newConsumed = wPos + 1;
+          continue;
+        }
+
         // 2.2) Fazla / Gürültü ASR Kelimesini Anında Atla (Stray Token Recovery)
-        // Eğer spoken[wPos] hedefle eşleşmiyor ama hemen arkasındaki spoken[wPos+1] mevcut hedefle eşleşiyorsa,
-        // spoken[wPos] ASR gürültüsüdür — döngüyü kilitlemeden atla!
         const nextSpoken = spokenWords[wPos + 1];
         if (nextSpoken && isArabicWordMatch(nextSpoken, currentTarget.norm, this.strictness)) {
           newConsumed = wPos + 1;
@@ -958,8 +1103,6 @@ export class HafizlikController {
         }
 
         // 2.5) Geniş Çapalı Anlık İleri Bakış (Anti-Stall Anchor Lookahead, 1..6 kelime)
-        // Akıcı tilavette ASR 1-6 kelimeyi yutsa veya bozsa bile sonraki 2 kelime eşleştiği anda
-        // kilitlenmeden anında doğru konuma sıçrar.
         if (!this.waitUntilCorrect) {
           let anchorSkip = -1;
           if (nextSpoken) {
@@ -979,7 +1122,6 @@ export class HafizlikController {
           if (anchorSkip > 0) {
             for (let s = 0; s < anchorSkip; s++) {
               const skippedWord = this.flatWords[this.cursor + s];
-              // Kısa edatları (<=3 harf) akıcı geçişte ASR yutmuş olabilir; haksız hata yazma
               if (skippedWord.norm.length <= 3) {
                 this._markWord(skippedWord, 'correct', true);
                 this._recordFluentTransition(skippedWord);
@@ -1015,8 +1157,8 @@ export class HafizlikController {
           }
         }
 
-        // 2.8) Interim tamponunda bu kelimeden sonra 2+ yeni kelime gelmişse artık kuyrukta değil,
-        // bayat/bozuk bir ASR kelimesidir: tüm akışı kilitlememesi için tüketip devam et!
+        // 2.8) Interim tamponunda bu kelimeden sonra 2+ yeni kelime gelmişse bayat/bozuk ASR kelimesidir:
+        // tüm akışı kilitlememesi için tüketip devam et
         if (!isFinal) {
           if (wPos <= spokenWords.length - 3) {
             newConsumed = wPos + 1;
@@ -1025,9 +1167,13 @@ export class HafizlikController {
           break;
         }
 
-        // "Doğru okuyana kadar bekle" modu açıksa kelimeyi atlama, aynı kelimede bekle
+        // "Doğru okuyana kadar bekle" modu açıksa kelimeyi atlama, aynı kelimede bekle (tekrarlı kayıt açmadan)
         if (this.waitUntilCorrect) {
-          this._recordMistake(currentTarget, spoken);
+          const dupKey = `${currentTarget.ayahIdx}:${currentTarget.wordIdx}:${spoken}`;
+          if (this._lastLoggedMistakeKey !== dupKey) {
+            this._lastLoggedMistakeKey = dupKey;
+            this._recordMistake(currentTarget, spoken);
+          }
           newConsumed = wPos + 1;
           continue;
         }
@@ -1130,37 +1276,84 @@ export class HafizlikController {
     }
   }
 
+  _pickSupportedAudioMimeType() {
+    if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+      return '';
+    }
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  }
+
+  _stopActiveStreamTracks(stream = this._activeStream) {
+    if (stream) {
+      try {
+        stream.getTracks().forEach((t) => {
+          try {
+            t.stop();
+          } catch {
+            // ignore
+          }
+        });
+      } catch {
+        // ignore
+      }
+    }
+    if (stream === this._activeStream) {
+      this._activeStream = null;
+    }
+  }
+
   async startVoiceRecording() {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      this.callbacks.onStatusMessage?.('Tarayıcınız ses kaydını desteklemiyor.', 'warn');
+      this.callbacks.onStatusMessage?.(
+        'Tarayıcınız ses kaydını desteklemiyor (güncel Chrome, Edge veya Safari gerekir).',
+        'warn'
+      );
       return;
     }
+    if (this.isRecordingAudio) return;
+
+    let stream = null;
     try {
       this.stopListening();
+      this._stopActiveStreamTracks();
       this.callbacks.onBeforeListen?.();
       setAudioSession('play-and-record');
-      const stream = await navigator.mediaDevices.getUserMedia({
+
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
+
+      // Kullanıcı izin penceresi açıkken Hafızlık modunu kapattıysa mikrofonu derhal serbest bırak
+      if (!this.enabled) {
+        this._stopActiveStreamTracks(stream);
+        setAudioSession('playback');
+        return;
+      }
+
       this._activeStream = stream;
       this._recordChunks = [];
-      const recorder = new MediaRecorder(stream);
+
+      const mimeType = this._pickSupportedAudioMimeType();
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
 
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) this._recordChunks.push(e.data);
       };
 
       recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        this._stopActiveStreamTracks(stream);
         setAudioSession('playback');
-        if (this._activeStream === stream) {
-          this._activeStream = null;
+        if (this.mediaRecorder === recorder) {
+          this.mediaRecorder = null;
         }
         if (this._recordChunks.length > 0) {
           if (this.recordedAudioUrl) {
             URL.revokeObjectURL(this.recordedAudioUrl);
           }
-          const blob = new Blob(this._recordChunks, { type: recorder.mimeType || 'audio/webm' });
+          const blob = new Blob(this._recordChunks, {
+            type: recorder.mimeType || mimeType || 'audio/webm'
+          });
           this.recordedAudioUrl = URL.createObjectURL(blob);
           this.recordedAudioEl.src = this.recordedAudioUrl;
         }
@@ -1168,32 +1361,64 @@ export class HafizlikController {
         this._emitUpdate();
       };
 
+      recorder.onerror = () => {
+        this._stopActiveStreamTracks(stream);
+        setAudioSession('playback');
+        if (this.mediaRecorder === recorder) {
+          this.mediaRecorder = null;
+        }
+        this.isRecordingAudio = false;
+        this.callbacks.onStatusMessage?.('Ses kaydı sırasında bir hata oluştu.', 'error');
+        this._emitUpdate();
+      };
+
       this.mediaRecorder = recorder;
       recorder.start();
       this.isRecordingAudio = true;
       this._emitUpdate();
-    } catch {
+    } catch (err) {
+      if (stream) this._stopActiveStreamTracks(stream);
+      setAudioSession('playback');
       this.isRecordingAudio = false;
-      this.callbacks.onStatusMessage?.('Mikrofon erişimi reddedildi veya bulunamadı.', 'error');
+      const errName = err?.name || '';
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        this.callbacks.onStatusMessage?.(
+          'Mikrofon izni reddedildi. Tarayıcı ayarlarından mikrofona izin verin.',
+          'error'
+        );
+      } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        this.callbacks.onStatusMessage?.('Cihazda kullanılabilir bir mikrofon bulunamadı.', 'error');
+      } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+        this.callbacks.onStatusMessage?.('Mikrofon başka bir uygulama tarafından kullanılıyor.', 'error');
+      } else if (errName === 'SecurityError') {
+        this.callbacks.onStatusMessage?.('Mikrofon erişimi için güvenli bağlantı (HTTPS) gerekiyor.', 'error');
+      } else {
+        this.callbacks.onStatusMessage?.('Mikrofon erişimi başlatılamadı.', 'error');
+      }
       this._emitUpdate();
     }
   }
 
   stopVoiceRecording() {
-    if (this._activeStream) {
-      this._activeStream.getTracks().forEach((t) => t.stop());
-      this._activeStream = null;
-    }
-    if (this.mediaRecorder && this.isRecordingAudio) {
+    const recorder = this.mediaRecorder;
+    const stream = this._activeStream;
+    this.isRecordingAudio = false;
+
+    if (recorder && recorder.state !== 'inactive') {
       try {
-        if (this.mediaRecorder.state !== 'inactive') {
-          this.mediaRecorder.stop();
+        // Önce recorder.stop() çağrılmalı ki son ses parçası kesilmeden ondataavailable ile gelsin;
+        // stream track'leri onstop içinde (ve gerekirse güvenlik zamanlayıcısıyla) kapatılır.
+        recorder.stop();
+        if (stream) {
+          setTimeout(() => this._stopActiveStreamTracks(stream), 800);
         }
+        return;
       } catch {
-        this.isRecordingAudio = false;
+        this.mediaRecorder = null;
       }
     }
-    this.isRecordingAudio = false;
+    this._stopActiveStreamTracks(stream);
+    setAudioSession('playback');
   }
 
   playRecordedVoice() {

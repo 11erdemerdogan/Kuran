@@ -708,13 +708,17 @@ hafizlik = new HafizlikController({
     playVisibleAyahIndex(ayahIdx);
   },
   onComplete: (stats) => {
-    if (stats.isChoppy) {
+    const accLabel = typeof stats.accuracy === 'number' ? `%${stats.accuracy}` : '—';
+    const fluLabel = typeof stats.fluency === 'number' ? `%${stats.fluency} (${stats.fluencyLabel})` : '—';
+    if ((stats.attempted || 0) === 0) {
+      showToast('Aralıktaki kelimeler açıldı. Kıraat puanı için mikrofonla okuyun.');
+    } else if (stats.isChoppy) {
       showToast(
-        `Bölüm bitti (Doğruluk: %${stats.accuracy}) ancak kelime kelime kesik okudunuz (Akıcılık: %${stats.fluency}). Ayetleri bağlayarak akıcı okuyun!`
+        `Bölüm bitti (Doğruluk: ${accLabel}) ancak kelime kelime kesik okudunuz (Akıcılık: ${fluLabel}). Ayetleri bağlayarak akıcı okuyun!`
       );
     } else {
       showToast(
-        `Tebrikler! Bölüm tamamlandı — Doğruluk: %${stats.accuracy} · Akıcılık: %${stats.fluency} (${stats.fluencyLabel})`
+        `Tebrikler! Bölüm tamamlandı — Doğruluk: ${accLabel} · Akıcılık: ${fluLabel}`
       );
     }
     syncHafizlikDomState(stats);
@@ -743,6 +747,38 @@ function populateHafizRangeSelects() {
   dom.hafizEndSelect.value = String(Math.max(0, ayahs.length - 1));
 }
 
+function clearHafizlikVisualState() {
+  dom.versesContent?.querySelectorAll('.q-word').forEach((el) => {
+    el.classList.remove(
+      'hafiz-masked',
+      'hafiz-correct',
+      'hafiz-mistake',
+      'hafiz-revealed',
+      'hafiz-target',
+      'hafiz-hesitation',
+      'hafiz-out-of-range'
+    );
+  });
+  document.getElementById('hafizReportBox')?.classList.add('hidden');
+  const tajweedStrip = document.getElementById('hafizTajweedStrip');
+  if (tajweedStrip) {
+    tajweedStrip.classList.add('hidden');
+    tajweedStrip.innerHTML = '';
+  }
+  if (dom.hafizMistakeStrip) {
+    dom.hafizMistakeStrip.classList.add('hidden');
+    dom.hafizMistakeStrip.innerHTML = '';
+  }
+  // Kari sesi çalmıyorsa Hafızlık sırasında hareket ettirilen Ok Takibini ve geçici kelime vurgularını temizle
+  if (!player.isPlaying) {
+    hideOkPointer();
+    state.okPosition = { ayahIdx: -1, wordIdx: -1 };
+    dom.versesContent
+      ?.querySelectorAll('.q-word.ok-current-word, .q-word.active-word')
+      .forEach((el) => el.classList.remove('ok-current-word', 'active-word'));
+  }
+}
+
 function toggleHafizlikMode(forceFlag = null) {
   const next = forceFlag !== null ? Boolean(forceFlag) : !hafizlik.enabled;
   if (next && !state.prefs.okTakibi) {
@@ -756,6 +792,8 @@ function toggleHafizlikMode(forceFlag = null) {
 
   if (next) {
     showToast('Hafızlık Modu açıldı — Mikrofonla ücretsiz kıraat kontrolü yapabilirsiniz.');
+  } else {
+    clearHafizlikVisualState();
   }
 }
 
@@ -767,12 +805,18 @@ function renderHafizlikReport(hist) {
   const weakEntries = Object.entries(hist?.weakWords || {})
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8);
-  const avgAcc = sessions.length
-    ? Math.round(sessions.reduce((acc, s) => acc + (Number(s.accuracy) || 0), 0) / sessions.length)
-    : 100;
-  const avgFluency = sessions.length
-    ? Math.round(sessions.reduce((acc, s) => acc + (Number(s.fluency ?? 100) || 0), 0) / sessions.length)
-    : 100;
+  const accValues = sessions
+    .map((s) => (typeof s.accuracy === 'number' && Number.isFinite(s.accuracy) ? s.accuracy : null))
+    .filter((v) => v !== null);
+  const fluValues = sessions
+    .map((s) => (typeof s.fluency === 'number' && Number.isFinite(s.fluency) ? s.fluency : null))
+    .filter((v) => v !== null);
+  const avgAccText = accValues.length
+    ? `%${Math.round(accValues.reduce((acc, v) => acc + v, 0) / accValues.length)}`
+    : '—';
+  const avgFluencyText = fluValues.length
+    ? `%${Math.round(fluValues.reduce((acc, v) => acc + v, 0) / fluValues.length)}`
+    : 'Veri yok';
 
   const masteredHtml = mastered.length
     ? mastered
@@ -791,7 +835,7 @@ function renderHafizlikReport(hist) {
 
   box.innerHTML = `
     <div class="hafiz-report-head">
-      <strong>📊 Hafızlık Raporum · ${sessions.length} Tamamlanan Oturum · Ort. Doğruluk: %${avgAcc} · Ort. Akıcılık: %${avgFluency}</strong>
+      <strong>📊 Hafızlık Raporum · ${sessions.length} Tamamlanan Oturum · Ort. Doğruluk: ${avgAccText} · Ort. Akıcılık: ${avgFluencyText}</strong>
       ${sessions.length || weakEntries.length ? '<button type="button" class="hafiz-action-btn" data-clear-hafiz-history="1">Geçmişi Temizle</button>' : ''}
     </div>
     <div class="hafiz-report-pills"><strong>Ezberlenen Sayfalar (%90+ Doğruluk · %70+ Akıcılık):</strong> ${masteredHtml}</div>
@@ -807,25 +851,17 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
   dom.versesSurface.classList.toggle('hafiz-hide-meal', active && hafizlik.hideMeal);
 
   if (!active) {
-    dom.versesContent.querySelectorAll('.q-word').forEach((el) => {
-      el.classList.remove(
-        'hafiz-masked',
-        'hafiz-correct',
-        'hafiz-mistake',
-        'hafiz-revealed',
-        'hafiz-target',
-        'hafiz-hesitation',
-        'hafiz-out-of-range'
-      );
-    });
+    clearHafizlikVisualState();
     return;
   }
 
   // Update panel buttons & badges
-  dom.hafizMicBtn?.classList.toggle('listening', stats.isListening);
+  dom.hafizMicBtn?.classList.toggle('listening', Boolean(stats.isListening || stats.isStarting));
   if (dom.hafizMicLabel) {
     if (!stats.isSpeechSupported) {
       dom.hafizMicLabel.textContent = 'Canlı Ses Tanıma Yok (Chrome/Edge Önerilir)';
+    } else if (stats.isStarting && !stats.isListening) {
+      dom.hafizMicLabel.textContent = 'Mikrofon açılıyor...';
     } else {
       dom.hafizMicLabel.textContent = stats.isListening
         ? 'Dinleniyor... Durdur'
@@ -857,7 +893,12 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
   }
 
   if (dom.hafizScoreText) {
-    dom.hafizScoreText.textContent = `Doğru: ${stats.correct}/${stats.total} · Hata: ${stats.mistakes} · %${stats.accuracy} · Akıcılık: %${stats.fluency} (${stats.fluencyLabel})`;
+    const accText = typeof stats.accuracy === 'number' ? `%${stats.accuracy}` : '—';
+    const fluText =
+      typeof stats.fluency === 'number'
+        ? `%${stats.fluency} (${stats.fluencyLabel})`
+        : `— (${stats.fluencyLabel || 'Veri yok'})`;
+    dom.hafizScoreText.textContent = `Doğru: ${stats.correct}/${stats.total} · Hata: ${stats.mistakes} · ${accText} · Akıcılık: ${fluText}`;
     dom.hafizScoreText.classList.toggle('hafiz-score-choppy', Boolean(stats.isChoppy));
   }
 
@@ -868,11 +909,16 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
       dom.hafizHeardText.textContent = `Algılanan: "${stats.lastHeardText}"`;
     } else if (stats.isListening) {
       dom.hafizHeardText.textContent = 'Mikrofon açık — Arapça ayeti akıcı şekilde okumaya başlayın...';
+    } else if (stats.isStarting) {
+      dom.hafizHeardText.textContent = 'Mikrofon izni bekleniyor...';
     } else if (stats.completed && stats.isChoppy) {
       dom.hafizHeardText.textContent =
         '⚠️ Ayetler doğru ama kelime kelime kesik okundu (turuncu çizgili yerlerde duraksadınız). Bağlayarak tekrar deneyin.';
     } else if (stats.completed) {
-      dom.hafizHeardText.textContent = 'Seçili ayet aralığı akıcı şekilde tamamlandı. Tekrar okumak için Sıfırla düğmesine basın.';
+      dom.hafizHeardText.textContent =
+        (stats.attempted || 0) > 0
+          ? 'Seçili ayet aralığı tamamlandı. Tekrar okumak için Sıfırla düğmesine basın.'
+          : 'Aralıktaki kelimeler ipucu ile açıldı. Kıraat ölçümü için Sıfırla deyip mikrofonla okuyun.';
     } else if (!stats.mistakes) {
       dom.hafizHeardText.textContent =
         'Mikrofonla ücretsiz kıraat kontrolü başlatın veya gizli kelimelere tıklayarak ezberinizi sınayın.';
@@ -3625,6 +3671,16 @@ function bindEvents() {
       hafizlik.clearHistory();
       renderHafizlikReport(hafizlik.history);
       showToast('Hafızlık geçmişi sıfırlandı.');
+    }
+  });
+
+  // Sekme arka plana alındığında veya sayfa kapatıldığında mikrofon/kayıt track'lerini kesin serbest bırak
+  window.addEventListener('pagehide', () => {
+    hafizlik?.releaseAllAudioInputs();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && hafizlik?.enabled) {
+      hafizlik.releaseAllAudioInputs();
     }
   });
 

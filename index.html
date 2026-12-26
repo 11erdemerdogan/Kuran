@@ -427,14 +427,19 @@
             <button type="button" class="hafiz-action-btn" id="hafizListenReciterBtn" title="Seçili kariden bu ayetin doğru okunuşunu dinle">Dinle</button>
             <button type="button" class="hafiz-action-btn" id="hafizResetBtn" title="İşaretleri sıfırla ve baştan dene">Sıfırla</button>
             <button type="button" class="hafiz-action-btn" id="hafizReportToggleBtn" title="Ezberlenen sayfalar ve zayıf kelimeler raporu">📊 Rapor</button>
-            <button type="button" class="icon-btn-sm" id="hafizCloseBtn" aria-label="Hafızlık modunu kapat" title="Hafızlık Modunu Kapat">✕</button>
+            <button type="button" class="icon-btn-sm" id="hafizCloseBtn" aria-label="Hafızlık modunu kapat" title="Hafızlık Modunu Kapat">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
           </div>
         </div>
 
         <div class="hafiz-bottom-row">
           <div class="hafiz-status-box">
             <span class="hafiz-target-badge" id="hafizTargetBadge">1:1</span>
-            <span class="hafiz-score-text" id="hafizScoreText">Doğru: 0 · Hata: 0 · %100 · Akıcılık: %100</span>
+            <span class="hafiz-score-text" id="hafizScoreText">Doğru: 0 · Hata: 0 · — · Akıcılık: —</span>
             <span class="hafiz-heard-text" id="hafizHeardText">Mikrofona tıklayıp Arapça okumaya başlayın veya gizli kelimelere tıklayarak kontrol edin.</span>
           </div>
 
@@ -1116,6 +1121,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261224c"></script>
+  <script type="module" src="js/app.js?v=20261226a"></script>
 </body>
 </html>
