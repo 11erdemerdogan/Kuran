@@ -6476,6 +6476,102 @@ body.page-dragging * {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hafiz-tajweed-ar {
+  font-family: var(--font-arabic);
+  font-size: 1.35em;
+  line-height: 1.25;
+  color: var(--ink-primary);
+  padding: 0 3px;
+}
+
+.hafiz-honest-note {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.73rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.hafiz-ai-result-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hafiz-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.hafiz-ai-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.hafiz-ai-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+}
+
+.hafiz-ai-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hafiz-ai-type-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(198, 54, 44, 0.14);
+  color: var(--ok-red);
+}
+
+.hafiz-ai-type-badge[data-type="med"] { background: rgba(184, 132, 36, 0.16); color: #9a6d18; }
+.hafiz-ai-type-badge[data-type="ğünne"],
+.hafiz-ai-type-badge[data-type="gunne"] { background: rgba(20, 108, 83, 0.15); color: var(--accent); }
+.hafiz-ai-type-badge[data-type="idğam"],
+.hafiz-ai-type-badge[data-type="idgam"] { background: rgba(59, 130, 246, 0.14); color: #1d4ed8; }
+.hafiz-ai-type-badge[data-type="hareke"] { background: rgba(147, 51, 234, 0.14); color: #7e22ce; }
+
+.hafiz-ai-time {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hafiz-ai-error {
+  font-size: 0.77rem;
+  color: #b45309;
+  line-height: 1.45;
 }
 
 .tajweed-pill {

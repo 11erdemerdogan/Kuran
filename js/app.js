@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226e';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226f';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,13 +25,13 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226e';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226e';
-import { RecitationPlayer } from './player.js?v=20261226e';
-import { HafizlikController } from './hafizlik.js?v=20261226e';
-import { ClipStudio } from './clip.js?v=20261226e';
-import { MealAudioController } from './mealAudio.js?v=20261226e';
-import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226e';
+} from './data.js?v=20261226f';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226f';
+import { RecitationPlayer } from './player.js?v=20261226f';
+import { HafizlikController } from './hafizlik.js?v=20261226f';
+import { ClipStudio } from './clip.js?v=20261226f';
+import { MealAudioController } from './mealAudio.js?v=20261226f';
+import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226f';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -760,6 +760,7 @@ function clearHafizlikVisualState() {
     );
   });
   document.getElementById('hafizReportBox')?.classList.add('hidden');
+  document.getElementById('hafizAiResultBox')?.classList.add('hidden');
   const tajweedStrip = document.getElementById('hafizTajweedStrip');
   if (tajweedStrip) {
     tajweedStrip.classList.add('hidden');
@@ -843,6 +844,64 @@ function renderHafizlikReport(hist) {
   `;
 }
 
+function renderHafizAiResultBox(stats) {
+  const box = document.getElementById('hafizAiResultBox');
+  if (!box) return;
+  if (stats.isEvaluatingAi) {
+    box.classList.remove('hidden');
+    box.innerHTML = `<div class="hafiz-ai-head"><strong>✨ Fem-i Muhsin (AI) analizi yapılıyor...</strong></div>`;
+    return;
+  }
+  if (stats.lastAiError) {
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="hafiz-ai-head">
+        <strong>✨ Fem-i Muhsin Analizi</strong>
+        <button type="button" class="hafiz-action-btn" data-close-ai-box="1">Kapat</button>
+      </div>
+      <div class="hafiz-ai-error">${escapeHtml(stats.lastAiError)}</div>
+    `;
+    return;
+  }
+  const ev = stats.lastAiEvaluation;
+  if (!ev) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  box.classList.remove('hidden');
+  const scoreBadge = typeof ev.overallScore === 'number' ? ` · Puan: %${Math.round(ev.overallScore)}` : '';
+  const cardsHtml = ev.issues.length
+    ? ev.issues
+        .map((it) => {
+          const timeStr =
+            it.startSec !== null && it.endSec !== null
+              ? `${it.startSec.toFixed(1)}s – ${it.endSec.toFixed(1)}s`
+              : '';
+          return `
+            <div class="hafiz-ai-card">
+              <div class="hafiz-ai-card-top">
+                <span class="hafiz-ai-type-badge" data-type="${escapeHtml(it.type)}">${escapeHtml(it.type)}</span>
+                ${timeStr ? `<span class="hafiz-ai-time">${timeStr}</span>` : ''}
+              </div>
+              ${it.word ? `<div class="hafiz-tajweed-ar" dir="rtl" lang="ar">${escapeHtml(it.word)}</div>` : ''}
+              ${it.suggestion ? `<div>${escapeHtml(it.suggestion)}</div>` : ''}
+            </div>
+          `;
+        })
+        .join('')
+    : '<div class="hafiz-ai-error" style="color:var(--accent)">Belirgin bir mahreç/tecvid hatası tespit edilmedi.</div>';
+
+  box.innerHTML = `
+    <div class="hafiz-ai-head">
+      <strong>✨ Fem-i Muhsin Değerlendirmesi (${ev.surah}:${ev.ayah}${scoreBadge})</strong>
+      <button type="button" class="hafiz-action-btn" data-close-ai-box="1">Kapat</button>
+    </div>
+    ${ev.summary ? `<div style="font-size:0.77rem;color:var(--ink-secondary)">${escapeHtml(ev.summary)}</div>` : ''}
+    <div class="hafiz-ai-cards">${cardsHtml}</div>
+  `;
+}
+
 function syncHafizlikDomState(stats = hafizlik.getStats()) {
   if (!dom.versesSurface) return;
   const active = hafizlik.enabled;
@@ -880,6 +939,17 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
   if (dom.hafizPlayVoiceBtn) {
     dom.hafizPlayVoiceBtn.classList.toggle('hidden', !stats.hasRecordedAudio);
   }
+  const compareBtn = document.getElementById('hafizCompareBtn');
+  if (compareBtn) {
+    compareBtn.classList.toggle('hidden', !stats.hasRecordedAudio);
+  }
+  const aiEvalBtn = document.getElementById('hafizAiEvalBtn');
+  if (aiEvalBtn) {
+    aiEvalBtn.classList.toggle('hidden', !stats.hasRecordedAudio);
+    aiEvalBtn.disabled = Boolean(stats.isEvaluatingAi);
+    aiEvalBtn.textContent = stats.isEvaluatingAi ? '⏳ Analiz ediliyor...' : '✨ Fem-i Muhsin';
+  }
+  renderHafizAiResultBox(stats);
 
   if (dom.hafizTargetBadge) {
     if (stats.completed) {
@@ -936,7 +1006,7 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
       : '🔁 Kari → Sen Oku';
   }
 
-  // Render live Tajweed hints for active target word
+  // Render live Tajweed hints for active target word (with proper Mushaf Arabic font!)
   const tajweedStrip = document.getElementById('hafizTajweedStrip');
   if (tajweedStrip) {
     const rules = stats.tajweedRules || [];
@@ -951,7 +1021,8 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
             `<span class="tajweed-pill" data-tone="${escapeHtml(r.tone)}" title="${escapeHtml(r.desc)}">${escapeHtml(r.label)}</span>`
         )
         .join('');
-      tajweedStrip.innerHTML = `<span class="hafiz-tajweed-title">Tecvid İpucu (${escapeHtml(stats.currentTarget?.raw || '')}):</span>${pills}`;
+      const arWord = escapeHtml(stats.currentTarget?.raw || '');
+      tajweedStrip.innerHTML = `<span class="hafiz-tajweed-title">Tecvid İpucu (<span class="hafiz-tajweed-ar" dir="rtl" lang="ar">${arWord}</span>):</span>${pills}`;
     }
   }
 
@@ -3729,6 +3800,45 @@ function bindEvents() {
 
   dom.hafizRecordVoiceBtn?.addEventListener('click', () => hafizlik.toggleVoiceRecording());
   dom.hafizPlayVoiceBtn?.addEventListener('click', () => hafizlik.playRecordedVoice());
+
+  document.getElementById('hafizCompareBtn')?.addEventListener('click', () => {
+    if (!hafizlik.recordedAudioUrl) {
+      showToast('Kıyaslamak için önce "Kaydet" ile sesinizi kaydedin.');
+      return;
+    }
+    hafizlik.stopListening();
+    const stats = hafizlik.getStats();
+    const targetIdx = stats.currentTarget ? stats.currentTarget.ayahIdx : hafizlik.rangeStartIdx;
+    showToast('Önce kari okuyor, ardından kaydınız çalınacak...');
+    player.playAyahIndex(targetIdx);
+    const onReciterDone = () => {
+      player.audio.removeEventListener('ended', onReciterDone);
+      if (hafizlik.recordedAudioUrl) {
+        setTimeout(() => {
+          showToast('Şimdi sizin kaydınız çalınıyor...');
+          hafizlik.playRecordedVoice();
+        }, 350);
+      }
+    };
+    player.audio.addEventListener('ended', onReciterDone, { once: true });
+  });
+
+  document.getElementById('hafizAiEvalBtn')?.addEventListener('click', async () => {
+    if (!hafizlik.getAiEndpoint()) {
+      hafizlik.evaluateRecordingWithAI();
+      showToast('Fem-i Muhsin analiz servisi tanımlı değil; ücretsiz yerel mod aktif.');
+      return;
+    }
+    const stats = hafizlik.getStats();
+    const ayahObj = state.currentData?.ayahs?.[stats.currentTarget?.ayahIdx ?? hafizlik.rangeStartIdx];
+    await hafizlik.evaluateRecordingWithAI(ayahObj || null);
+  });
+
+  document.getElementById('hafizAiResultBox')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-ai-box]')) {
+      hafizlik.clearAiEvaluation();
+    }
+  });
 
   dom.hafizMistakeStrip?.addEventListener('click', (e) => {
     const startDrill = e.target.closest('[data-hafiz-start-drill]');

@@ -13,7 +13,7 @@
  * 6) Ses Kaydı & Kari Kıyaslama (MediaRecorder)
  */
 
-import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226e';
+import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226f';
 
 const ISTIAZE_WORDS = new Set(['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم']);
 const BESMELE_SEQ = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
@@ -275,8 +275,23 @@ export class HafizlikController {
     this.mediaRecorder = null;
     this._activeStream = null;
     this.recordedAudioUrl = null;
+    this.recordedAudioBlob = null;
     this.recordedAudioEl = new Audio();
     this._recordChunks = [];
+
+    // Pluggable AI / Fem-i Muhsin evaluation state (zero embedded API keys)
+    this.aiEndpoint = '';
+    try {
+      this.aiEndpoint =
+        (typeof window !== 'undefined' && typeof window.AI_QIRAAT_ENDPOINT === 'string'
+          ? window.AI_QIRAAT_ENDPOINT.trim()
+          : '') || localStorage.getItem('kuran_ai_qiraat_endpoint') || '';
+    } catch {
+      this.aiEndpoint = '';
+    }
+    this.isEvaluatingAi = false;
+    this.lastAiEvaluation = null;
+    this.lastAiError = '';
   }
 
   setAyahs(ayahs = []) {
@@ -676,7 +691,11 @@ export class HafizlikController {
       isStarting: this._isStarting,
       isSpeechSupported: this.isSpeechSupported,
       isRecordingAudio: this.isRecordingAudio,
-      hasRecordedAudio: Boolean(this.recordedAudioUrl)
+      hasRecordedAudio: Boolean(this.recordedAudioUrl),
+      aiEndpointConfigured: Boolean(this.getAiEndpoint()),
+      isEvaluatingAi: this.isEvaluatingAi,
+      lastAiEvaluation: this.lastAiEvaluation,
+      lastAiError: this.lastAiError
     };
   }
 
@@ -1095,9 +1114,9 @@ export class HafizlikController {
           continue;
         }
 
-        // 2.2) Fazla / Gürültü ASR Kelimesini Anında Atla (Stray Token Recovery)
+        // 2.2) Fazla / Gürültü ASR Kelimesini Anında Atla (Stray Token Recovery — Sıkı modda kapalı)
         const nextSpoken = spokenWords[wPos + 1];
-        if (nextSpoken && isArabicWordMatch(nextSpoken, currentTarget.norm, this.strictness)) {
+        if (this.strictness !== 'strict' && nextSpoken && isArabicWordMatch(nextSpoken, currentTarget.norm, this.strictness)) {
           newConsumed = wPos + 1;
           continue;
         }
@@ -1122,7 +1141,7 @@ export class HafizlikController {
           if (anchorSkip > 0) {
             for (let s = 0; s < anchorSkip; s++) {
               const skippedWord = this.flatWords[this.cursor + s];
-              if (skippedWord.norm.length <= 3) {
+              if (this.strictness !== 'strict' && skippedWord.norm.length <= 3) {
                 this._markWord(skippedWord, 'correct', true);
                 this._recordFluentTransition(skippedWord);
               } else {
@@ -1138,8 +1157,9 @@ export class HafizlikController {
             continue;
           }
 
-          // B) Kısa edat köprüsü: mevcut hedef <=3 harf ve tamponda bir sonraki kelime zaten geldiyse
+          // B) Kısa edat köprüsü: mevcut hedef <=3 harf ve tamponda bir sonraki kelime zaten geldiyse (Sıkı modda kapalı)
           if (
+            this.strictness !== 'strict' &&
             wPos < spokenWords.length - 1 &&
             currentTarget.norm.length <= 3 &&
             nextTarget &&
@@ -1191,7 +1211,7 @@ export class HafizlikController {
         if (skipOffset > 0) {
           for (let s = 0; s < skipOffset; s++) {
             const skippedWord = this.flatWords[this.cursor + s];
-            if (skippedWord.norm.length <= 3) {
+            if (this.strictness !== 'strict' && skippedWord.norm.length <= 3) {
               this._markWord(skippedWord, 'correct', true);
               this._recordFluentTransition(skippedWord);
             } else {
@@ -1354,8 +1374,11 @@ export class HafizlikController {
           const blob = new Blob(this._recordChunks, {
             type: recorder.mimeType || mimeType || 'audio/webm'
           });
+          this.recordedAudioBlob = blob;
           this.recordedAudioUrl = URL.createObjectURL(blob);
           this.recordedAudioEl.src = this.recordedAudioUrl;
+          this.lastAiEvaluation = null;
+          this.lastAiError = '';
         }
         this.isRecordingAudio = false;
         this._emitUpdate();
@@ -1431,6 +1454,114 @@ export class HafizlikController {
     this.callbacks.onBeforeListen?.();
     this.recordedAudioEl.currentTime = 0;
     this.recordedAudioEl.play().catch(() => {});
+  }
+
+  // ==========================================================================
+  // Pluggable AI / Fem-i Muhsin Evaluation Layer (Zero Embedded API Keys)
+  // ==========================================================================
+  getAiEndpoint() {
+    const winEp =
+      typeof window !== 'undefined' && typeof window.AI_QIRAAT_ENDPOINT === 'string'
+        ? window.AI_QIRAAT_ENDPOINT.trim()
+        : '';
+    return (winEp || this.aiEndpoint || '').trim();
+  }
+
+  setAiEndpoint(url) {
+    const clean = String(url || '').trim();
+    this.aiEndpoint = clean;
+    try {
+      if (clean) localStorage.setItem('kuran_ai_qiraat_endpoint', clean);
+      else localStorage.removeItem('kuran_ai_qiraat_endpoint');
+    } catch {
+      // ignore storage errors
+    }
+    this._emitUpdate();
+  }
+
+  clearAiEvaluation() {
+    this.lastAiEvaluation = null;
+    this.lastAiError = '';
+    this._emitUpdate();
+  }
+
+  /**
+   * Sends the recorded audio Blob + ayah metadata to an optional user-provided
+   * Fem-i Muhsin backend endpoint (AI_QIRAAT_ENDPOINT). Zero API keys in client code.
+   */
+  async evaluateRecordingWithAI(customAyah = null) {
+    const endpoint = this.getAiEndpoint();
+    if (!endpoint) {
+      this.lastAiError =
+        'İsteğe bağlı Fem-i Muhsin analiz servisi (AI_QIRAAT_ENDPOINT) tanımlı değil. Mevcut ücretsiz yerel mod çalışmaya devam ediyor.';
+      this.lastAiEvaluation = null;
+      this._emitUpdate();
+      return null;
+    }
+
+    if (!this.recordedAudioBlob || this.recordedAudioBlob.size === 0) {
+      this.lastAiError = 'Analiz için önce "Kaydet" ile kendi sesinizi kaydedin.';
+      this._emitUpdate();
+      return null;
+    }
+
+    const activeTarget = customAyah || this.ayahs[this.flatWords[this.cursor]?.ayahIdx ?? this.rangeStartIdx];
+    const form = new FormData();
+    const ext = this.recordedAudioBlob.type.includes('mp4') ? 'm4a' : 'webm';
+    form.append('audio', this.recordedAudioBlob, `qiraat.${ext}`);
+    form.append('surah', String(activeTarget?.surahNumber || 1));
+    form.append('ayah', String(activeTarget?.numberInSurah || 1));
+    form.append('expectedArabic', String(activeTarget?.arabic || ''));
+    form.append('strictness', this.strictness);
+    form.append('paceMode', this.paceMode);
+
+    this.isEvaluatingAi = true;
+    this.lastAiError = '';
+    this._emitUpdate();
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        body: form,
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        throw new Error(`Sunucu yanıt hatası (HTTP ${res.status}).`);
+      }
+      const data = await res.json();
+      const rawIssues = Array.isArray(data?.issues) ? data.issues : [];
+      const normalized = {
+        overallScore: typeof data?.overallScore === 'number' ? data.overallScore : null,
+        summary: typeof data?.summary === 'string' ? data.summary : '',
+        surah: data?.surah ?? activeTarget?.surahNumber ?? 1,
+        ayah: data?.ayah ?? activeTarget?.numberInSurah ?? 1,
+        issues: rawIssues.map((it) => ({
+          word: String(it?.word || ''),
+          type: String(it?.type || 'kelime').toLowerCase(),
+          severity: String(it?.severity || 'warn'),
+          startSec: Number.isFinite(Number(it?.startSec)) ? Number(it.startSec) : null,
+          endSec: Number.isFinite(Number(it?.endSec)) ? Number(it.endSec) : null,
+          suggestion: String(it?.suggestion || '')
+        }))
+      };
+      this.lastAiEvaluation = normalized;
+      this.lastAiError = '';
+      return normalized;
+    } catch (err) {
+      this.lastAiEvaluation = null;
+      this.lastAiError =
+        err?.name === 'AbortError'
+          ? 'Fem-i Muhsin analizi zaman aşımına uğradı (25 sn).'
+          : err?.message || 'Analiz servisine bağlanılamadı (CORS veya ağ hatası).';
+      return null;
+    } finally {
+      clearTimeout(timer);
+      this.isEvaluatingAi = false;
+      this._emitUpdate();
+    }
   }
 
   _emitUpdate() {
