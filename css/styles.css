@@ -1720,7 +1720,8 @@ body.player-collapsed .mushaf-inspector {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   margin-bottom: 8px;
 }
 
@@ -1733,7 +1734,73 @@ body.player-collapsed .mushaf-inspector {
 .inspector-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.inspector-source-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 9px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.inspector-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.inspector-mode-btn {
+  height: 26px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.inspector-mode-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.inspector-source-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .inspector-source-select {
+    font-size: 16px;
+    height: 34px;
+  }
+  .inspector-mode-btn {
+    height: 30px;
+    padding: 0 12px;
+  }
 }
 
 .mini-pill-btn {
@@ -1771,7 +1838,32 @@ body.player-collapsed .mushaf-inspector {
   margin: 0;
   font-size: 0.94rem;
   color: var(--ink-primary);
-  line-height: 1.62;
+  line-height: 1.64;
+  max-height: min(36dvh, 260px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.inspector-meal .tafsir-para {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  line-height: 1.64;
+}
+
+.inspector-meal .tafsir-para:last-child {
+  margin-bottom: 0;
+}
+
+.inspector-meal .tafsir-subheading {
+  margin: 4px 0 6px;
+  font-size: 0.9rem;
+}
+
+.inspector-loading {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
 }
 
 .inspector-meal-src {

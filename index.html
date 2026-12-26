@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226x" />
+  <link rel="stylesheet" href="css/styles.css?v=20261226y" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -830,8 +830,15 @@
         <button type="button" class="icon-btn-sm" id="inspectorCloseBtn" aria-label="Kapat">✕</button>
       </div>
     </div>
+    <div class="inspector-source-bar" role="group" aria-label="Meal veya tefsir seçimi">
+      <div class="inspector-mode-tabs">
+        <button type="button" class="inspector-mode-btn active" id="inspectorModeMealBtn" data-inspector-mode="meal">Meal</button>
+        <button type="button" class="inspector-mode-btn" id="inspectorModeTafsirBtn" data-inspector-mode="tafsir">Tefsir</button>
+      </div>
+      <select class="inspector-source-select" id="inspectorSourceSelect" aria-label="Meal veya tefsir kaynağı"></select>
+    </div>
     <p class="inspector-translit hidden" id="inspectorTranslit"></p>
-    <p class="inspector-meal" id="inspectorMeal"></p>
+    <div class="inspector-meal" id="inspectorMeal"></div>
     <div class="inspector-meal-src" id="inspectorMealSrc">Suat Yıldırım Meali</div>
   </div>
 
@@ -1212,6 +1219,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261226x"></script>
+  <script type="module" src="js/app.js?v=20261226y"></script>
 </body>
 </html>

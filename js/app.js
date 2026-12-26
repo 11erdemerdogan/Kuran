@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226x';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226y';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,25 +25,26 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226x';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226x';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226x';
-import { HafizlikController } from './hafizlik.js?v=20261226x';
-import { ClipStudio } from './clip.js?v=20261226x';
-import { MealAudioController } from './mealAudio.js?v=20261226x';
+} from './data.js?v=20261226y';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261226y';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226y';
+import { HafizlikController } from './hafizlik.js?v=20261226y';
+import { ClipStudio } from './clip.js?v=20261226y';
+import { MealAudioController } from './mealAudio.js?v=20261226y';
 import {
+  TAFSIR_SOURCES,
   fetchSurahTafsir,
   renderTafsirParagraphsHtml,
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261226x';
+} from './tafsir.js?v=20261226y';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226x';
+} from './audioCompare.js?v=20261226y';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -55,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261226x';
+} from './hafizTools.js?v=20261226y';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -325,6 +326,9 @@ const dom = {
   inspectorTranslit: document.getElementById('inspectorTranslit'),
   inspectorMeal: document.getElementById('inspectorMeal'),
   inspectorMealSrc: document.getElementById('inspectorMealSrc'),
+  inspectorModeMealBtn: document.getElementById('inspectorModeMealBtn'),
+  inspectorModeTafsirBtn: document.getElementById('inspectorModeTafsirBtn'),
+  inspectorSourceSelect: document.getElementById('inspectorSourceSelect'),
 
   // Minimal Collapsible Audio Player
   audioPlayer: document.getElementById('audioPlayer'),
@@ -3530,12 +3534,88 @@ function renderAyahListView(data) {
 // ============================================================================
 // Mushaf Inspector Popover (Single / 2-Page Pure Mushaf)
 // ============================================================================
+let inspectorContentMode = 'meal'; // 'meal' | 'tafsir'
+let inspectorMealId = null; // null -> follows active state.prefs.translationId
+let inspectorTafsirId = TAFSIR_SOURCES[0]?.id || 'elmalili-azim';
+let inspectorLoadToken = 0;
+
+function syncInspectorSourceControls() {
+  if (dom.inspectorModeMealBtn) {
+    dom.inspectorModeMealBtn.classList.toggle('active', inspectorContentMode === 'meal');
+  }
+  if (dom.inspectorModeTafsirBtn) {
+    dom.inspectorModeTafsirBtn.classList.toggle('active', inspectorContentMode === 'tafsir');
+  }
+  if (!dom.inspectorSourceSelect) return;
+
+  if (inspectorContentMode === 'meal') {
+    const activeMealId = inspectorMealId || state.prefs.translationId;
+    dom.inspectorSourceSelect.innerHTML = TRANSLATIONS
+      .map((tr) => `<option value="${escapeHtml(tr.id)}">${escapeHtml(tr.name.replace(' (Varsayılan)', ''))}</option>`)
+      .join('');
+    dom.inspectorSourceSelect.value = TRANSLATIONS.some((t) => t.id === activeMealId) ? activeMealId : 'tr.yildirim';
+  } else {
+    dom.inspectorSourceSelect.innerHTML = TAFSIR_SOURCES
+      .map((tf) => `<option value="${escapeHtml(tf.id)}">${escapeHtml(tf.name)}</option>`)
+      .join('');
+    dom.inspectorSourceSelect.value = TAFSIR_SOURCES.some((t) => t.id === inspectorTafsirId)
+      ? inspectorTafsirId
+      : TAFSIR_SOURCES[0]?.id || 'elmalili-azim';
+  }
+}
+
+async function renderInspectorContent() {
+  const ayah = state.selectedMushafAyah;
+  if (!ayah || !dom.inspectorMeal || !dom.inspectorMealSrc) return;
+  const token = ++inspectorLoadToken;
+  dom.inspectorMeal.scrollTop = 0;
+
+  if (inspectorContentMode === 'meal') {
+    const targetMealId = inspectorMealId || state.prefs.translationId;
+    const mealName = getTranslationName(targetMealId).replace(' (Varsayılan)', '');
+    dom.inspectorMealSrc.textContent = `${mealName} Meali`;
+
+    if (targetMealId === state.prefs.translationId && ayah.translation) {
+      dom.inspectorMeal.textContent = ayah.translation;
+      return;
+    }
+
+    dom.inspectorMeal.innerHTML = `<p class="inspector-loading">${escapeHtml(mealName)} meali yükleniyor...</p>`;
+    try {
+      const txt = await fetchSingleAyahTranslation(ayah.surahNumber, ayah.numberInSurah, targetMealId);
+      if (token !== inspectorLoadToken) return;
+      dom.inspectorMeal.textContent = txt || 'Bu ayet için meal bulunamadı.';
+    } catch {
+      if (token !== inspectorLoadToken) return;
+      dom.inspectorMeal.textContent = 'Meal yüklenirken bağlantı hatası oluştu.';
+    }
+    return;
+  }
+
+  // Tefsir mode (focused strictly on the selected ayah)
+  const src = getTafsirSource(inspectorTafsirId);
+  dom.inspectorMealSrc.textContent = `${src.name} · ${ayah.surahNumber}:${ayah.numberInSurah} Tefsiri`;
+  dom.inspectorMeal.innerHTML = `<p class="inspector-loading">${escapeHtml(src.shortName)} tefsiri yükleniyor...</p>`;
+  try {
+    const data = await fetchSurahTafsir(ayah.surahNumber, inspectorTafsirId);
+    if (token !== inspectorLoadToken) return;
+    const focused = filterTafsirByAyah(data.paragraphs, ayah.numberInSurah);
+    if (focused.length) {
+      dom.inspectorMeal.innerHTML = renderTafsirParagraphsHtml(focused);
+    } else {
+      dom.inspectorMeal.innerHTML = `<p class="inspector-loading">Bu ayet için doğrudan eşleşen bölüm bulunamadı. Üstteki <strong>📖 Tefsir</strong> butonuyla tüm sure tefsirini açabilirsiniz.</p>`;
+    }
+  } catch {
+    if (token !== inspectorLoadToken) return;
+    dom.inspectorMeal.innerHTML = `<p class="inspector-loading">Tefsir yüklenirken bağlantı hatası oluştu.</p>`;
+  }
+}
+
 function openMushafInspector(index) {
   if (!state.currentData) return;
   const ayah = state.currentData.ayahs[index];
   if (!ayah) return;
   const meta = getSurahMeta(ayah.surahNumber);
-  const mealName = getTranslationName(state.prefs.translationId).replace(' (Varsayılan)', '');
 
   state.selectedMushafAyah = { ...ayah, index };
   dom.inspectorRef.textContent = `${meta.tr} · ${ayah.numberInSurah}. Ayet (Sayfa ${ayah.page})`;
@@ -3547,8 +3627,8 @@ function openMushafInspector(index) {
     dom.inspectorTranslit.classList.add('hidden');
   }
 
-  dom.inspectorMeal.textContent = ayah.translation || 'Meal bulunamadı.';
-  dom.inspectorMealSrc.textContent = `${mealName} Meali`;
+  syncInspectorSourceControls();
+  renderInspectorContent();
 
   const saved = isBookmarked(ayah.surahNumber, ayah.numberInSurah);
   dom.inspectorBookmarkBtn.textContent = saved ? '★ Kaydedildi' : '★ Yer İmi';
@@ -3560,6 +3640,7 @@ function openMushafInspector(index) {
 }
 
 function closeMushafInspector() {
+  inspectorLoadToken += 1;
   state.selectedMushafAyah = null;
   dom.mushafInspector.classList.add('hidden');
   document.querySelectorAll('.mushaf-ayah-span.selected').forEach((el) => el.classList.remove('selected'));
@@ -5025,6 +5106,27 @@ function bindEvents() {
 
   // Mushaf Inspector buttons
   dom.inspectorCloseBtn.addEventListener('click', closeMushafInspector);
+  dom.inspectorModeMealBtn?.addEventListener('click', () => {
+    if (inspectorContentMode === 'meal') return;
+    inspectorContentMode = 'meal';
+    syncInspectorSourceControls();
+    renderInspectorContent();
+  });
+  dom.inspectorModeTafsirBtn?.addEventListener('click', () => {
+    if (inspectorContentMode === 'tafsir') return;
+    inspectorContentMode = 'tafsir';
+    syncInspectorSourceControls();
+    renderInspectorContent();
+  });
+  dom.inspectorSourceSelect?.addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (inspectorContentMode === 'meal') {
+      inspectorMealId = val;
+    } else {
+      inspectorTafsirId = val;
+    }
+    renderInspectorContent();
+  });
   dom.inspectorPlayBtn.addEventListener('click', () => {
     if (state.selectedMushafAyah) player.loadIndex(state.selectedMushafAyah.index, true);
   });

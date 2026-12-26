@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226x';
+} from './data.js?v=20261226y';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -226,6 +226,32 @@ async function fetchAliUnalChapter(surahNumber, signal) {
   });
   if (map.size > 0) aliUnalChapterCache.set(sNum, map);
   return map;
+}
+
+const singleAyahMealCache = new Map();
+
+export async function fetchSingleAyahTranslation(surahNumber, ayahInSurah, translationId = 'tr.yildirim', signal) {
+  const sNum = Math.max(1, Math.min(114, Number(surahNumber) || 1));
+  const aNum = Math.max(1, Number(ayahInSurah) || 1);
+  const tid = String(translationId || 'tr.yildirim');
+  const cacheKey = `${tid}:${sNum}:${aNum}`;
+  if (singleAyahMealCache.has(cacheKey)) {
+    return singleAyahMealCache.get(cacheKey);
+  }
+
+  if (tid === 'en.aliunal') {
+    const chMap = await fetchAliUnalChapter(sNum, signal);
+    const txt = chMap.get(aNum) || '';
+    if (txt) singleAyahMealCache.set(cacheKey, txt);
+    return txt;
+  }
+
+  const res = await fetch(`${API_BASE}/ayah/${sNum}:${aNum}/${encodeURIComponent(tid)}`, { signal });
+  if (!res.ok) throw new Error(`Meal yüklenemedi (HTTP ${res.status})`);
+  const json = await res.json();
+  const txt = String(json?.data?.text || '').trim();
+  if (txt) singleAyahMealCache.set(cacheKey, txt);
+  return txt;
 }
 
 /**
