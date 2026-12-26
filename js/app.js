@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226n';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226p';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,25 +25,25 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226n';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226n';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226n';
-import { HafizlikController } from './hafizlik.js?v=20261226n';
-import { ClipStudio } from './clip.js?v=20261226n';
-import { MealAudioController } from './mealAudio.js?v=20261226n';
+} from './data.js?v=20261226p';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226p';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226p';
+import { HafizlikController } from './hafizlik.js?v=20261226p';
+import { ClipStudio } from './clip.js?v=20261226p';
+import { MealAudioController } from './mealAudio.js?v=20261226p';
 import {
   fetchSurahTafsir,
   renderTafsirParagraphsHtml,
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261226n';
+} from './tafsir.js?v=20261226p';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226n';
+} from './audioCompare.js?v=20261226p';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -55,7 +55,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261226n';
+} from './hafizTools.js?v=20261226p';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -4549,6 +4549,28 @@ function bindEvents() {
       hafizlik.clearAiEvaluation();
     }
   });
+
+  // First-time friendly guide auto-open (collapsible anytime)
+  const quickGuideEl = document.getElementById('hafizQuickGuide');
+  if (quickGuideEl) {
+    try {
+      if (!localStorage.getItem('kuran_hafiz_guide_seen_v1')) {
+        quickGuideEl.open = true;
+        localStorage.setItem('kuran_hafiz_guide_seen_v1', '1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+    quickGuideEl.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-guide-action]');
+      if (!card) return;
+      const act = card.dataset.guideAction;
+      if (act === 'talim') document.getElementById('hafizTalimBtn')?.click();
+      else if (act === 'chain') document.getElementById('hafizChainBtn')?.click();
+      else if (act === 'fade') document.getElementById('hafizFadeBtn')?.click();
+      else if (act === 'srs') document.getElementById('hafizSrsToggleBtn')?.click();
+    });
+  }
 
   document.getElementById('hafizTalimBtn')?.addEventListener('click', () => {
     if (hafizExtrasState.talimActive) {

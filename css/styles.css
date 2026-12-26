@@ -7545,4 +7545,108 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   }
 }
 
+/* ==========================================================================
+   Friendly Quick-Start Guide & Collapsible Advanced Settings (Hafızlık)
+   ========================================================================== */
+.hafiz-quick-guide,
+.hafiz-advanced-tools {
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface-soft);
+  padding: 6px 10px;
+}
+
+.hafiz-quick-guide summary,
+.hafiz-advanced-tools summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.hafiz-quick-guide summary::-webkit-details-marker,
+.hafiz-advanced-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+.hafiz-guide-sub {
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+}
+
+.hafiz-guide-grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hafiz-guide-card {
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border-radius: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.hafiz-guide-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.hafiz-guide-card strong {
+  font-size: 0.76rem;
+  color: var(--accent);
+}
+
+.hafiz-guide-card span {
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.hafiz-advanced-grid {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hafiz-honest-inline {
+  margin: 8px 0 0;
+  font-size: 0.71rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 860px) {
+  .hafiz-guide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .hafiz-guide-card {
+    padding: 8px 9px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hafiz-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
