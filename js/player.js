@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226r';
+} from './data.js?v=20261226s';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226r';
+} from './api.js?v=20261226s';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -838,6 +838,10 @@ export class RecitationPlayer {
 
   _tickCdnSurahProgress() {
     if (!this.isCdnSurahMode || !this.cdnSurahData || this._cdnAdvancingLock) return;
+    if (this._pendingCdnSeekSec !== null) {
+      this._applyPendingCdnSeek();
+      if (this._pendingCdnSeekSec !== null) return;
+    }
     const curItem = this.playlist[this.currentIndex];
     const vt = this._getCurrentCdnVerseTiming();
     if (!curItem || !vt) return;
@@ -1023,6 +1027,37 @@ export class RecitationPlayer {
     }
   }
 
+  _applyPendingCdnSeek() {
+    if (!this.isCdnSurahMode || this._pendingCdnSeekSec === null) return false;
+    const target = this._pendingCdnSeekSec;
+    const cur = this.audio.currentTime || 0;
+    if (target <= 0.5 || Math.abs(cur - target) < 1.5) {
+      if (target <= 0.5) {
+        try { this.audio.currentTime = target; } catch { /* ignore */ }
+      }
+      this._pendingCdnSeekSec = null;
+      this._seekRetryCount = 0;
+      return true;
+    }
+    try {
+      this.audio.currentTime = target;
+    } catch {
+      // ignore seek errors before media is seekable
+    }
+    if (Math.abs((this.audio.currentTime || 0) - target) < 1.5) {
+      this._pendingCdnSeekSec = null;
+      this._seekRetryCount = 0;
+      return true;
+    }
+    // Keep _pendingCdnSeekSec alive so canplay / playing / tick retries until browser honors the seek
+    this._seekRetryCount = (this._seekRetryCount || 0) + 1;
+    if (this._seekRetryCount > 12) {
+      this._pendingCdnSeekSec = null;
+      this._seekRetryCount = 0;
+    }
+    return false;
+  }
+
   _bindAudioEvents() {
     this.audio.addEventListener('loadstart', () => {
       if (this._isYouTubeActive()) return;
@@ -1038,13 +1073,7 @@ export class RecitationPlayer {
         return;
       }
       if (this.isCdnSurahMode && this._pendingCdnSeekSec !== null) {
-        const target = this._pendingCdnSeekSec;
-        this._pendingCdnSeekSec = null;
-        try {
-          this.audio.currentTime = target;
-        } catch {
-          // Ignore seek errors before ready
-        }
+        this._applyPendingCdnSeek();
         return;
       }
       if (!this.isCdnSurahMode) {
@@ -1058,13 +1087,7 @@ export class RecitationPlayer {
         this._populateEstimatedSurahTimings(this.audio.duration * 1000);
       }
       if (this.isCdnSurahMode && this._pendingCdnSeekSec !== null) {
-        const target = this._pendingCdnSeekSec;
-        this._pendingCdnSeekSec = null;
-        try {
-          this.audio.currentTime = target;
-        } catch {
-          // Ignore
-        }
+        this._applyPendingCdnSeek();
       }
       this.isLoading = false;
       this._emitState();
@@ -1073,6 +1096,9 @@ export class RecitationPlayer {
     this.audio.addEventListener('playing', () => {
       if (this._isYouTubeActive()) return;
       this._cdnAdvancingLock = false;
+      if (this.isCdnSurahMode && this._pendingCdnSeekSec !== null) {
+        this._applyPendingCdnSeek();
+      }
       this.isPlaying = true;
       this.isLoading = false;
       this._startProgressLoop();

@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226r';
+} from './data.js?v=20261226s';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -685,8 +685,19 @@ const HF_RECITATION_BASE = 'https://huggingface.co/datasets/zaibihsn/Quranic-Rec
  * Fetches real millisecond word-level timings & CORS-enabled Opus full-surah audio
  * from the Apache 2.0 Hugging Face Quranic-Recitation-Data dataset.
  */
+function canPlayOpusOgg() {
+  if (typeof document === 'undefined') return true;
+  try {
+    const a = document.createElement('audio');
+    return Boolean(a.canPlayType && a.canPlayType('audio/ogg; codecs="opus"'));
+  } catch {
+    return true;
+  }
+}
+
 export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
   if (!reciter?.hfWordTimingFolder || !surahNumber) return null;
+  if (!canPlayOpusOgg()) return null;
   const ch = Math.max(1, Math.min(114, Number(surahNumber) || 1));
   const cacheKey = `${reciter.id}:${ch}`;
   if (hfWordTimingCache.has(cacheKey)) {

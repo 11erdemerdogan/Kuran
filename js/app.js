@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226r';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226s';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,25 +25,25 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226r';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226r';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226r';
-import { HafizlikController } from './hafizlik.js?v=20261226r';
-import { ClipStudio } from './clip.js?v=20261226r';
-import { MealAudioController } from './mealAudio.js?v=20261226r';
+} from './data.js?v=20261226s';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226s';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226s';
+import { HafizlikController } from './hafizlik.js?v=20261226s';
+import { ClipStudio } from './clip.js?v=20261226s';
+import { MealAudioController } from './mealAudio.js?v=20261226s';
 import {
   fetchSurahTafsir,
   renderTafsirParagraphsHtml,
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261226r';
+} from './tafsir.js?v=20261226s';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226r';
+} from './audioCompare.js?v=20261226s';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -55,7 +55,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261226r';
+} from './hafizTools.js?v=20261226s';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
