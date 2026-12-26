@@ -14,9 +14,9 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261226t';
-import { fetchSurah } from './api.js?v=20261226t';
-import { buildAudioCandidates } from './player.js?v=20261226t';
+} from './data.js?v=20261226u';
+import { fetchSurah } from './api.js?v=20261226u';
+import { buildAudioCandidates } from './player.js?v=20261226u';
 
 const THEMES = {
   krem: {

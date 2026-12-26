@@ -7054,25 +7054,22 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   .herkul-split .mushaf-book-page,
   .verses-surface > #versesContent > .mushaf-book-page,
   .herkul-split .herkul-meal-col {
-    height: min(640px, 72vh);
-    min-height: min(640px, 72vh);
-    max-height: min(640px, 72vh);
-    overflow: hidden;
+    height: auto;
+    min-height: min(540px, 64vh);
+    max-height: none;
+    overflow: visible;
   }
 
   @supports (height: 100dvh) {
     .herkul-split .mushaf-book-page,
     .verses-surface > #versesContent > .mushaf-book-page,
     .herkul-split .herkul-meal-col {
-      height: min(640px, 72dvh);
-      min-height: min(640px, 72dvh);
-      max-height: min(640px, 72dvh);
+      min-height: min(540px, 64dvh);
     }
   }
 
   .herkul-split .herkul-meal-col {
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: visible;
   }
 
   .herkul-split .mushaf-page-outer-border,
@@ -7086,8 +7083,7 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   .herkul-split .mushaf-page-frame,
   .mushaf-book-page .mushaf-page-frame {
     padding: 14px 16px 14px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: visible;
   }
 
   .herkul-split .mushaf-page-footer,
@@ -7647,6 +7643,37 @@ html[data-theme="dark"] .hafiz-wave-label.user {
     grid-template-columns: 1fr;
   }
 }
+
+/* Mobile topbar breathing room & player sync badge containment */
+@media (max-width: 600px) {
+  .top-page-stepper {
+    gap: 2px;
+    padding: 2px 4px;
+  }
+  .top-page-stepper .top-page-input {
+    width: 30px !important;
+    min-width: 28px;
+    padding: 2px 1px;
+  }
+  .topbar-right {
+    gap: 4px;
+  }
+  .player-reciter-btn {
+    max-width: 150px;
+    overflow: hidden;
+  }
+  .player-sync-badge {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    line-height: 1.25;
+  }
+}
+
 
 
 
