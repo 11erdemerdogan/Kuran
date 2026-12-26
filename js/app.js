@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226p';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226q';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,25 +25,25 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226p';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226p';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226p';
-import { HafizlikController } from './hafizlik.js?v=20261226p';
-import { ClipStudio } from './clip.js?v=20261226p';
-import { MealAudioController } from './mealAudio.js?v=20261226p';
+} from './data.js?v=20261226q';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226q';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226q';
+import { HafizlikController } from './hafizlik.js?v=20261226q';
+import { ClipStudio } from './clip.js?v=20261226q';
+import { MealAudioController } from './mealAudio.js?v=20261226q';
 import {
   fetchSurahTafsir,
   renderTafsirParagraphsHtml,
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261226p';
+} from './tafsir.js?v=20261226q';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226p';
+} from './audioCompare.js?v=20261226q';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -55,7 +55,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261226p';
+} from './hafizTools.js?v=20261226q';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -575,6 +575,7 @@ function applyPlayerCollapsed(collapsed) {
 // ============================================================================
 let hafizlik = null;
 let mealAudio = null;
+let _afterReciterAyah = null; // One-shot hook fired when a single ayah finishes (works for full-surah & per-ayah!)
 
 const player = new RecitationPlayer({
   onBeforePlay: () => {
@@ -585,9 +586,17 @@ const player = new RecitationPlayer({
     }
   },
   shouldSpeakMealAfterAyah: () =>
+    Boolean(_afterReciterAyah) ||
     Boolean(mealAudio?.afterArabicEnabled) ||
     Boolean(hafizlik?.callAndResponse && hafizlik.callAndResponsePhase === 'reciter'),
   onAfterAyahAudio: (item) => {
+    if (_afterReciterAyah) {
+      const fn = _afterReciterAyah;
+      _afterReciterAyah = null;
+      player.pause();
+      fn(item);
+      return false;
+    }
     if (hafizlik?.callAndResponse && hafizlik.callAndResponsePhase === 'reciter') {
       player.pause();
       hafizlik.onReciterAyahFinishedForLoop();
@@ -1123,15 +1132,10 @@ function playAcousticSequential(mode = 'both') {
     return;
   }
 
-  // Sequential: reciter -> user at chosen speed
+  // Sequential: reciter -> user at chosen speed (works for full-surah & per-ayah!)
   el?.pause();
   showToast(`Önce kari okuyor (${speed}x), ardından kaydınız çalınacak...`);
-  player.playAyahIndex(hafizAcousticState.ayahIdx);
-  if (player.audio) player.audio.playbackRate = speed;
-  startAcousticCursorLoop();
-
-  const onDone = () => {
-    player.audio.removeEventListener('ended', onDone);
+  _afterReciterAyah = () => {
     if (!hafizlik.recordedAudioUrl || !el) return;
     setTimeout(() => {
       showToast(`Şimdi sizin kaydınız çalınıyor (${speed}x)...`);
@@ -1141,7 +1145,9 @@ function playAcousticSequential(mode = 'both') {
       startAcousticCursorLoop();
     }, 350);
   };
-  player.audio.addEventListener('ended', onDone, { once: true });
+  player.playAyahIndex(hafizAcousticState.ayahIdx);
+  if (player.audio) player.audio.playbackRate = speed;
+  startAcousticCursorLoop();
 }
 
 // ============================================================================
@@ -1170,10 +1176,7 @@ function getActiveHafizAyahInfo() {
 }
 
 function stopTalimAndChainListeners() {
-  if (hafizExtrasState._onReciterEnd && player.audio) {
-    player.audio.removeEventListener('ended', hafizExtrasState._onReciterEnd);
-    hafizExtrasState._onReciterEnd = null;
-  }
+  _afterReciterAyah = null;
   if (hafizExtrasState._onUserEnd && hafizlik.recordedAudioEl) {
     hafizlik.recordedAudioEl.removeEventListener('ended', hafizExtrasState._onUserEnd);
     hafizExtrasState._onUserEnd = null;
@@ -1199,10 +1202,7 @@ function startTalimForAyah(ayahIdx) {
   hafizlik.stopListening();
   renderTalimBar();
 
-  player.playAyahIndex(ayahIdx);
-  const onDone = () => {
-    player.audio.removeEventListener('ended', onDone);
-    hafizExtrasState._onReciterEnd = null;
+  _afterReciterAyah = () => {
     if (!hafizExtrasState.talimActive) return;
     hafizExtrasState.talimPhase = 'record';
     renderTalimBar();
@@ -1210,45 +1210,62 @@ function startTalimForAyah(ayahIdx) {
       hafizlik.toggleVoiceRecording();
     }
   };
-  hafizExtrasState._onReciterEnd = onDone;
-  player.audio.addEventListener('ended', onDone, { once: true });
+  player.playAyahIndex(ayahIdx);
 }
 
-function finishTalimRecordingAndPlay() {
+function waitForRecorderReady(maxWaitMs = 2500) {
+  return new Promise((resolve) => {
+    const rec = hafizlik.mediaRecorder;
+    if (!rec || rec.state === 'inactive') {
+      setTimeout(resolve, 120);
+      return;
+    }
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      setTimeout(resolve, 80);
+    };
+    rec.addEventListener('stop', finish, { once: true });
+    setTimeout(finish, maxWaitMs);
+  });
+}
+
+async function finishTalimRecordingAndPlay() {
   if (!hafizExtrasState.talimActive) return;
+  const readyPromise = hafizlik.isRecordingAudio ? waitForRecorderReady() : Promise.resolve();
   if (hafizlik.isRecordingAudio) {
     hafizlik.toggleVoiceRecording();
   }
   hafizExtrasState.talimPhase = 'playback';
   renderTalimBar();
 
-  // Wait briefly for MediaRecorder onstop to populate recordedAudioEl.src
-  setTimeout(() => {
-    if (!hafizExtrasState.talimActive) return;
-    const el = hafizlik.recordedAudioEl;
-    if (hafizlik.recordedAudioUrl && el) {
-      const onUserDone = () => {
-        el.removeEventListener('ended', onUserDone);
-        hafizExtrasState._onUserEnd = null;
-        if (!hafizExtrasState.talimActive) return;
-        hafizExtrasState.talimPhase = 'done';
-        const info = getActiveHafizAyahInfo();
-        if (info.key) recordGoalProgress(info.key);
-        syncHafizExtrasUI();
-        renderTalimBar();
-      };
-      hafizExtrasState._onUserEnd = onUserDone;
-      el.addEventListener('ended', onUserDone, { once: true });
-      el.currentTime = 0;
-      el.play().catch(() => {
-        hafizExtrasState.talimPhase = 'done';
-        renderTalimBar();
-      });
-    } else {
+  await readyPromise;
+  if (!hafizExtrasState.talimActive) return;
+  const el = hafizlik.recordedAudioEl;
+  if (hafizlik.recordedAudioUrl && el) {
+    const onUserDone = () => {
+      el.removeEventListener('ended', onUserDone);
+      hafizExtrasState._onUserEnd = null;
+      if (!hafizExtrasState.talimActive) return;
+      hafizExtrasState.talimPhase = 'done';
+      const info = getActiveHafizAyahInfo();
+      if (info.key) recordGoalProgress(info.key);
+      syncHafizExtrasUI();
+      renderTalimBar();
+    };
+    hafizExtrasState._onUserEnd = onUserDone;
+    el.addEventListener('ended', onUserDone, { once: true });
+    el.playbackRate = 1;
+    el.currentTime = 0;
+    el.play().catch(() => {
       hafizExtrasState.talimPhase = 'done';
       renderTalimBar();
-    }
-  }, 450);
+    });
+  } else {
+    hafizExtrasState.talimPhase = 'done';
+    renderTalimBar();
+  }
 }
 
 function renderTalimBar() {
@@ -1299,16 +1316,14 @@ function playNextChainItem() {
   const step = hafizExtrasState.chainSteps[hafizExtrasState.chainStepPos];
   if (!step) {
     hafizExtrasState.chainActive = false;
+    _afterReciterAyah = null;
     showToast('Zincir (kademeli bağlama) turu tamamlandı!');
     syncHafizExtrasUI();
     return;
   }
   const ayahIdx = step.indices[hafizExtrasState.chainQueuePos];
   showToast(`🔗 Zincir: ${step.label}`);
-  player.playAyahIndex(ayahIdx);
-  const onDone = () => {
-    player.audio.removeEventListener('ended', onDone);
-    hafizExtrasState._onReciterEnd = null;
+  _afterReciterAyah = () => {
     if (!hafizExtrasState.chainActive) return;
     hafizExtrasState.chainQueuePos += 1;
     if (hafizExtrasState.chainQueuePos >= step.indices.length) {
@@ -1317,8 +1332,7 @@ function playNextChainItem() {
     }
     setTimeout(playNextChainItem, 300);
   };
-  hafizExtrasState._onReciterEnd = onDone;
-  player.audio.addEventListener('ended', onDone, { once: true });
+  player.playAyahIndex(ayahIdx);
 }
 
 function toggleChainMode() {
@@ -4520,9 +4534,7 @@ function bindEvents() {
     const stats = hafizlik.getStats();
     const targetIdx = stats.currentTarget ? stats.currentTarget.ayahIdx : hafizlik.rangeStartIdx;
     showToast('Önce kari okuyor, ardından kaydınız çalınacak...');
-    player.playAyahIndex(targetIdx);
-    const onReciterDone = () => {
-      player.audio.removeEventListener('ended', onReciterDone);
+    _afterReciterAyah = () => {
       if (hafizlik.recordedAudioUrl) {
         setTimeout(() => {
           showToast('Şimdi sizin kaydınız çalınıyor...');
@@ -4530,7 +4542,7 @@ function bindEvents() {
         }, 350);
       }
     };
-    player.audio.addEventListener('ended', onReciterDone, { once: true });
+    player.playAyahIndex(targetIdx);
   });
 
   document.getElementById('hafizAiEvalBtn')?.addEventListener('click', async () => {
