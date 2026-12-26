@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226k';
+} from './data.js?v=20261226l';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -669,4 +669,103 @@ export async function fetchSurahAyahWeights(surahNumber, signal) {
   }
 }
 
+const hfWordTimingCache = new Map();
+const HF_RECITATION_BASE = 'https://huggingface.co/datasets/zaibihsn/Quranic-Recitation-Data/resolve/main';
 
+/**
+ * Fetches real millisecond word-level timings & CORS-enabled Opus full-surah audio
+ * from the Apache 2.0 Hugging Face Quranic-Recitation-Data dataset.
+ */
+export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
+  if (!reciter?.hfWordTimingFolder || !surahNumber) return null;
+  const ch = Math.max(1, Math.min(114, Number(surahNumber) || 1));
+  const cacheKey = `${reciter.id}:${ch}`;
+  if (hfWordTimingCache.has(cacheKey)) {
+    return hfWordTimingCache.get(cacheKey);
+  }
+
+  const s3 = pad3Local(ch);
+  const encFolder = encodeURIComponent(reciter.hfWordTimingFolder);
+  const base = `${HF_RECITATION_BASE}/${encFolder}/Full%20Surah/${s3}`;
+  const jsonUrl = `${base}/${s3}.json`;
+  const audioUrl = `${base}/${s3}.opus`;
+
+  try {
+    const res = await fetch(jsonUrl, { signal });
+    if (!res.ok) {
+      hfWordTimingCache.set(cacheKey, null);
+      return null;
+    }
+    const data = await res.json();
+    const verses = Array.isArray(data?.verses) ? data.verses : [];
+    if (!verses.length) {
+      hfWordTimingCache.set(cacheKey, null);
+      return null;
+    }
+
+    const timingsByKey = new Map();
+    const ordered = [];
+    for (const v of verses) {
+      const ayahNum = Number(v.verseId);
+      const rawWords = Array.isArray(v.words) ? v.words : [];
+      if (!Number.isInteger(ayahNum) || ayahNum < 1 || !rawWords.length) continue;
+
+      const segments = [];
+      let maxWordPos = 0;
+      let minStart = Infinity;
+      let maxEnd = 0;
+      for (const w of rawWords) {
+        const wPos = Number(w.wordIndex);
+        const sMs = Number(w.startTime);
+        const eMs = Number(w.endTime);
+        if (!Number.isInteger(wPos) || wPos < 1 || !Number.isFinite(sMs) || !Number.isFinite(eMs)) continue;
+        const safeStart = Math.max(0, sMs);
+        const safeEnd = Math.max(safeStart + 20, eMs);
+        segments.push({ wordIndex: wPos - 1, from: safeStart, to: safeEnd });
+        if (wPos > maxWordPos) maxWordPos = wPos;
+        if (safeStart < minStart) minStart = safeStart;
+        if (safeEnd > maxEnd) maxEnd = safeEnd;
+      }
+
+      if (!segments.length || !Number.isFinite(minStart)) continue;
+      segments.sort((a, b) => a.from - b.from);
+      ordered.push({
+        verseKey: `${ch}:${ayahNum}`,
+        timestampFrom: minStart,
+        timestampTo: maxEnd > minStart ? maxEnd : minStart + 1000,
+        segments,
+        maxWordPos
+      });
+    }
+
+    if (!ordered.length) {
+      hfWordTimingCache.set(cacheKey, null);
+      return null;
+    }
+
+    ordered.sort((a, b) => a.timestampFrom - b.timestampFrom);
+    for (let i = 0; i < ordered.length; i++) {
+      const cur = ordered[i];
+      const next = ordered[i + 1];
+      if (next && cur.timestampTo > next.timestampFrom) {
+        cur.timestampTo = Math.max(cur.timestampFrom + 120, next.timestampFrom);
+      }
+      timingsByKey.set(cur.verseKey, cur);
+    }
+
+    const result = {
+      cdnReciterId: null,
+      surahNumber: ch,
+      audioUrl,
+      durationMs: Number(data?.metadata?.duration_ms) || ordered[ordered.length - 1]?.timestampTo || 0,
+      timingsByKey,
+      isHfWordSync: true
+    };
+    hfWordTimingCache.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    hfWordTimingCache.set(cacheKey, null);
+    return null;
+  }
+}

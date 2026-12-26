@@ -16,13 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226k';
+} from './data.js?v=20261226l';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
+  fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226k';
+} from './api.js?v=20261226l';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -1535,7 +1536,17 @@ export class RecitationPlayer {
     let resolvedData = cached || null;
     let fullWeights = null;
 
-    // 2) Try official MP3Quran API v3 real millisecond ayah timings first!
+    // 2) Prefer REAL millisecond word-level timings (Hugging Face Apache 2.0) when available!
+    if (!resolvedData && this.reciter.hfWordTimingFolder) {
+      const hfData = await fetchHfSurahWordTimings(this.reciter, surahNumber);
+      if (loadToken !== this._loadToken) return;
+      if (hfData?.timingsByKey?.has(`${surahNumber}:${item.ayahInSurah}`)) {
+        resolvedData = hfData;
+        this._estimatedSurahCache.set(targetKey, resolvedData);
+      }
+    }
+
+    // 3) Fallback to official MP3Quran API v3 real millisecond ayah timings!
     if (!resolvedData) {
       const mp3Data = await fetchMp3QuranSurahTimings(this.reciter, surahNumber);
       if (loadToken !== this._loadToken) return;
@@ -1543,7 +1554,7 @@ export class RecitationPlayer {
         resolvedData = mp3Data;
         this._estimatedSurahCache.set(targetKey, resolvedData);
       } else {
-        // 3) If this surah isn't in MP3Quran timing DB, fetch real phonetic weights for ALL ayahs of the surah
+        // 4) If this surah isn't in MP3Quran timing DB, fetch real phonetic weights for ALL ayahs of the surah
         fullWeights = await fetchSurahAyahWeights(surahNumber);
         if (loadToken !== this._loadToken) return;
       }
