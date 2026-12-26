@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226m';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226n';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,19 +25,37 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226m';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226m';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226m';
-import { HafizlikController } from './hafizlik.js?v=20261226m';
-import { ClipStudio } from './clip.js?v=20261226m';
-import { MealAudioController } from './mealAudio.js?v=20261226m';
-import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226m';
+} from './data.js?v=20261226n';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226n';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226n';
+import { HafizlikController } from './hafizlik.js?v=20261226n';
+import { ClipStudio } from './clip.js?v=20261226n';
+import { MealAudioController } from './mealAudio.js?v=20261226n';
+import {
+  fetchSurahTafsir,
+  renderTafsirParagraphsHtml,
+  getTafsirSource,
+  filterTafsirByAyah,
+  filterTafsirByAyahRange
+} from './tafsir.js?v=20261226n';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226m';
+} from './audioCompare.js?v=20261226n';
+import {
+  FADE_STEPS,
+  getSrsEntry,
+  recordSrsRating,
+  getDueSrsItems,
+  getGoalState,
+  setDailyTarget,
+  recordGoalProgress,
+  splitAyahIntoChunks,
+  buildChainSequence,
+  findMutashabihat
+} from './hafizTools.js?v=20261226n';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -770,8 +788,17 @@ function clearHafizlikVisualState() {
       'hafiz-out-of-range'
     );
   });
+  stopTalimLoop();
+  hafizExtrasState.chainActive = false;
+  hafizExtrasState.activeChunkIdx = null;
+  hafizExtrasState.srsOpen = false;
   document.getElementById('hafizReportBox')?.classList.add('hidden');
+  document.getElementById('hafizAcousticBox')?.classList.add('hidden');
   document.getElementById('hafizAiResultBox')?.classList.add('hidden');
+  document.getElementById('hafizTalimBar')?.classList.add('hidden');
+  document.getElementById('hafizChunkStrip')?.classList.add('hidden');
+  document.getElementById('hafizMutashabihStrip')?.classList.add('hidden');
+  document.getElementById('hafizSrsBox')?.classList.add('hidden');
   const tajweedStrip = document.getElementById('hafizTajweedStrip');
   if (tajweedStrip) {
     tajweedStrip.classList.add('hidden');
@@ -1117,6 +1144,323 @@ function playAcousticSequential(mode = 'both') {
   player.audio.addEventListener('ended', onDone, { once: true });
 }
 
+// ============================================================================
+// Hafızlık New Tools: 3-Step Talim, Chain, Fade, Chunks, Mutashabihat, SRS, Goal
+// ============================================================================
+const hafizExtrasState = {
+  talimActive: false,
+  talimPhase: 'idle', // 'idle' | 'reciter' | 'record' | 'playback' | 'done'
+  talimAyahIdx: 0,
+  chainActive: false,
+  chainSteps: [],
+  chainStepPos: 0,
+  chainQueuePos: 0,
+  fadeStepIdx: 0,
+  activeChunkIdx: null, // null = all visible
+  srsOpen: false,
+  _onReciterEnd: null,
+  _onUserEnd: null
+};
+
+function getActiveHafizAyahInfo() {
+  const stats = hafizlik.getStats();
+  const idx = stats.currentTarget ? stats.currentTarget.ayahIdx : (hafizlik.rangeStartIdx || 0);
+  const ayahObj = state.currentData?.ayahs?.[idx] || state.currentData?.ayahs?.[0] || null;
+  return { idx, ayahObj, key: ayahObj ? `${ayahObj.surahNumber}:${ayahObj.numberInSurah}` : '' };
+}
+
+function stopTalimAndChainListeners() {
+  if (hafizExtrasState._onReciterEnd && player.audio) {
+    player.audio.removeEventListener('ended', hafizExtrasState._onReciterEnd);
+    hafizExtrasState._onReciterEnd = null;
+  }
+  if (hafizExtrasState._onUserEnd && hafizlik.recordedAudioEl) {
+    hafizlik.recordedAudioEl.removeEventListener('ended', hafizExtrasState._onUserEnd);
+    hafizExtrasState._onUserEnd = null;
+  }
+}
+
+function stopTalimLoop() {
+  stopTalimAndChainListeners();
+  if (hafizlik.isRecordingAudio) {
+    hafizlik.toggleVoiceRecording();
+  }
+  hafizExtrasState.talimActive = false;
+  hafizExtrasState.talimPhase = 'idle';
+  renderTalimBar();
+}
+
+function startTalimForAyah(ayahIdx) {
+  stopTalimAndChainListeners();
+  hafizExtrasState.chainActive = false;
+  hafizExtrasState.talimActive = true;
+  hafizExtrasState.talimAyahIdx = ayahIdx;
+  hafizExtrasState.talimPhase = 'reciter';
+  hafizlik.stopListening();
+  renderTalimBar();
+
+  player.playAyahIndex(ayahIdx);
+  const onDone = () => {
+    player.audio.removeEventListener('ended', onDone);
+    hafizExtrasState._onReciterEnd = null;
+    if (!hafizExtrasState.talimActive) return;
+    hafizExtrasState.talimPhase = 'record';
+    renderTalimBar();
+    if (!hafizlik.isRecordingAudio) {
+      hafizlik.toggleVoiceRecording();
+    }
+  };
+  hafizExtrasState._onReciterEnd = onDone;
+  player.audio.addEventListener('ended', onDone, { once: true });
+}
+
+function finishTalimRecordingAndPlay() {
+  if (!hafizExtrasState.talimActive) return;
+  if (hafizlik.isRecordingAudio) {
+    hafizlik.toggleVoiceRecording();
+  }
+  hafizExtrasState.talimPhase = 'playback';
+  renderTalimBar();
+
+  // Wait briefly for MediaRecorder onstop to populate recordedAudioEl.src
+  setTimeout(() => {
+    if (!hafizExtrasState.talimActive) return;
+    const el = hafizlik.recordedAudioEl;
+    if (hafizlik.recordedAudioUrl && el) {
+      const onUserDone = () => {
+        el.removeEventListener('ended', onUserDone);
+        hafizExtrasState._onUserEnd = null;
+        if (!hafizExtrasState.talimActive) return;
+        hafizExtrasState.talimPhase = 'done';
+        const info = getActiveHafizAyahInfo();
+        if (info.key) recordGoalProgress(info.key);
+        syncHafizExtrasUI();
+        renderTalimBar();
+      };
+      hafizExtrasState._onUserEnd = onUserDone;
+      el.addEventListener('ended', onUserDone, { once: true });
+      el.currentTime = 0;
+      el.play().catch(() => {
+        hafizExtrasState.talimPhase = 'done';
+        renderTalimBar();
+      });
+    } else {
+      hafizExtrasState.talimPhase = 'done';
+      renderTalimBar();
+    }
+  }, 450);
+}
+
+function renderTalimBar() {
+  const bar = document.getElementById('hafizTalimBar');
+  const btn = document.getElementById('hafizTalimBtn');
+  if (btn) btn.classList.toggle('active', hafizExtrasState.talimActive);
+  if (!bar) return;
+  if (!hafizExtrasState.talimActive) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  const p = hafizExtrasState.talimPhase;
+  const ayahObj = state.currentData?.ayahs?.[hafizExtrasState.talimAyahIdx];
+  const label = ayahObj ? `${ayahObj.surahNumber}:${ayahObj.numberInSurah}` : '';
+  const cls = (target, order) => {
+    const curOrder = { reciter: 1, record: 2, playback: 3, done: 4 }[p] || 0;
+    if (p === target) return 'talim-step-pill active';
+    if (curOrder > order) return 'talim-step-pill done';
+    return 'talim-step-pill';
+  };
+  let actionHtml = '';
+  if (p === 'record') {
+    actionHtml = `<button type="button" class="hafiz-voice-btn active" data-talim-action="finish-rec">⏹ Bitir &amp; Kendini Dinle</button>`;
+  } else if (p === 'done') {
+    actionHtml = `
+      <button type="button" class="hafiz-voice-btn" data-talim-action="repeat">↻ Tekrarla</button>
+      <button type="button" class="hafiz-voice-btn" data-talim-action="compare">⇄ Kari + Ben</button>
+      <button type="button" class="hafiz-voice-btn active" data-talim-action="next">Sonraki Ayet →</button>
+    `;
+  }
+  bar.innerHTML = `
+    <div class="hafiz-talim-steps">
+      <strong>🎧 Talim (${escapeHtml(label)}):</strong>
+      <span class="${cls('reciter', 1)}">1. Kari Okur</span>
+      <span class="${cls('record', 2)}">2. Oku (Kayıt)</span>
+      <span class="${cls('playback', 3)}">3. Kendini Dinle</span>
+    </div>
+    <div class="hafiz-talim-actions">
+      ${actionHtml}
+      <button type="button" class="hafiz-action-btn" data-talim-action="stop">Durdur</button>
+    </div>
+  `;
+}
+
+function playNextChainItem() {
+  if (!hafizExtrasState.chainActive) return;
+  const step = hafizExtrasState.chainSteps[hafizExtrasState.chainStepPos];
+  if (!step) {
+    hafizExtrasState.chainActive = false;
+    showToast('Zincir (kademeli bağlama) turu tamamlandı!');
+    syncHafizExtrasUI();
+    return;
+  }
+  const ayahIdx = step.indices[hafizExtrasState.chainQueuePos];
+  showToast(`🔗 Zincir: ${step.label}`);
+  player.playAyahIndex(ayahIdx);
+  const onDone = () => {
+    player.audio.removeEventListener('ended', onDone);
+    hafizExtrasState._onReciterEnd = null;
+    if (!hafizExtrasState.chainActive) return;
+    hafizExtrasState.chainQueuePos += 1;
+    if (hafizExtrasState.chainQueuePos >= step.indices.length) {
+      hafizExtrasState.chainStepPos += 1;
+      hafizExtrasState.chainQueuePos = 0;
+    }
+    setTimeout(playNextChainItem, 300);
+  };
+  hafizExtrasState._onReciterEnd = onDone;
+  player.audio.addEventListener('ended', onDone, { once: true });
+}
+
+function toggleChainMode() {
+  const btn = document.getElementById('hafizChainBtn');
+  if (hafizExtrasState.chainActive) {
+    hafizExtrasState.chainActive = false;
+    stopTalimAndChainListeners();
+    player.audio?.pause();
+    if (btn) btn.classList.remove('active');
+    return;
+  }
+  stopTalimLoop();
+  const s = hafizlik.rangeStartIdx || 0;
+  const e = Math.max(s, hafizlik.rangeEndIdx ?? s);
+  hafizExtrasState.chainSteps = buildChainSequence(s, e);
+  hafizExtrasState.chainStepPos = 0;
+  hafizExtrasState.chainQueuePos = 0;
+  hafizExtrasState.chainActive = true;
+  if (btn) btn.classList.add('active');
+  playNextChainItem();
+}
+
+function applyChunkDimming(ayahIdx, chunk) {
+  document.querySelectorAll('.q-word[data-hafiz-ayah]').forEach((el) => {
+    if (!chunk || Number(el.dataset.hafizAyah) !== ayahIdx) {
+      el.classList.remove('hafiz-chunk-dim');
+      return;
+    }
+    const wi = Number(el.dataset.hafizWord);
+    el.classList.toggle('hafiz-chunk-dim', wi < chunk.startWord || wi > chunk.endWord);
+  });
+}
+
+function syncHafizExtrasUI() {
+  const fadeBtn = document.getElementById('hafizFadeBtn');
+  if (fadeBtn) {
+    const step = FADE_STEPS[hafizExtrasState.fadeStepIdx] || FADE_STEPS[0];
+    fadeBtn.textContent = `🌫 ${step.short}`;
+  }
+  const chainBtn = document.getElementById('hafizChainBtn');
+  if (chainBtn) chainBtn.classList.toggle('active', hafizExtrasState.chainActive);
+
+  const dueItems = getDueSrsItems();
+  const dueEl = document.getElementById('hafizSrsDueCount');
+  if (dueEl) dueEl.textContent = String(dueItems.length);
+
+  const goal = getGoalState();
+  const goalEl = document.getElementById('hafizGoalText');
+  if (goalEl) goalEl.textContent = `${goal.completedToday}/${goal.dailyTarget}`;
+
+  const { idx, ayahObj, key } = getActiveHafizAyahInfo();
+
+  // Long Ayah Waqf Chunks
+  const chunkStrip = document.getElementById('hafizChunkStrip');
+  if (chunkStrip) {
+    const words = ayahObj?.arabic ? tokenizeArabicWords(ayahObj.arabic) : [];
+    const chunks = hafizlik.enabled ? splitAyahIntoChunks(words) : [];
+    if (!chunks.length) {
+      chunkStrip.classList.add('hidden');
+      chunkStrip.innerHTML = '';
+      applyChunkDimming(idx, null);
+    } else {
+      chunkStrip.classList.remove('hidden');
+      const chips = chunks
+        .map(
+          (c) =>
+            `<button type="button" class="hafiz-chunk-chip${hafizExtrasState.activeChunkIdx === c.index ? ' active' : ''}" data-chunk-idx="${c.index}">Parça ${c.label}</button>`
+        )
+        .join('');
+      chunkStrip.innerHTML = `<span class="hafiz-strip-title">Uzun Ayet Parçaları:</span><button type="button" class="hafiz-chunk-chip${hafizExtrasState.activeChunkIdx === null ? ' active' : ''}" data-chunk-idx="all">Tümü</button>${chips}`;
+      const activeChunk = hafizExtrasState.activeChunkIdx !== null ? chunks[hafizExtrasState.activeChunkIdx] : null;
+      applyChunkDimming(idx, activeChunk);
+    }
+  }
+
+  // Mutashabihat (Similar Ayahs) hints
+  const mutStrip = document.getElementById('hafizMutashabihStrip');
+  if (mutStrip) {
+    const matches = hafizlik.enabled && ayahObj ? findMutashabihat(ayahObj.surahNumber, ayahObj.numberInSurah, ayahObj.arabic) : [];
+    if (!matches.length) {
+      mutStrip.classList.add('hidden');
+      mutStrip.innerHTML = '';
+    } else {
+      mutStrip.classList.remove('hidden');
+      const first = matches[0];
+      const links = first.sisters
+        .slice(0, 4)
+        .map(
+          (s) =>
+            `<button type="button" class="hafiz-sister-chip" data-jump-surah="${s.surah}" data-jump-ayah="${s.ayah}">${escapeHtml(s.tr)}</button>`
+        )
+        .join('');
+      mutStrip.innerHTML = `<span class="hafiz-strip-title" title="${escapeHtml(first.note)}">⇄ Müteşâbih (<span class="hafiz-tajweed-ar" dir="rtl" lang="ar">${escapeHtml(first.label)}</span>):</span>${links}`;
+    }
+  }
+
+  // SRS & Daily Goal Drawer
+  const srsBox = document.getElementById('hafizSrsBox');
+  if (srsBox) {
+    if (!hafizExtrasState.srsOpen) {
+      srsBox.classList.add('hidden');
+    } else {
+      srsBox.classList.remove('hidden');
+      const curEntry = getSrsEntry(key);
+      const dueHtml = dueItems.length
+        ? dueItems
+            .slice(0, 8)
+            .map(
+              (d) =>
+                `<button type="button" class="hafiz-sister-chip" data-jump-surah="${d.surahNumber}" data-jump-ayah="${d.ayahInSurah}">${escapeHtml(d.surahName || d.surahNumber)} ${d.ayahInSurah}</button>`
+            )
+            .join('')
+        : `<span style="color:var(--ink-muted)">Bugün bekleyen tekrar yok.</span>`;
+      const goalChips = [3, 5, 10, 20]
+        .map(
+          (n) =>
+            `<button type="button" class="hafiz-chunk-chip${goal.dailyTarget === n ? ' active' : ''}" data-goal-target="${n}">${n}</button>`
+        )
+        .join('');
+      srsBox.innerHTML = `
+        <div class="hafiz-srs-row">
+          <strong>Bu Ayeti (${escapeHtml(key)}) İşaretle${curEntry ? ` · (${curEntry.intervalDays}g)` : ''}:</strong>
+          <div class="hafiz-srs-ratings">
+            <button type="button" class="srs-rate-btn" data-srs-rate="hard">Zor (1g)</button>
+            <button type="button" class="srs-rate-btn" data-srs-rate="medium">Orta (3g+)</button>
+            <button type="button" class="srs-rate-btn" data-srs-rate="easy">Sağlam (7g+)</button>
+          </div>
+        </div>
+        <div class="hafiz-srs-row">
+          <span><strong>📅 Bugün Tekrar (${dueItems.length}):</strong></span>
+          <div class="hafiz-due-list">${dueHtml}</div>
+        </div>
+        <div class="hafiz-srs-row">
+          <span><strong>🔥 Günlük Hedef:</strong> ${goal.completedToday}/${goal.dailyTarget} ayet · Seri: ${goal.streak} gün</span>
+          <div class="hafiz-due-list">${goalChips}</div>
+        </div>
+        <div class="hafiz-goal-track"><div class="hafiz-goal-fill" style="width:${goal.pct}%"></div></div>
+      `;
+    }
+  }
+}
+
 function renderHafizAiResultBox(stats) {
   const box = document.getElementById('hafizAiResultBox');
   if (!box) return;
@@ -1227,6 +1571,7 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
     aiEvalBtn.textContent = stats.isEvaluatingAi ? '⏳ Analiz ediliyor...' : '✨ Fem-i Muhsin';
   }
   renderHafizAiResultBox(stats);
+  syncHafizExtrasUI();
 
   if (dom.hafizTargetBadge) {
     if (stats.completed) {
@@ -2716,17 +3061,41 @@ function renderVerses() {
       ayahs: data.ayahs
     };
     const layers = state.prefs.layers || { arabic: true, meal: true, tafsir: true };
-    const surahNum = pageObj.ayahs?.[0]?.surahNumber || state.currentSurahNumber || 1;
+    const pageAyahs = Array.isArray(pageObj.ayahs) ? pageObj.ayahs : [];
+    const firstAyah = pageAyahs[0];
+    const surahNum = firstAyah?.surahNumber || state.currentSurahNumber || 1;
+    const defaultAyahNum = firstAyah?.numberInSurah || 1;
     const sMeta = getSurahMeta(surahNum);
     const src = getTafsirSource('elmalili-azim');
+    if (
+      !state.tafsirFocus ||
+      state.tafsirFocus.surah !== surahNum ||
+      !pageAyahs.some((a) => a.surahNumber === surahNum && a.numberInSurah === state.tafsirFocus.ayah)
+    ) {
+      state.tafsirFocus = { surah: surahNum, ayah: defaultAyahNum };
+    }
+    const activeAyah = state.tafsirFocus.ayah;
+    const curScope = state.tafsirScope || 'ayah';
     const embeddedTafsirHtml = `
       <section class="embedded-tafsir-col" aria-label="${escapeHtml(sMeta.tr)} Suresi Tefsiri">
         <div class="herkul-meal-header">
-          <h2 class="herkul-meal-title">Tefsir · ${escapeHtml(sMeta.tr)}</h2>
+          <h2 class="herkul-meal-title">Tefsir · ${escapeHtml(sMeta.tr)} <span id="embeddedTafsirAyahTag">${curScope === 'ayah' ? `(${activeAyah})` : ''}</span></h2>
           <span class="herkul-meal-badge">${escapeHtml(src.shortName)}</span>
         </div>
+        <div class="tafsir-scope-bar">
+          <div class="tafsir-scope-chips" role="tablist" aria-label="Tefsir kapsamı">
+            <button type="button" class="tafsir-scope-chip${curScope === 'ayah' ? ' active' : ''}" data-tafsir-scope="ayah">Bu Ayet</button>
+            <button type="button" class="tafsir-scope-chip${curScope === 'page' ? ' active' : ''}" data-tafsir-scope="page">Bu Sayfa</button>
+            <button type="button" class="tafsir-scope-chip${curScope === 'surah' ? ' active' : ''}" data-tafsir-scope="surah">Tüm Sure</button>
+          </div>
+          <div class="tafsir-ayah-stepper" id="embeddedTafsirStepper">
+            <button type="button" class="tafsir-step-btn" data-tafsir-step="-1" title="Önceki ayet" aria-label="Önceki ayet">‹</button>
+            <span id="embeddedTafsirKeyLabel">${surahNum}:${activeAyah}</span>
+            <button type="button" class="tafsir-step-btn" data-tafsir-step="1" title="Sonraki ayet" aria-label="Sonraki ayet">›</button>
+          </div>
+        </div>
         <div class="embedded-tafsir-search-row">
-          <input type="search" id="embeddedTafsirSearch" class="tafsir-search-input embedded-tafsir-search" placeholder="Tefsirde ara..." aria-label="Tefsirde ara" />
+          <input type="search" id="embeddedTafsirSearch" class="tafsir-search-input embedded-tafsir-search" placeholder="Bu tefsirde ara..." aria-label="Tefsirde ara" />
           <span class="tafsir-search-count hidden" id="embeddedTafsirCount" aria-live="polite"></span>
           <button type="button" class="tafsir-search-clear-btn hidden" id="embeddedTafsirClearBtn" title="Aramayı temizle" aria-label="Tefsir aramasını temizle">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2752,7 +3121,7 @@ function renderVerses() {
       const mealHtml = buildHerkulMealColumnHtml(pageObj);
       dom.versesContent.innerHTML = `<div class="herkul-split">${embeddedTafsirHtml}${mealHtml}</div>`;
     }
-    hydrateEmbeddedTafsir(surahNum);
+    hydrateEmbeddedTafsir(surahNum, pageAyahs);
   } else if (mode === 'meal-only') {
     const pageObj = state.currentPages[0] || {
       pageNumber: state.currentPageNumber,
@@ -2778,7 +3147,7 @@ function renderVerses() {
   }
 }
 
-async function hydrateEmbeddedTafsir(surahNum) {
+async function hydrateEmbeddedTafsir(surahNum, pageAyahs = []) {
   if (state.tafsirController) state.tafsirController.abort();
   state.tafsirController = new AbortController();
   try {
@@ -2787,11 +3156,48 @@ async function hydrateEmbeddedTafsir(surahNum) {
     const searchEl = document.getElementById('embeddedTafsirSearch');
     const clearBtn = document.getElementById('embeddedTafsirClearBtn');
     const countEl = document.getElementById('embeddedTafsirCount');
+    const keyLabel = document.getElementById('embeddedTafsirKeyLabel');
+    const ayahTag = document.getElementById('embeddedTafsirAyahTag');
+    const sectionEl = bodyEl?.closest('.embedded-tafsir-col');
     if (!bodyEl) return;
 
-    const updateSearch = () => {
+    const sMeta = getSurahMeta(surahNum);
+    const maxAyah = sMeta?.ayahCount || 286;
+    const sameSurahPageAyahs = pageAyahs.filter((a) => a.surahNumber === surahNum).map((a) => a.numberInSurah);
+    const pageStart = sameSurahPageAyahs.length ? Math.min(...sameSurahPageAyahs) : 1;
+    const pageEnd = sameSurahPageAyahs.length ? Math.max(...sameSurahPageAyahs) : maxAyah;
+
+    const renderScoped = () => {
+      const scope = state.tafsirScope || 'ayah';
+      const curAyah = Math.max(1, Math.min(maxAyah, state.tafsirFocus?.ayah || pageStart));
       const q = (searchEl?.value || '').trim();
-      bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, q);
+
+      let targetParas = result.paragraphs;
+      let matchedLabel = '';
+      if (scope === 'ayah') {
+        const f = filterTafsirByAyah(result.paragraphs, curAyah);
+        targetParas = f.paragraphs;
+        matchedLabel = f.matchedLabel;
+      } else if (scope === 'page') {
+        const f = filterTafsirByAyahRange(result.paragraphs, pageStart, pageEnd);
+        targetParas = f.paragraphs;
+        matchedLabel = f.matchedLabel;
+      }
+
+      if (keyLabel) keyLabel.textContent = `${surahNum}:${curAyah}`;
+      if (ayahTag) ayahTag.textContent = scope === 'ayah' ? `(${curAyah})` : scope === 'page' ? `(${pageStart}–${pageEnd})` : '';
+      sectionEl?.querySelectorAll('[data-tafsir-scope]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tafsirScope === scope);
+      });
+      const stepper = document.getElementById('embeddedTafsirStepper');
+      if (stepper) stepper.classList.toggle('hidden', scope !== 'ayah');
+
+      const badgeHtml =
+        scope !== 'surah' && matchedLabel
+          ? `<div class="tafsir-matched-badge">📖 Gösterilen: ${escapeHtml(matchedLabel)}</div>`
+          : '';
+      bodyEl.innerHTML = `${badgeHtml}${renderTafsirParagraphsHtml(targetParas, q)}`;
+
       if (clearBtn) clearBtn.classList.toggle('hidden', !q);
       if (countEl) {
         if (!q) {
@@ -2805,14 +3211,32 @@ async function hydrateEmbeddedTafsir(surahNum) {
       }
     };
 
-    bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, '');
-    searchEl?.addEventListener('input', updateSearch);
+    state._refreshEmbeddedTafsir = renderScoped;
+    renderScoped();
+
+    sectionEl?.querySelectorAll('[data-tafsir-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tafsirScope = btn.dataset.tafsirScope;
+        renderScoped();
+      });
+    });
+
+    sectionEl?.querySelectorAll('[data-tafsir-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const delta = Number(btn.dataset.tafsirStep) || 0;
+        const next = Math.max(1, Math.min(maxAyah, (state.tafsirFocus?.ayah || pageStart) + delta));
+        state.tafsirFocus = { surah: surahNum, ayah: next };
+        renderScoped();
+      });
+    });
+
+    searchEl?.addEventListener('input', renderScoped);
     clearBtn?.addEventListener('click', () => {
       if (searchEl) {
         searchEl.value = '';
         searchEl.focus();
       }
-      updateSearch();
+      renderScoped();
     });
   } catch (err) {
     if (err?.name === 'AbortError') return;
@@ -3049,6 +3473,15 @@ function handleActiveAyahChange(item, idx) {
   state.lastPlayingWordIdx = 0;
   updateTrackSummaryLabel();
   saveLastRead(item.page || state.currentPageNumber, item.surahNumber, item.ayahInSurah);
+  if (
+    state.tafsirFocus?.surah === item.surahNumber &&
+    state.tafsirFocus?.ayah !== item.ayahInSurah
+  ) {
+    state.tafsirFocus = { surah: item.surahNumber, ayah: item.ayahInSurah };
+    if (typeof state._refreshEmbeddedTafsir === 'function') {
+      state._refreshEmbeddedTafsir();
+    }
+  }
   highlightPlayingAyah();
   const visibleIdx = getVisibleAyahIndexForItem(item);
   if (visibleIdx >= 0) {
@@ -4115,6 +4548,109 @@ function bindEvents() {
     if (e.target.closest('[data-close-ai-box]')) {
       hafizlik.clearAiEvaluation();
     }
+  });
+
+  document.getElementById('hafizTalimBtn')?.addEventListener('click', () => {
+    if (hafizExtrasState.talimActive) {
+      stopTalimLoop();
+      return;
+    }
+    const { idx } = getActiveHafizAyahInfo();
+    startTalimForAyah(idx);
+  });
+
+  document.getElementById('hafizTalimBar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-talim-action]');
+    if (!btn) return;
+    const act = btn.dataset.talimAction;
+    if (act === 'stop') {
+      stopTalimLoop();
+    } else if (act === 'finish-rec') {
+      finishTalimRecordingAndPlay();
+    } else if (act === 'repeat') {
+      startTalimForAyah(hafizExtrasState.talimAyahIdx);
+    } else if (act === 'compare') {
+      document.getElementById('hafizCompareBtn')?.click();
+    } else if (act === 'next') {
+      const nextIdx = Math.min(
+        (state.currentData?.ayahs?.length || 1) - 1,
+        hafizExtrasState.talimAyahIdx + 1
+      );
+      startTalimForAyah(nextIdx);
+    }
+  });
+
+  document.getElementById('hafizChainBtn')?.addEventListener('click', () => {
+    toggleChainMode();
+  });
+
+  document.getElementById('hafizFadeBtn')?.addEventListener('click', () => {
+    hafizExtrasState.fadeStepIdx = (hafizExtrasState.fadeStepIdx + 1) % FADE_STEPS.length;
+    const nextStep = FADE_STEPS[hafizExtrasState.fadeStepIdx];
+    hafizlik.setMaskMode(nextStep.id);
+    syncHafizExtrasUI();
+    showToast(`Silinerek Ezberleme: ${nextStep.label}`);
+  });
+
+  const toggleSrsBox = () => {
+    hafizExtrasState.srsOpen = !hafizExtrasState.srsOpen;
+    syncHafizExtrasUI();
+  };
+  document.getElementById('hafizSrsToggleBtn')?.addEventListener('click', toggleSrsBox);
+  document.getElementById('hafizGoalBadgeBtn')?.addEventListener('click', toggleSrsBox);
+
+  document.getElementById('hafizChunkStrip')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-chunk-idx]');
+    if (!chip) return;
+    hafizExtrasState.activeChunkIdx = chip.dataset.chunkIdx === 'all' ? null : Number(chip.dataset.chunkIdx);
+    syncHafizExtrasUI();
+  });
+
+  const handleSisterJump = (e) => {
+    const btn = e.target.closest('[data-jump-surah]');
+    if (!btn) return;
+    const s = Number(btn.dataset.jumpSurah);
+    const a = Number(btn.dataset.jumpAyah);
+    if (s && a) {
+      state.tafsirFocus = { surah: s, ayah: a };
+      if (typeof jumpToSurahAyah === 'function') {
+        jumpToSurahAyah(s, a);
+      } else {
+        loadSurah(s, a);
+      }
+    }
+  };
+  document.getElementById('hafizMutashabihStrip')?.addEventListener('click', handleSisterJump);
+
+  document.getElementById('hafizSrsBox')?.addEventListener('click', (e) => {
+    const rateBtn = e.target.closest('[data-srs-rate]');
+    if (rateBtn) {
+      const { ayahObj, key } = getActiveHafizAyahInfo();
+      if (!ayahObj) return;
+      const meta = getSurahMeta(ayahObj.surahNumber);
+      const entry = recordSrsRating(
+        key,
+        {
+          surahNumber: ayahObj.surahNumber,
+          ayahInSurah: ayahObj.numberInSurah,
+          page: ayahObj.page || state.currentPageNumber,
+          surahName: meta?.tr || ''
+        },
+        rateBtn.dataset.srsRate
+      );
+      recordGoalProgress(key);
+      syncHafizExtrasUI();
+      if (entry) showToast(`Kaydedildi (${key}) · Sonraki tekrar: ${entry.intervalDays} gün sonra.`);
+      return;
+    }
+    const goalBtn = e.target.closest('[data-goal-target]');
+    if (goalBtn) {
+      setDailyTarget(Number(goalBtn.dataset.goalTarget));
+      syncHafizExtrasUI();
+      showToast(`Günlük hedef ${goalBtn.dataset.goalTarget} ayet olarak ayarlandı.`);
+      return;
+    }
+    handleSisterJump(e);
   });
 
   document.getElementById('hafizAcousticBtn')?.addEventListener('click', () => {

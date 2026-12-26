@@ -13,7 +13,7 @@
  * 6) Ses Kaydı & Kari Kıyaslama (MediaRecorder)
  */
 
-import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226m';
+import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226n';
 
 const ISTIAZE_WORDS = new Set(['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم']);
 const BESMELE_SEQ = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
@@ -377,7 +377,7 @@ export class HafizlikController {
   }
 
   setMaskMode(mode) {
-    if (['all-hidden', 'first-word', 'visible'].includes(mode)) {
+    if (['all-hidden', 'first-word', 'every-other', 'visible'].includes(mode)) {
       this.maskMode = mode;
       this._emitUpdate();
     }

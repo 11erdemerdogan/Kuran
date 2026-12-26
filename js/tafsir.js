@@ -60,12 +60,16 @@ function parseTafsirMarkdown(rawText) {
       continue;
     }
 
-    // Ayet / bölüm numarası ile başlayan paragrafları işaretle (ör. "1-", "2-5-", "15.")
-    const numMatch = joined.match(/^(\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\s*[-–.)]\s+(.*)$/u);
+    // Ayet / bölüm numarası ile başlayan paragrafları işaretle (ör. "1-", "2-5-", "1 42-")
+    const numMatch = joined.match(/^(\d(?:\s*\d){0,2}(?:\s*[-–]\s*\d(?:\s*\d){0,2})?)\s*[-–.)]\s+(.*)$/u);
     if (numMatch) {
+      const cleanBadge = numMatch[1].replace(/\s+/g, '');
+      const rangeParts = cleanBadge.split(/[-–]/).map((n) => parseInt(n, 10)).filter((n) => Number.isFinite(n) && n > 0);
       paragraphs.push({
         type: 'numbered',
-        badge: numMatch[1].replace(/\s+/g, ''),
+        badge: cleanBadge,
+        rangeStart: rangeParts[0] || null,
+        rangeEnd: rangeParts[1] || rangeParts[0] || null,
         text: numMatch[2]
       });
     } else if (joined.length < 95 && !/[.!?]$/.test(joined) && !joined.includes(',')) {
@@ -76,6 +80,65 @@ function parseTafsirMarkdown(rawText) {
   }
 
   return paragraphs;
+}
+
+/**
+ * Verilen ayet numarasına (veya ayet aralığına) ait tefsir bölümünü döndürür.
+ * Örn: Bakara 146 seçildiğinde bütün sureyi değil, yalnızca 146'nın bulunduğu bölümü gösterir.
+ */
+export function filterTafsirByAyahRange(paragraphs, startAyah, endAyah = startAyah) {
+  const s = Math.max(1, Number(startAyah) || 1);
+  const e = Math.max(s, Number(endAyah) || s);
+  if (!Array.isArray(paragraphs) || !paragraphs.length) {
+    return { paragraphs: [], matchedLabel: '' };
+  }
+
+  const sections = [];
+  let current = { start: 1, end: 1, label: '', items: [], explicit: false };
+  for (const p of paragraphs) {
+    if (p.type === 'numbered' && p.rangeStart) {
+      if (current.items.length) sections.push(current);
+      current = {
+        start: p.rangeStart,
+        end: p.rangeEnd || p.rangeStart,
+        label: p.badge,
+        items: [p],
+        explicit: true
+      };
+    } else {
+      current.items.push(p);
+    }
+  }
+  if (current.items.length) sections.push(current);
+
+  const explicitSections = sections.filter((sec) => sec.explicit);
+  if (!explicitSections.length) {
+    return { paragraphs, matchedLabel: '' };
+  }
+
+  let matched = explicitSections.filter((sec) => sec.start <= e && sec.end >= s);
+  if (!matched.length) {
+    let fallback = null;
+    for (const sec of explicitSections) {
+      if (sec.start <= s) fallback = sec;
+      else break;
+    }
+    if (!fallback) fallback = explicitSections[0];
+    matched = [fallback];
+  }
+
+  const targetStart = matched[0].start;
+  const targetEnd = matched[matched.length - 1].end;
+  const collected = [];
+  for (const sec of matched) {
+    collected.push(...sec.items);
+  }
+  const label = targetStart === targetEnd ? `${targetStart}. Ayet` : `${targetStart}–${targetEnd}. Ayetler`;
+  return { paragraphs: collected, matchedLabel: label };
+}
+
+export function filterTafsirByAyah(paragraphs, ayahNumber) {
+  return filterTafsirByAyahRange(paragraphs, ayahNumber, ayahNumber);
 }
 
 export async function fetchSurahTafsir(surahNumber, tafsirId = 'elmalili-azim', signal) {

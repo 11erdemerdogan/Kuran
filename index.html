@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226m" />
+  <link rel="stylesheet" href="css/styles.css?v=20261226n" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -483,6 +483,11 @@
             <button type="button" class="hafiz-voice-btn hidden" id="hafizCompareBtn" title="Önce seçili karinin okunuşunu, hemen ardından kendi kaydınızı çalarak kıyaslayın">⇄ Kıyasla</button>
             <button type="button" class="hafiz-voice-btn hidden" id="hafizAcousticBtn" title="Ücretsiz Web Audio dalga formu, med/süre, tempo ve duraklama analizi aç">〰 Analiz</button>
             <button type="button" class="hafiz-voice-btn hidden" id="hafizAiEvalBtn" title="İsteğe bağlı Fem-i Muhsin (AI) servisi tanımlıysa kaydınızı detaylı analiz eder">✨ Fem-i Muhsin</button>
+            <button type="button" class="hafiz-voice-btn" id="hafizTalimBtn" title="3 adımlı talim döngüsü: Kari okur → Sesin kaydedilir → Kendini dinlersin">🎧 Talim</button>
+            <button type="button" class="hafiz-voice-btn" id="hafizChainBtn" title="Kademeli ayet bağlama (Zincir usulü: 1 → 2 → 1+2 → 3 → 1+2+3)">🔗 Zincir</button>
+            <button type="button" class="hafiz-voice-btn" id="hafizFadeBtn" title="Silinerek ezberleme: Tam → Yarı → İlk Kelime → Kapalı">🌫 Kademe</button>
+            <button type="button" class="hafiz-voice-btn" id="hafizSrsToggleBtn" title="Aralıklı tekrar (Zor/Orta/Sağlam) ve günlük hedef paneli">📅 Tekrar <span id="hafizSrsDueCount">0</span></button>
+            <button type="button" class="hafiz-voice-btn" id="hafizGoalBadgeBtn" title="Günlük ezber hedefi ve seri takibi">🔥 <span id="hafizGoalText">0/5</span></button>
           </div>
         </div>
 
@@ -491,7 +496,11 @@
           <p>Ücretsiz canlı takip metin tabanlı ses tanıma (Web Speech API) kullanır; <em>mahreç, med ve ince hareke</em> hatalarını tek başına ölçemez. Kaydınızı alıp <strong>〰 Analiz</strong> ile ücretsiz olarak kari dalga formu, süre/med akışı, duraklamalar ve 0.75x/0.5x yavaşlatma ile kıyaslayabilirsiniz.</p>
         </details>
 
+        <div class="hafiz-talim-bar hidden" id="hafizTalimBar" aria-live="polite"></div>
         <div class="hafiz-tajweed-strip hidden" id="hafizTajweedStrip" aria-live="polite"></div>
+        <div class="hafiz-chunk-strip hidden" id="hafizChunkStrip" aria-live="polite"></div>
+        <div class="hafiz-mutashabih-strip hidden" id="hafizMutashabihStrip" aria-live="polite"></div>
+        <div class="hafiz-srs-box hidden" id="hafizSrsBox" aria-live="polite"></div>
         <div class="hafiz-mistake-strip hidden" id="hafizMistakeStrip" aria-live="polite"></div>
         <div class="hafiz-acoustic-box hidden" id="hafizAcousticBox" aria-live="polite"></div>
         <div class="hafiz-ai-result-box hidden" id="hafizAiResultBox" aria-live="polite"></div>
@@ -1148,6 +1157,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261226m"></script>
+  <script type="module" src="js/app.js?v=20261226n"></script>
 </body>
 </html>
