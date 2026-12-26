@@ -8,15 +8,16 @@
 
 import {
   SURAHS,
+  RECITERS,
   getSurahMeta,
   getReciterById,
   getTranslationName,
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261227c';
-import { fetchSurah } from './api.js?v=20261227c';
-import { buildAudioCandidates } from './player.js?v=20261227c';
+} from './data.js?v=20261227d';
+import { fetchSurah } from './api.js?v=20261227d';
+import { buildAudioCandidates } from './player.js?v=20261227d';
 
 const THEMES = {
   krem: {
@@ -196,6 +197,7 @@ export class ClipStudio {
     this.layoutModeSel = document.getElementById('clipLayoutMode');
     this.okCheck = document.getElementById('clipShowOk');
     this.mealCheck = document.getElementById('clipShowMeal');
+    this.reciterSel = document.getElementById('clipReciterSelect');
     this.reciterLabel = document.getElementById('clipReciterInfo');
     this.canvas = document.getElementById('clipPreviewCanvas');
     this.statusEl = document.getElementById('clipStatusText');
@@ -215,7 +217,28 @@ export class ClipStudio {
     this.lastBlobUrl = null;
 
     this._populateSurahSelect();
+    this._populateReciterSelect();
     this._bind();
+  }
+
+  _populateReciterSelect() {
+    if (!this.reciterSel) return;
+    this.reciterSel.innerHTML = RECITERS
+      .map((r) => `<option value="${r.id}">${r.name}</option>`)
+      .join('');
+  }
+
+  _getActiveReciterId() {
+    return this.reciterSel?.value || this.getContext().reciterId || RECITERS[0]?.id;
+  }
+
+  _syncReciterLabel() {
+    const ctx = this.getContext();
+    const reciter = getReciterById(this._getActiveReciterId());
+    const mealName = getTranslationName(ctx.translationId).replace(' (Varsayılan)', '');
+    if (this.reciterLabel) {
+      this.reciterLabel.textContent = `Kari: ${reciter?.name || 'Seçili Kari'} · Meal: ${mealName}`;
+    }
   }
 
   _normalizeTr(str) {
@@ -433,6 +456,7 @@ export class ClipStudio {
         eIdx = sIdx;
         this.endSel.value = String(eIdx);
       }
+      this._syncReciterLabel();
       const count = eIdx - sIdx + 1;
       if (!this.isRecording && this.statusEl) {
         this.statusEl.textContent = `${count} ayet seçili. Klibi oluşturmak için aşağıdaki düğmeye basın.`;
@@ -440,7 +464,7 @@ export class ClipStudio {
       this.renderPreviewFrame();
     };
 
-    [this.startSel, this.endSel, this.formatSel, this.themeSel, this.layoutModeSel, this.okCheck, this.mealCheck].forEach((el) => {
+    [this.reciterSel, this.startSel, this.endSel, this.formatSel, this.themeSel, this.layoutModeSel, this.okCheck, this.mealCheck].forEach((el) => {
       el?.addEventListener('change', onOptChange);
     });
 
@@ -494,11 +518,10 @@ export class ClipStudio {
     const ayahNum = targetAyahObj?.numberInSurah || 1;
 
     this.ayahs = list;
-    const reciter = getReciterById(ctx.reciterId);
-    const mealName = getTranslationName(ctx.translationId).replace(' (Varsayılan)', '');
-    if (this.reciterLabel) {
-      this.reciterLabel.textContent = `Kari: ${reciter?.name || 'Seçili Kari'} · Meal: ${mealName}`;
+    if (this.reciterSel && ctx.reciterId) {
+      this.reciterSel.value = ctx.reciterId;
     }
+    this._syncReciterLabel();
 
     if (this.surahSel) this.surahSel.value = String(surahNum);
     if (list.length) {
@@ -534,7 +557,7 @@ export class ClipStudio {
     const showMeal = Boolean(this.mealCheck?.checked);
     const ctxInfo = this.getContext();
     const mealName = getTranslationName(ctxInfo.translationId).replace(' (Varsayılan)', '');
-    const reciter = getReciterById(ctxInfo.reciterId);
+    const reciter = getReciterById(this._getActiveReciterId());
 
     const canvas = this.canvas;
     if (canvas.width !== fmt.w || canvas.height !== fmt.h) {
@@ -704,7 +727,7 @@ export class ClipStudio {
     const showMeal = Boolean(this.mealCheck?.checked);
     const ctxInfo = this.getContext();
     const mealName = getTranslationName(ctxInfo.translationId).replace(' (Varsayılan)', '');
-    const reciter = getReciterById(ctxInfo.reciterId);
+    const reciter = getReciterById(this._getActiveReciterId());
 
     const canvas = this.canvas;
     if (canvas.width !== fmt.w || canvas.height !== fmt.h) {
@@ -964,7 +987,7 @@ export class ClipStudio {
     this.progressFill.style.width = '5%';
 
     const ctxInfo = this.getContext();
-    const reciter = getReciterById(ctxInfo.reciterId);
+    const reciter = getReciterById(this._getActiveReciterId());
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const audioCtx = new AudioCtx();
