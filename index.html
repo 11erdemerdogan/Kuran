@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261226y" />
+  <link rel="stylesheet" href="css/styles.css?v=20261226z" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -821,14 +821,18 @@
   <div class="mushaf-inspector hidden" id="mushafInspector" role="region" aria-label="Seçili ayet meali">
     <div class="inspector-head">
       <span class="inspector-ref" id="inspectorRef">Fâtiha · 1. Ayet</span>
-      <div class="inspector-actions">
-        <button type="button" class="mini-pill-btn" id="inspectorPlayBtn">▶ Dinle</button>
-        <button type="button" class="mini-pill-btn" id="inspectorSelectBtn">☑ Tekrar Listesi</button>
-        <button type="button" class="mini-pill-btn" id="inspectorTafsirBtn">📖 Tefsir</button>
-        <button type="button" class="mini-pill-btn" id="inspectorClipBtn">🎬 Klip</button>
-        <button type="button" class="mini-pill-btn" id="inspectorBookmarkBtn">★ Yer İmi</button>
-        <button type="button" class="icon-btn-sm" id="inspectorCloseBtn" aria-label="Kapat">✕</button>
-      </div>
+      <button type="button" class="icon-btn-sm inspector-close-btn" id="inspectorCloseBtn" aria-label="Kapat">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="inspector-actions">
+      <button type="button" class="mini-pill-btn" id="inspectorPlayBtn">▶ Dinle</button>
+      <button type="button" class="mini-pill-btn" id="inspectorSelectBtn">☑ Tekrar Listesi</button>
+      <button type="button" class="mini-pill-btn" id="inspectorTafsirBtn">📖 Tefsir</button>
+      <button type="button" class="mini-pill-btn" id="inspectorClipBtn">🎬 Klip</button>
+      <button type="button" class="mini-pill-btn" id="inspectorBookmarkBtn">★ Yer İmi</button>
     </div>
     <div class="inspector-source-bar" role="group" aria-label="Meal veya tefsir seçimi">
       <div class="inspector-mode-tabs">
@@ -1219,6 +1223,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261226y"></script>
+  <script type="module" src="js/app.js?v=20261226z"></script>
 </body>
 </html>

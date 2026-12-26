@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226y';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226z';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226y';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261226y';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226y';
-import { HafizlikController } from './hafizlik.js?v=20261226y';
-import { ClipStudio } from './clip.js?v=20261226y';
-import { MealAudioController } from './mealAudio.js?v=20261226y';
+} from './data.js?v=20261226z';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261226z';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226z';
+import { HafizlikController } from './hafizlik.js?v=20261226z';
+import { ClipStudio } from './clip.js?v=20261226z';
+import { MealAudioController } from './mealAudio.js?v=20261226z';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261226y';
+} from './tafsir.js?v=20261226z';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226y';
+} from './audioCompare.js?v=20261226z';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261226y';
+} from './hafizTools.js?v=20261226z';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3611,6 +3611,21 @@ async function renderInspectorContent() {
   }
 }
 
+function syncInspectorBottomOffset() {
+  if (!dom.mushafInspector) return;
+  const collapsed = document.body.classList.contains('player-collapsed');
+  const activeBar = collapsed ? document.getElementById('playerMiniPill') : dom.audioPlayer;
+  if (activeBar && activeBar.offsetParent !== null) {
+    const rect = activeBar.getBoundingClientRect();
+    const gap = Math.max(0, window.innerHeight - rect.top) + 10;
+    if (collapsed) {
+      dom.mushafInspector.style.setProperty('--inspector-bottom-collapsed', `${Math.round(gap)}px`);
+    } else {
+      dom.mushafInspector.style.setProperty('--inspector-bottom', `${Math.round(gap)}px`);
+    }
+  }
+}
+
 function openMushafInspector(index) {
   if (!state.currentData) return;
   const ayah = state.currentData.ayahs[index];
@@ -3629,6 +3644,7 @@ function openMushafInspector(index) {
 
   syncInspectorSourceControls();
   renderInspectorContent();
+  syncInspectorBottomOffset();
 
   const saved = isBookmarked(ayah.surahNumber, ayah.numberInSurah);
   dom.inspectorBookmarkBtn.textContent = saved ? '★ Kaydedildi' : '★ Yer İmi';
@@ -4645,7 +4661,20 @@ function bindEvents() {
         state.prefs.viewMode === 'mushaf-double' ||
         state.prefs.viewMode === 'arabic-only'
       ) {
-        openMushafInspector(idx);
+        // If a reciter is already playing, tapping another ayah jumps audio straight to it!
+        if (player.isPlaying && !player._isYouTubeActive()) {
+          playVisibleAyahIndex(idx);
+          if (dom.mushafInspector && !dom.mushafInspector.classList.contains('hidden')) {
+            openMushafInspector(idx);
+          } else {
+            const targetAyah = state.currentData?.ayahs?.[idx];
+            if (targetAyah) {
+              showToast(`${targetAyah.surahNumber}:${targetAyah.numberInSurah} ayetine geçildi`);
+            }
+          }
+        } else {
+          openMushafInspector(idx);
+        }
       } else {
         playVisibleAyahIndex(idx);
       }
