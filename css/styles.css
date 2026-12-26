@@ -2640,6 +2640,34 @@ input[type="range"] {
   text-align: center;
 }
 
+.player-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+  white-space: nowrap;
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+
+.player-sync-badge.is-exact {
+  background: rgba(20, 108, 83, 0.12);
+  color: var(--accent);
+  border-color: rgba(20, 108, 83, 0.28);
+}
+
+.player-sync-badge.is-estimated {
+  background: rgba(217, 119, 6, 0.15);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.38);
+}
+
 .player-collapse-btn {
   border: 1px solid var(--border);
   background: var(--bg-surface-soft);

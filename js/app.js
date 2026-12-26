@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261220k';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226e';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,13 +25,13 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261224c';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261224c';
-import { RecitationPlayer } from './player.js?v=20261224c';
-import { HafizlikController } from './hafizlik.js?v=20261224b';
-import { ClipStudio } from './clip.js?v=20261220u';
-import { MealAudioController } from './mealAudio.js?v=20261220v';
-import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261220';
+} from './data.js?v=20261226e';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226e';
+import { RecitationPlayer } from './player.js?v=20261226e';
+import { HafizlikController } from './hafizlik.js?v=20261226e';
+import { ClipStudio } from './clip.js?v=20261226e';
+import { MealAudioController } from './mealAudio.js?v=20261226e';
+import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226e';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -2612,7 +2612,7 @@ function renderAyahListView(data) {
               ${ayah.sajda ? `<span class="ayah-sajdah-pill">Secde Ayeti</span>` : ''}
             </div>
             <div class="ayah-actions">
-              <button type="button" class="ayah-action-btn" data-play-index="${idx}" title="Bu ayetten itibaren dinle">
+              <button type="button" class="ayah-action-btn" data-play-index="${idx}" data-ayah-key="${ayah.surahNumber}:${ayah.numberInSurah}" title="Bu ayetten itibaren dinle">
                 <span class="play-btn-content">▶ Dinle</span>
               </button>
               <button type="button" class="ayah-action-btn${saved ? ' bookmarked' : ''}" data-bookmark-surah="${ayah.surahNumber}" data-bookmark-ayah="${ayah.numberInSurah}" data-bookmark-page="${ayah.page}" aria-pressed="${saved}" title="Yer imi ekle/kaldır">
@@ -2733,7 +2733,8 @@ function highlightPlayingAyah() {
   const mealRow = document.getElementById(`meal-row-${activeItem.surahNumber}-${activeItem.ayahInSurah}`);
   if (mealRow && player.isPlaying) mealRow.classList.add('playing');
 
-  const activeBtn = document.querySelector(`[data-play-index="${player.currentIndex}"]`);
+  const activeKey = `${activeItem.surahNumber}:${activeItem.ayahInSurah}`;
+  const activeBtn = document.querySelector(`[data-ayah-key="${activeKey}"]`);
   if (activeBtn && player.isPlaying) {
     activeBtn.classList.add('is-playing');
     const content = activeBtn.querySelector('.play-btn-content');
@@ -2858,6 +2859,34 @@ function updatePlayerUI(pState) {
     const shownVol = pState.isMuted ? 0 : (pState.volume ?? 1);
     dom.playerVolumeSlider.value = String(shownVol);
     if (dom.playerVolumePct) dom.playerVolumePct.textContent = `${Math.round(shownVol * 100)}%`;
+  }
+
+  const syncBadge = document.getElementById('playerSyncBadge');
+  if (syncBadge) {
+    const src = pState.syncSource || (pState.isExactWordSync ? 'exact-segment' : 'estimated');
+    if (pState.isCustomMode) {
+      syncBadge.classList.add('hidden');
+    } else if (src === 'exact-segment') {
+      syncBadge.classList.remove('hidden', 'is-estimated');
+      syncBadge.classList.add('is-exact');
+      syncBadge.textContent = 'Gerçek senkron';
+      syncBadge.title = 'QuranCDN milisaniye hassasiyetli kelime segmenti aktif';
+    } else if (src === 'ayah-timing') {
+      syncBadge.classList.remove('hidden', 'is-estimated');
+      syncBadge.classList.add('is-exact');
+      syncBadge.textContent = 'Ayet zamanlı';
+      syncBadge.title = 'MP3Quran gerçek ayet başlangıç/bitiş zamanlaması (kelime geçişi tahmini)';
+    } else if (src === 'envelope') {
+      syncBadge.classList.remove('hidden', 'is-exact');
+      syncBadge.classList.add('is-estimated');
+      syncBadge.textContent = 'Ses zarfı';
+      syncBadge.title = 'Gerçek konuşma enerjisine göre yaklaşık kelime takibi';
+    } else {
+      syncBadge.classList.remove('hidden', 'is-exact');
+      syncBadge.classList.add('is-estimated');
+      syncBadge.textContent = 'Tahmini senkron';
+      syncBadge.title = 'Kelime segment API verisi bulunamadı — fonetik ağırlıklı tahmini senkron çalışıyor';
+    }
   }
 
   highlightPlayingAyah();

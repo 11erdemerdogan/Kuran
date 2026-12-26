@@ -16,13 +16,13 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js';
+} from './data.js?v=20261226e';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261224c';
+} from './api.js?v=20261226e';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -995,6 +995,7 @@ export class RecitationPlayer {
 
     const estData = {
       cdnReciterId: null,
+      isEstimated: true,
       surahNumber,
       audioUrl,
       durationMs,
@@ -1172,13 +1173,35 @@ export class RecitationPlayer {
     }
   }
 
+  _getSyncMeta() {
+    if (this._isYouTubeActive()) {
+      return { isExactWordSync: false, syncSource: 'estimated' };
+    }
+    if (this.isCdnSurahMode && this.cdnSurahData) {
+      const vt = this._getCurrentCdnVerseTiming();
+      if (vt?.segments?.length > 0) {
+        return { isExactWordSync: true, syncSource: 'exact-segment' };
+      }
+      if (this.cdnSurahData.isEstimated) {
+        return { isExactWordSync: false, syncSource: 'estimated' };
+      }
+      return { isExactWordSync: false, syncSource: 'ayah-timing' };
+    }
+    if (this.audio?.src && speechEnvelope.getCurve(this.audio.src)) {
+      return { isExactWordSync: false, syncSource: 'envelope' };
+    }
+    return { isExactWordSync: false, syncSource: 'estimated' };
+  }
+
   _emitState() {
+    const syncMeta = this._getSyncMeta();
     this.callbacks.onStateChange?.({
       isPlaying: this.isPlaying,
       isLoading: this.isLoading,
       isCustomMode: this.isCustomMode,
       isYouTubeHatim: this._isYouTubeActive(),
-      isExactWordSync: this.isCdnSurahMode,
+      isExactWordSync: syncMeta.isExactWordSync,
+      syncSource: syncMeta.syncSource,
       hatimSyncOffsetSec: this.hatimSyncOffsetSec,
       currentJuz: this.currentJuz,
       customFileLabel: this.customFileLabel,
