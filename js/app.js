@@ -1028,6 +1028,7 @@ function syncHafizlikDomState(stats = hafizlik.getStats()) {
 // Preferences Application
 // ============================================================================
 function applyTheme(theme) {
+  dom.html.classList.add('theme-switching');
   state.prefs.theme = theme;
   dom.html.setAttribute('data-theme', theme);
   savePrefs(state.prefs);
@@ -1039,6 +1040,12 @@ function applyTheme(theme) {
   const isDark = theme === 'dark';
   dom.themeIconSun.classList.toggle('hidden', isDark);
   dom.themeIconMoon.classList.toggle('hidden', !isDark);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      dom.html.classList.remove('theme-switching');
+    });
+  });
 }
 
 function applyTypography() {
@@ -1195,12 +1202,32 @@ function applyViewMode(mode, reloadData = true, closeMenu = true) {
     return;
   }
 
+  // Mod değişiminde eski konumdaki okun ekranda havada asılı kalmasını önle
+  hideOkPointer();
+
   if (reloadData && (prevWasPage !== nextIsPage || spreadChanged || prevMode === 'tafsir-only')) {
     if (nextIsPage) loadPage(state.currentPageNumber);
     else loadSurah(state.currentSurahNumber);
   } else {
     updateHeaderAndPositionBar();
     renderVerses();
+    requestAnimationFrame(() => {
+      if (mode === 'ayah') {
+        const activeItem = player.playlist?.[player.currentIndex];
+        if (player.isPlaying && activeItem) {
+          scrollToAyahKey(activeItem.surahNumber, activeItem.ayahInSurah, 'start');
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      }
+      if (state.prefs.okTakibi) {
+        const pos = mode === 'ayah' && !player.isPlaying ? { ayahIdx: 0, wordIdx: 0 } : state.okPosition;
+        if (mode === 'ayah' && !player.isPlaying) {
+          state.okPosition = { ayahIdx: 0, wordIdx: 0 };
+        }
+        positionOkPointer(pos.ayahIdx, pos.wordIdx);
+      }
+    });
   }
 }
 
@@ -2350,7 +2377,16 @@ function renderVerses() {
           <h2 class="herkul-meal-title">Tefsir · ${escapeHtml(sMeta.tr)}</h2>
           <span class="herkul-meal-badge">${escapeHtml(src.shortName)}</span>
         </div>
-        <input type="search" id="embeddedTafsirSearch" class="tafsir-search-input embedded-tafsir-search" placeholder="Tefsirde ara..." aria-label="Tefsirde ara" />
+        <div class="embedded-tafsir-search-row">
+          <input type="search" id="embeddedTafsirSearch" class="tafsir-search-input embedded-tafsir-search" placeholder="Tefsirde ara..." aria-label="Tefsirde ara" />
+          <span class="tafsir-search-count hidden" id="embeddedTafsirCount" aria-live="polite"></span>
+          <button type="button" class="tafsir-search-clear-btn hidden" id="embeddedTafsirClearBtn" title="Aramayı temizle" aria-label="Tefsir aramasını temizle">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
         <div class="embedded-tafsir-body" id="embeddedTafsirBody">
           <p class="tafsir-loading">Elmalılı (Azim Yayınları) tefsiri yükleniyor...</p>
         </div>
@@ -2401,10 +2437,34 @@ async function hydrateEmbeddedTafsir(surahNum) {
     const result = await fetchSurahTafsir(surahNum, 'elmalili-azim', state.tafsirController.signal);
     const bodyEl = document.getElementById('embeddedTafsirBody');
     const searchEl = document.getElementById('embeddedTafsirSearch');
+    const clearBtn = document.getElementById('embeddedTafsirClearBtn');
+    const countEl = document.getElementById('embeddedTafsirCount');
     if (!bodyEl) return;
+
+    const updateSearch = () => {
+      const q = (searchEl?.value || '').trim();
+      bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, q);
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+      if (countEl) {
+        if (!q) {
+          countEl.classList.add('hidden');
+          countEl.textContent = '';
+        } else {
+          const hits = bodyEl.querySelectorAll('mark').length || bodyEl.querySelectorAll('.tafsir-para').length;
+          countEl.classList.remove('hidden');
+          countEl.textContent = hits > 0 ? `${hits} sonuç` : 'Eşleşme yok';
+        }
+      }
+    };
+
     bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, '');
-    searchEl?.addEventListener('input', () => {
-      bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, searchEl.value);
+    searchEl?.addEventListener('input', updateSearch);
+    clearBtn?.addEventListener('click', () => {
+      if (searchEl) {
+        searchEl.value = '';
+        searchEl.focus();
+      }
+      updateSearch();
     });
   } catch (err) {
     if (err?.name === 'AbortError') return;
@@ -2621,8 +2681,19 @@ function closeMushafInspector() {
 // Active Ayah Highlighting & Player Sync
 // ============================================================================
 function scrollToAyahKey(surahNumber, ayahInSurah, block = 'center') {
-  const el = document.getElementById(`ayah-${surahNumber}-${ayahInSurah}`);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block });
+  const ayahEl = document.getElementById(`ayah-${surahNumber}-${ayahInSurah}`);
+  const mealEl = document.getElementById(`meal-row-${surahNumber}-${ayahInSurah}`);
+  if (ayahEl) ayahEl.scrollIntoView({ behavior: 'smooth', block });
+  if (mealEl) {
+    const mealBody = mealEl.closest('.herkul-meal-list, .herkul-meal-body, .herkul-meal-col');
+    if (mealBody && mealBody.scrollHeight > mealBody.clientHeight + 8) {
+      const top =
+        mealEl.offsetTop - mealBody.offsetTop - (block === 'start' ? 16 : Math.max(0, (mealBody.clientHeight - mealEl.offsetHeight) / 2));
+      mealBody.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    } else if (!ayahEl) {
+      mealEl.scrollIntoView({ behavior: 'smooth', block });
+    }
+  }
 }
 
 function handleActiveAyahChange(item, idx) {
@@ -2714,6 +2785,14 @@ function syncRepeatPopoverUi(pState) {
   const selCount = (pState.selectedIndices || []).length;
   const countEl = document.getElementById('repeatSelCount');
   if (countEl) countEl.textContent = selCount > 0 ? `${selCount} ayet seçili` : 'Tümü';
+  const playBtn = document.getElementById('repeatPlaySelectedBtn');
+  if (playBtn) {
+    const rep = cnt === 0 ? '∞' : `${cnt}x`;
+    playBtn.textContent =
+      selCount > 0
+        ? `▶ Seçili ${selCount} Ayeti Dinle (${rep})`
+        : `▶ Mevcut Ayeti Tekrarlı Dinle (${rep})`;
+  }
 }
 
 function syncSelectedAyahHighlights(selectedIndices = []) {
@@ -3055,6 +3134,9 @@ function openSettingsDrawer() {
   dom.drawerBackdrop.classList.remove('hidden');
   dom.settingsToggleBtn.setAttribute('aria-expanded', 'true');
   dom.settingsToggleBtn.classList.add('active');
+  dom.settingsDrawer.scrollTop = 0;
+  const body = dom.settingsDrawer.querySelector('.drawer-body');
+  if (body) body.scrollTop = 0;
 }
 
 function closeSettingsDrawer() {
