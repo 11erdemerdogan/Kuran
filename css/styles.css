@@ -1490,9 +1490,31 @@ body.player-hidden .reader-main {
 }
 
 .site-credit {
-  margin-top: 20px;
+  margin-top: 24px;
+  padding: 14px 12px 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
   text-align: center;
   font-size: 0.75rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.site-credit-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  letter-spacing: 0.01em;
+}
+
+.site-credit-meta {
+  margin: 0 auto;
+  max-width: 640px;
+  font-size: 0.72rem;
+  line-height: 1.5;
   color: var(--ink-muted);
 }
 
