@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226g';
+} from './data.js?v=20261226h';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -539,32 +539,41 @@ export async function fetchMp3QuranSurahTimings(reciter, surahNumber, signal) {
   }
 
   try {
-    if (!mp3QuranReadsCache) {
-      const readsRes = await fetch('https://www.mp3quran.net/api/v3/ayat_timing/reads', { signal });
-      if (readsRes.ok) {
-        const list = await readsRes.json();
-        mp3QuranReadsCache = Array.isArray(list) ? list : [];
-      } else {
-        mp3QuranReadsCache = [];
+    let readId = reciter.mp3QuranReadId || null;
+    let folderBase = String(reciter.surahMp3Base || '').replace(/\/+$/, '');
+
+    if (!readId) {
+      if (!mp3QuranReadsCache) {
+        const readsRes = await fetch('https://www.mp3quran.net/api/v3/ayat_timing/reads', { signal });
+        if (readsRes.ok) {
+          const list = await readsRes.json();
+          mp3QuranReadsCache = Array.isArray(list) ? list : [];
+        } else {
+          mp3QuranReadsCache = [];
+        }
+      }
+
+      const baseNorm = folderBase.toLowerCase();
+      const keyHint = (reciter.mp3QuranKey || '').toLowerCase();
+      const matchedRead = mp3QuranReadsCache.find((r) => {
+        const folder = String(r.folder_url || '').replace(/\/+$/, '').toLowerCase();
+        const name = String(r.name || '').toLowerCase();
+        if (folder && (folder === baseNorm || folder.includes(baseNorm.replace(/^https?:\/\//, '')))) return true;
+        if (keyHint && (folder.includes(`/${keyHint}/`) || name.includes(keyHint))) return true;
+        return false;
+      });
+      readId = matchedRead?.id || null;
+      if (matchedRead?.folder_url) {
+        folderBase = String(matchedRead.folder_url).replace(/\/+$/, '');
       }
     }
 
-    const baseNorm = reciter.surahMp3Base.replace(/\/+$/, '').toLowerCase();
-    const keyHint = (reciter.mp3QuranKey || '').toLowerCase();
-    const matchedRead = mp3QuranReadsCache.find((r) => {
-      const folder = String(r.folder_url || '').replace(/\/+$/, '').toLowerCase();
-      const name = String(r.name || '').toLowerCase();
-      if (folder && (folder === baseNorm || folder.includes(baseNorm.replace(/^https?:\/\//, '')))) return true;
-      if (keyHint && (folder.includes(`/${keyHint}/`) || name.includes(keyHint))) return true;
-      return false;
-    });
-
-    if (!matchedRead?.id) {
+    if (!readId) {
       mp3QuranTimingCache.set(cacheKey, null);
       return null;
     }
 
-    const timingUrl = `https://www.mp3quran.net/api/v3/ayat_timing?surah=${ch}&read=${encodeURIComponent(matchedRead.id)}`;
+    const timingUrl = `https://www.mp3quran.net/api/v3/ayat_timing?surah=${ch}&read=${encodeURIComponent(readId)}`;
     const tRes = await fetch(timingUrl, { signal });
     if (!tRes.ok) {
       mp3QuranTimingCache.set(cacheKey, null);
@@ -608,7 +617,6 @@ export async function fetchMp3QuranSurahTimings(reciter, surahNumber, signal) {
       timingsByKey.set(cur.verseKey, cur);
     }
 
-    const folderBase = String(matchedRead.folder_url || reciter.surahMp3Base).replace(/\/+$/, '');
     const result = {
       cdnReciterId: null,
       surahNumber: ch,

@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226g';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226h';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,19 +25,19 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226g';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226g';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226g';
-import { HafizlikController } from './hafizlik.js?v=20261226g';
-import { ClipStudio } from './clip.js?v=20261226g';
-import { MealAudioController } from './mealAudio.js?v=20261226g';
-import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226g';
+} from './data.js?v=20261226h';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226h';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226h';
+import { HafizlikController } from './hafizlik.js?v=20261226h';
+import { ClipStudio } from './clip.js?v=20261226h';
+import { MealAudioController } from './mealAudio.js?v=20261226h';
+import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226h';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226g';
+} from './audioCompare.js?v=20261226h';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -52,7 +52,7 @@ const DEFAULT_PREFS = {
   okColor: 'red',
   okSyncFineTune: 0, // Balanced center (-20..+20%) fine-tuning around natural active-speech window
   playerCollapsed: false,
-  reciterId: 'alafasy',
+  reciterId: 'abdulbasit_murattal',
   translationId: 'tr.yildirim', // Default: Prof. Dr. Suat Yıldırım
   showTranslation: true,
   showTransliteration: false,

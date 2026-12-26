@@ -209,16 +209,16 @@ export const MEHMET_CEVIK_ARCHIVE = {
 
 export const RECITERS = [
   {
-    id: 'alafasy',
-    name: 'Mişari Raşid el-Afasi',
-    ar: 'مشاري راشد العفاسي',
-    initials: 'MA',
-    style: 'Kelime Senkronlu · Murattal · Kuveyt',
+    id: 'abdulbasit_murattal',
+    name: 'Abdulbasit Abdussamed',
+    ar: 'عبد الباسط عبد الصمد',
+    initials: 'AA',
+    style: 'Kelime Senkronlu · Murattal · Mısır',
     mode: 'ayah',
-    cdnId: 7,
-    everyAyah: 'Alafasy_128kbps',
-    islamicNet: { edition: 'ar.alafasy', bitrate: 128 },
-    syncProfile: { activeStart: 0.02, activeEnd: 0.92 }
+    cdnId: 2,
+    everyAyah: 'Abdul_Basit_Murattal_192kbps',
+    islamicNet: { edition: 'ar.abdulbasitmurattal', bitrate: 192 },
+    syncProfile: { activeStart: 0.02, activeEnd: 0.91 }
   },
   {
     id: 'mehmet_cevik',
@@ -234,18 +234,6 @@ export const RECITERS = [
     islamicNet: null,
     localBase: 'audio/mehmet-cevik',
     syncProfile: { activeStart: 0.03, activeEnd: 0.92 }
-  },
-  {
-    id: 'abdulbasit_murattal',
-    name: 'Abdulbasit Abdussamed',
-    ar: 'عبد الباسط عبد الصمد',
-    initials: 'AA',
-    style: 'Kelime Senkronlu · Murattal · Mısır',
-    mode: 'ayah',
-    cdnId: 2,
-    everyAyah: 'Abdul_Basit_Murattal_192kbps',
-    islamicNet: { edition: 'ar.abdulbasitmurattal', bitrate: 192 },
-    syncProfile: { activeStart: 0.02, activeEnd: 0.91 }
   },
   {
     id: 'abdulbasit_mujawwad',
@@ -276,9 +264,12 @@ export const RECITERS = [
     name: 'Mahmud Halil el-Husari (Mücevved)',
     ar: 'الحصري — مجود',
     initials: 'HM',
-    style: 'Ayet Ayet · Mücevved · Mısır',
+    style: 'Ayet Zamanlı · Mücevved · Mısır',
     mode: 'ayah',
     cdnId: null,
+    surahMp3Base: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r2',
+    mp3QuranReadId: 119,
+    mp3QuranKey: 'mahmoud-husary',
     everyAyah: 'Husary_128kbps_Mujawwad',
     islamicNet: { edition: 'ar.husarymujawwad', bitrate: 128 },
     syncProfile: { activeStart: 0.025, activeEnd: 0.90 }
@@ -300,9 +291,12 @@ export const RECITERS = [
     name: 'Mahir el-Muaykili',
     ar: 'ماهر المعيقلي',
     initials: 'MK',
-    style: 'Ayet Ayet · Murattal · Mekke',
+    style: 'Ayet Zamanlı · Murattal · Mekke',
     mode: 'ayah',
     cdnId: null,
+    surahMp3Base: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1',
+    mp3QuranReadId: 102,
+    mp3QuranKey: 'maher-muaiqly',
     everyAyah: 'MaherAlMuaiqly128kbps',
     islamicNet: { edition: 'ar.mahermuaiqly', bitrate: 128 },
     syncProfile: { activeStart: 0.015, activeEnd: 0.94 }
@@ -348,50 +342,15 @@ export const RECITERS = [
     name: 'Bedr et-Türkî (Badr Al-Turki)',
     ar: 'بدر التركي',
     initials: 'BT',
-    style: 'Kâbe İmamı · 114 Sure · Suudi Arabistan',
+    style: 'Ayet Zamanlı · Kâbe İmamı · 114 Sure',
     mode: 'ayah',
-    cdnId: 167,
-    surahMp3Base: 'https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem',
-    mp3QuranKey: 'bader',
+    cdnId: null,
+    surahMp3Base: 'https://cdn.mp3quran.net/audio/badr-turki/r1',
+    mp3QuranReadId: 254,
+    mp3QuranKey: 'badr-turki',
     everyAyah: null,
     islamicNet: null,
     syncProfile: { activeStart: 0.02, activeEnd: 0.93 }
-  },
-  {
-    id: 'hudhaify',
-    name: 'Ali el-Huzeyfi',
-    ar: 'علي بن عبد الرحمن الحذيفي',
-    initials: 'AH',
-    style: 'Ayet Ayet · Medine',
-    mode: 'ayah',
-    cdnId: null,
-    everyAyah: 'Hudhaify_128kbps',
-    islamicNet: { edition: 'ar.hudhaify', bitrate: 128 },
-    syncProfile: { activeStart: 0.02, activeEnd: 0.92 }
-  },
-  {
-    id: 'shaatree',
-    name: 'Ebu Bekir eş-Şatri',
-    ar: 'أبو بكر الشاطري',
-    initials: 'EŞ',
-    style: 'Kelime Senkronlu · Cidde',
-    mode: 'ayah',
-    cdnId: 4,
-    everyAyah: 'Abu_Bakr_Ash-Shaatree_128kbps',
-    islamicNet: { edition: 'ar.shaatree', bitrate: 128 },
-    syncProfile: { activeStart: 0.02, activeEnd: 0.92 }
-  },
-  {
-    id: 'tr_vakfi_audio',
-    name: 'Türkçe Sesli Meal (Diyanet Vakfı)',
-    ar: 'الترجمة التركية الصوتية',
-    initials: 'TR',
-    style: 'Ayet Ayet · Türkçe Sesli Meal',
-    mode: 'ayah',
-    cdnId: null,
-    everyAyah: null,
-    islamicNet: { edition: 'tr.vakfi-audio', bitrate: 128 },
-    syncProfile: { activeStart: 0.02, activeEnd: 0.95 }
   }
 ];
 
