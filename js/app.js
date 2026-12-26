@@ -1422,7 +1422,12 @@ function renderSidebar() {
               <div class="surah-item-sub">Sayfa ${bm.page || meta.page}</div>
             </span>
           </button>
-          <button type="button" class="bookmark-del-btn" data-del-bm="${bm.key}" title="Yer imini kaldır" aria-label="Yer imini kaldır">✕</button>
+          <button type="button" class="bookmark-del-btn" data-del-bm="${bm.key}" title="Yer imini kaldır" aria-label="Yer imini kaldır">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
       `;
     })
@@ -1505,8 +1510,16 @@ function updateHeaderAndPositionBar() {
 
   // Topbar page stepper
   dom.topPageInput.value = String(state.currentPageNumber);
-  dom.topPrevPageBtn.disabled = state.currentPageNumber <= 1;
-  dom.topNextPageBtn.disabled = inDoubleMode ? state.currentPageNumber >= 603 : state.currentPageNumber >= 604;
+  const atStartPage = state.currentPageNumber <= 1;
+  const atEndPage = inDoubleMode ? state.currentPageNumber >= 603 : state.currentPageNumber >= 604;
+  dom.topPrevPageBtn.disabled = atStartPage;
+  dom.topNextPageBtn.disabled = atEndPage;
+
+  // Hide book page curl corners when no previous/next page exists
+  const cornerPrev = document.getElementById('bookCornerPrev');
+  const cornerNext = document.getElementById('bookCornerNext');
+  if (cornerPrev) cornerPrev.classList.toggle('hidden', atStartPage || !inPageMode);
+  if (cornerNext) cornerNext.classList.toggle('hidden', atEndPage || !inPageMode);
 
   // Slim header only for non-page modes (Ayah List / Arabic-Only)
   dom.surahSlimHeader.classList.toggle('hidden', inPageMode);
@@ -1874,7 +1887,7 @@ async function loadPage(pageNumber, highlightSurah = null, highlightAyah = null,
   if (updateHash) {
     const nextHash = `#page/${startPage}`;
     if (window.location.hash !== nextHash) {
-      history.replaceState(null, '', nextHash);
+      history.pushState(null, '', nextHash);
     }
   }
 
@@ -2024,7 +2037,7 @@ async function loadSurah(surahNumber, targetAyah = null, updateHash = true) {
   if (state.prefs.viewMode === 'tafsir-only') {
     if (updateHash) {
       const nextHash = `#surah/${num}`;
-      if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
+      if (window.location.hash !== nextHash) history.pushState(null, '', nextHash);
     }
     closeMushafInspector();
     closeSurahPopover();
@@ -2041,7 +2054,7 @@ async function loadSurah(surahNumber, targetAyah = null, updateHash = true) {
   if (updateHash) {
     const nextHash = targetAyah ? `#surah/${num}/${targetAyah}` : `#surah/${num}`;
     if (window.location.hash !== nextHash) {
-      history.replaceState(null, '', nextHash);
+      history.pushState(null, '', nextHash);
     }
   }
 
@@ -2179,7 +2192,7 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
     const extraCls = sajdaInfo ? ' is-sajda-ayah' : '';
 
     currentFlow.push(
-      `<span class="mushaf-ayah-span${extraCls}" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${globalIdx}" title="${escapeHtml(sMeta.tr)} ${ayah.numberInSurah}. Ayet${sajdaInfo ? ' — ' + escapeHtml(sajdaInfo.note) : ''}">${prefixMarks}${wordsHtml}${sekteGlyph} <span class="ayah-end-mark">${marker}</span>${sajdaGlyph} </span>`
+      `<span class="mushaf-ayah-span${extraCls}" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${globalIdx}" title="${escapeHtml(sMeta.tr)} ${ayah.numberInSurah}. Ayet${sajdaInfo ? ' — ' + escapeHtml(sajdaInfo.note) : ''}">${prefixMarks}${wordsHtml}${sekteGlyph}&nbsp;<span class="ayah-end-mark">${marker}</span>${sajdaGlyph} </span>`
     );
   });
   flushFlow();
@@ -2199,7 +2212,14 @@ function buildSingleMushafPageHtml(pageData, indexOffset = 0) {
           <div class="mushaf-page-footer">
             <span>${escapeHtml(firstMeta.tr)}</span>
             <span class="mushaf-page-num-medallion" title="Sayfa ${pageNum}">${toArabicDigits(pageNum)}</span>
-            <button type="button" class="mushaf-legend-btn" data-toggle-legend aria-label="Mushaf İşaretleri Rehberi" title="Secde, Hizb, Sekte ve Vakıf İşaretleri">۩ İşaretler</button>
+            <button type="button" class="mushaf-legend-btn" data-toggle-legend aria-label="Mushaf İşaretleri Rehberi" title="Secde, Hizb, Sekte ve Vakıf İşaretleri">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <line x1="12" y1="8" x2="12" y2="8.01" />
+                <path d="M11 12h1v4h1" />
+              </svg>
+              <span>İşaretler</span>
+            </button>
           </div>
           <div class="mushaf-legend-popover hidden" role="region" aria-label="Mushaf İşaretleri">
             <div><strong>۩ Secde:</strong> Tilavet secdesi ayeti (14 yer, Hac 77 Şâfiî)</div>
@@ -2252,7 +2272,7 @@ function buildHerkulMealColumnHtml(pageObj) {
           <div>
             <span class="herkul-verse-num">${ayah.numberInSurah}</span>
             ${badges.length ? `<span class="meal-sign-row">${badges.join('')}</span>` : ''}
-            <span class="herkul-meal-text">${escapeHtml(ayah.translation)}</span>
+            <span class="herkul-meal-text">${escapeHtml(String(ayah.translation || '').replace(/([.!?;:])([^\s.!?;:'"’”)\]\d])/g, '$1 $2'))}</span>
           </div>
           ${showTranslit && ayah.transliteration ? `<p class="herkul-meal-translit">${escapeHtml(ayah.transliteration)}</p>` : ''}
         </div>
@@ -2489,7 +2509,7 @@ function renderArabicOnlySurah(data) {
         ayah.numberInSurah === 1 && ayah.surahNumber !== 1 && ayah.surahNumber !== 9
           ? `<div class="mushaf-inline-bismillah" dir="rtl" lang="ar">${buildBesmeleSpansHtml(idx)}</div>`
           : '';
-      return `${besHtml}<span class="mushaf-ayah-span" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${idx}">${wordsHtml} <span class="ayah-end-mark">${marker}</span> </span>`;
+      return `${besHtml}<span class="mushaf-ayah-span" id="ayah-${ayah.surahNumber}-${ayah.numberInSurah}" data-mushaf-index="${idx}">${wordsHtml}&nbsp;<span class="ayah-end-mark">${marker}</span> </span>`;
     })
     .join('');
 
@@ -2550,7 +2570,7 @@ function renderAyahListView(data) {
           </p>
 
           ${showTranslit && ayah.transliteration ? `<p class="ayah-translit">${escapeHtml(ayah.transliteration)}</p>` : ''}
-          ${showMeal && ayah.translation ? `<p class="ayah-meal">${escapeHtml(ayah.translation)}</p>` : ''}
+          ${showMeal && ayah.translation ? `<p class="ayah-meal">${escapeHtml(String(ayah.translation || '').replace(/([.!?;:])([^\s.!?;:'"’”)\]\d])/g, '$1 $2'))}</p>` : ''}
         </article>
       `;
     })
@@ -3949,8 +3969,13 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
-    const tag = document.activeElement?.tagName;
-    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    const active = document.activeElement;
+    const tag = active?.tagName;
+    const isTyping =
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      Boolean(active?.isContentEditable);
 
     if (e.key === 'Escape') {
       closeReciterModal();
@@ -3985,10 +4010,10 @@ function bindEvents() {
       player.togglePlayPause();
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      player.next();
+      goNextUnit();
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      player.prev();
+      goPrevUnit();
     } else if (e.key === 'PageDown' && isPageBasedMode(state.prefs.viewMode)) {
       e.preventDefault();
       goNextUnit();

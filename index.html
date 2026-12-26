@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261223a" />
+  <link rel="stylesheet" href="css/styles.css?v=20261226b" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -80,7 +80,7 @@
       <div class="landing-besmele landing-anim-2" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>
       <h1 class="landing-title landing-anim-3">Kur'ân-ı Kerîm</h1>
       <div class="landing-divider landing-anim-3" aria-hidden="true"><span></span><i>۞</i><span></span></div>
-      <p class="landing-subtitle landing-anim-4">604 Sayfa Mushaf · Türkçe Meal · Elmalılı Tefsiri · Ok Takipli Tilavet · Hafızlık Modu</p>
+      <p class="landing-subtitle landing-anim-4">604 Sayfa Mushaf · Türkçe Meal · Elmalılı Tefsiri · Ok Takipli Tilavet · Hafızlık&nbsp;Modu</p>
       <p class="landing-ayah-quote landing-anim-4" id="landingAyahQuote">“Andolsun, Biz Kur’ân’ı öğüt alınsın diye kolaylaştırdık.” <span>— Kamer, 17</span></p>
 
       <!-- Kaldığınız Yerden Devam Kartı (tarayıcıda kayıtlı yer varsa görünür) -->
@@ -182,7 +182,7 @@
                 <input
                   type="search"
                   id="surahFilterInput"
-                  placeholder="Sure veya ayet (ör. Bakara 255, 2:255)..."
+                  placeholder="Sure veya ayet (2:255)..."
                   autocomplete="off"
                   aria-label="Sure veya ayet ara"
                 />
@@ -212,14 +212,14 @@
         </div>
       </div>
 
-      <!-- Compact Inline Page Stepper (Herkülnağme style) -->
+      <!-- Compact Inline Page Stepper (Consistent LTR direction with bottom nav) -->
       <div class="top-page-stepper" id="topPageStepper" aria-label="Sayfa geçişi">
-        <button type="button" class="stepper-btn" id="topNextPageBtn" title="Sonraki sayfa (Mushaf yönü ←)" aria-label="Sonraki sayfa">‹</button>
+        <button type="button" class="stepper-btn" id="topPrevPageBtn" title="Önceki sayfa (←)" aria-label="Önceki sayfa">‹</button>
         <div class="stepper-input-wrap">
           <input type="number" id="topPageInput" min="1" max="604" value="1" aria-label="Sayfa numarası" />
           <span class="stepper-total">/ 604</span>
         </div>
-        <button type="button" class="stepper-btn" id="topPrevPageBtn" title="Önceki sayfa (Mushaf yönü →)" aria-label="Önceki sayfa">›</button>
+        <button type="button" class="stepper-btn" id="topNextPageBtn" title="Sonraki sayfa (→)" aria-label="Sonraki sayfa">›</button>
       </div>
     </div>
 
@@ -802,7 +802,12 @@
     <div class="player-meal-popover hidden" id="playerMealAudioPopover" role="dialog" aria-label="Sesli meal seçenekleri">
       <div class="meal-pop-head">
         <strong>🔊 Sesli Meal Dinle</strong>
-        <button type="button" class="meal-pop-close" id="closeMealAudioPopoverBtn" aria-label="Kapat">✕</button>
+        <button type="button" class="meal-pop-close" id="closeMealAudioPopoverBtn" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
 
       <div class="meal-pop-section">
@@ -840,7 +845,12 @@
     <div class="player-repeat-popover hidden" id="playerRepeatPopover" role="dialog" aria-label="Tekrar sayısı ve ayet seçimi">
       <div class="repeat-pop-head">
         <span class="repeat-pop-title">Tekrar &amp; Ayet Seçimi</span>
-        <button type="button" class="icon-btn-sm" id="closeRepeatPopoverBtn" aria-label="Kapat">✕</button>
+        <button type="button" class="icon-btn-sm" id="closeRepeatPopoverBtn" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
 
       <div class="repeat-pop-section">
@@ -1121,6 +1131,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20261226a"></script>
+  <script type="module" src="js/app.js?v=20261226b"></script>
 </body>
 </html>

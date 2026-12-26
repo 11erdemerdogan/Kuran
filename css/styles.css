@@ -272,13 +272,16 @@ button {
   width: min(340px, calc(100vw - 24px));
   max-height: min(520px, calc(100vh - 96px));
   background: var(--bg-surface);
+  background-color: color-mix(in srgb, var(--bg-surface) 97%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), 0 18px 40px rgba(0, 0, 0, 0.14);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  z-index: 60;
+  z-index: 90;
   animation: popDown 150ms ease-out;
 }
 
@@ -581,8 +584,9 @@ button {
 /* Unified Search */
 .topbar-search {
   position: relative;
-  flex: 1;
-  max-width: 260px;
+  flex: 1 1 210px;
+  min-width: 170px;
+  max-width: 300px;
 }
 
 .search-input-box {
@@ -832,8 +836,16 @@ button {
    Full-Width Serene Reading Canvas
    ========================================================================== */
 .reader-main {
-  padding: calc(var(--topbar-h) + 20px) 22px 104px;
+  padding: calc(var(--topbar-h) + 20px) 22px 180px;
   min-height: 100vh;
+}
+
+body.player-collapsed .reader-main {
+  padding-bottom: 132px;
+}
+
+body.player-hidden .reader-main {
+  padding-bottom: 48px;
 }
 
 .reader-container {
@@ -1217,8 +1229,25 @@ button {
   font-family: var(--font-arabic);
   color: var(--gold);
   font-size: 0.76em;
-  margin: 0 3px 0 5px;
+  margin: 0 3px 0 4px;
+  white-space: nowrap;
   user-select: none;
+}
+
+.ayah-end-group {
+  white-space: nowrap;
+  display: inline;
+}
+
+.mushaf-legend-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mushaf-legend-btn svg {
+  flex-shrink: 0;
+  color: var(--gold);
 }
 
 .mushaf-page-footer {
@@ -3988,6 +4017,7 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   gap: 6px;
   height: 34px;
   padding: 0 11px;
+  max-width: 196px;
   border-radius: 99px;
   border: 1px solid var(--border);
   background: var(--bg-surface);
@@ -3998,6 +4028,12 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   white-space: nowrap;
   box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04));
   transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.view-mode-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .view-mode-trigger:hover,
@@ -4624,8 +4660,9 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   margin: -4px 0 4px;
   font-size: 0.86rem;
   color: var(--ink-secondary);
-  max-width: 500px;
+  max-width: 660px;
   line-height: 1.5;
+  text-wrap: balance;
 }
 
 .landing-resume-box {
@@ -5445,7 +5482,15 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     padding-top: 4px !important;
     padding-left: 6px !important;
     padding-right: 6px !important;
-    padding-bottom: 96px !important;
+    padding-bottom: 164px !important;
+  }
+
+  body.player-collapsed .reader-container {
+    padding-bottom: 112px !important;
+  }
+
+  body.player-hidden .reader-container {
+    padding-bottom: 40px !important;
   }
 
   .mobile-book-tabs {
