@@ -3702,6 +3702,12 @@ input[type="range"] {
     max-height: none;
   }
 
+  /* 2-page spread is unreadable on phone widths; keep it desktop/tablet only */
+  [data-view="mushaf-double"],
+  [data-set-layout="mushaf-double"] {
+    display: none !important;
+  }
+
   .player-mini-pill {
     right: 10px;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));

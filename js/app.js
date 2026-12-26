@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261227a';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261227b';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261227a';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261227a';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261227a';
-import { HafizlikController } from './hafizlik.js?v=20261227a';
-import { ClipStudio } from './clip.js?v=20261227a';
-import { MealAudioController } from './mealAudio.js?v=20261227a';
+} from './data.js?v=20261227b';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261227b';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261227b';
+import { HafizlikController } from './hafizlik.js?v=20261227b';
+import { ClipStudio } from './clip.js?v=20261227b';
+import { MealAudioController } from './mealAudio.js?v=20261227b';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261227a';
+} from './tafsir.js?v=20261227b';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261227a';
+} from './audioCompare.js?v=20261227b';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261227a';
+} from './hafizTools.js?v=20261227b';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -1973,6 +1973,9 @@ function applyLayerSelection(changedCheckbox) {
 }
 
 function applyViewMode(mode, reloadData = true, closeMenu = true) {
+  if (mode === 'mushaf-double' && typeof window !== 'undefined' && window.innerWidth <= 860) {
+    mode = 'mushaf';
+  }
   const prevMode = state.prefs.viewMode;
   const prevWasPage = isPageBasedMode(prevMode);
   const nextIsPage = isPageBasedMode(mode);
