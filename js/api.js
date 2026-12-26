@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226j';
+} from './data.js?v=20261226k';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
