@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226s';
+} from './data.js?v=20261226t';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226s';
+} from './api.js?v=20261226t';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -1547,9 +1547,11 @@ export class RecitationPlayer {
       if (vt) {
         this.cdnSurahData = cached;
         const startMs = needsBesmele(item) ? 0 : vt.timestampFrom;
-        this.audio.currentTime = startMs / 1000;
+        this._pendingCdnSeekSec = startMs / 1000;
+        this._seekRetryCount = 0;
+        this._applyPendingCdnSeek();
         if (!startMs) this.callbacks.onProgressFrame?.(0, `b${bounded}`, false);
-        else this._emitCdnWordForTime(vt.timestampFrom);
+        else if (this._pendingCdnSeekSec === null) this._emitCdnWordForTime(vt.timestampFrom);
         if (autoPlay) {
           this.audio.play().catch(() => {});
         } else {

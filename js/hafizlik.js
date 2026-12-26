@@ -13,7 +13,7 @@
  * 6) Ses Kaydı & Kari Kıyaslama (MediaRecorder)
  */
 
-import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226s';
+import { tokenizeArabicWords, normalizeArabicForSpeech } from './data.js?v=20261226t';
 
 const ISTIAZE_WORDS = new Set(['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم']);
 const BESMELE_SEQ = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
