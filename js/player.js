@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226q';
+} from './data.js?v=20261226r';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226q';
+} from './api.js?v=20261226r';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -1491,8 +1491,8 @@ export class RecitationPlayer {
       }
     }
 
-    // Full-surah MP3 with official MP3Quran millisecond ayah timings (e.g. Badr Al-Turki)
-    if (this.reciter.surahMp3Base) {
+    // Full-surah audio with real millisecond word timings (HF Apache 2.0) or MP3Quran ayah timings
+    if (this.reciter.hfWordTimingFolder || this.reciter.surahMp3Base) {
       await this._loadFullSurahFallback(item, bounded, autoPlay, token);
       return;
     }
@@ -1502,10 +1502,10 @@ export class RecitationPlayer {
   }
 
   async _loadFullSurahFallback(item, bounded, autoPlay = true, loadToken = this._loadToken) {
-    if (!item || !this.reciter?.surahMp3Base) return;
+    if (!item || (!this.reciter?.hfWordTimingFolder && !this.reciter?.surahMp3Base)) return;
     const surahNumber = item.surahNumber;
     const targetKey = `mp3q:${this.reciter.id}:${surahNumber}`;
-    let audioUrl = `${this.reciter.surahMp3Base}/${pad3(surahNumber)}.mp3`;
+    let audioUrl = this.reciter.surahMp3Base ? `${this.reciter.surahMp3Base}/${pad3(surahNumber)}.mp3` : '';
 
     this.callbacks.onAyahChange?.(item, bounded);
     this._updateMediaSession(item);
@@ -1572,7 +1572,7 @@ export class RecitationPlayer {
       const vt = resolvedData.timingsByKey.get(`${surahNumber}:${item.ayahInSurah}`);
       this._pendingCdnSeekSec = vt ? (needsBesmele(item) ? 0 : vt.timestampFrom / 1000) : 0;
       this._pendingEstimatedSurah = null;
-    } else {
+    } else if (audioUrl) {
       this.cdnSurahData = null;
       this.cdnLoadedKey = null;
       this._pendingCdnSeekSec = null;
@@ -1583,6 +1583,10 @@ export class RecitationPlayer {
         audioUrl,
         fullWeights
       };
+    } else {
+      this.isCdnSurahMode = false;
+      this._loadPerAyahIndex(bounded, autoPlay);
+      return;
     }
 
     this.audio.src = audioUrl;

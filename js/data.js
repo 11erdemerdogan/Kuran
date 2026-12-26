@@ -215,7 +215,8 @@ export const RECITERS = [
     initials: 'AA',
     style: 'Kelime Senkronlu · Murattal · Mısır',
     mode: 'ayah',
-    cdnId: 2,
+    cdnId: null,
+    hfWordTimingFolder: 'Abdul Basit Abdul Samad (Murattal)',
     everyAyah: 'Abdul_Basit_Murattal_192kbps',
     islamicNet: { edition: 'ar.abdulbasitmurattal', bitrate: 192 },
     syncProfile: { activeStart: 0.02, activeEnd: 0.91 }
