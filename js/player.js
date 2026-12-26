@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226l';
+} from './data.js?v=20261226m';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226l';
+} from './api.js?v=20261226m';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -920,16 +920,21 @@ export class RecitationPlayer {
     const vt = this._getCurrentCdnVerseTiming();
     if (!vt) return;
 
-    const queryMs = rawMs + (this.fineTuneMs || 0);
+    const queryMs = rawMs + (this.fineTuneMs || 0) + 35;
     const segs = vt.segments;
 
     if (segs && segs.length > 0) {
+      // During opening Besmele or silence before the first spoken word of the ayah,
+      // don't prematurely lock the pointer onto word 0.
+      if (queryMs + 60 < segs[0].from) {
+        return;
+      }
       // Find the last segment whose start time <= queryMs (handles repeated phrases naturally too!)
       let activeSeg = segs[0];
       for (let i = 0; i < segs.length; i++) {
         if (segs[i].from <= queryMs) {
           activeSeg = segs[i];
-        } else if (segs[i].from > queryMs + 20) {
+        } else {
           break;
         }
       }

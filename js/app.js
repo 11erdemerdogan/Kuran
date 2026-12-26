@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226l';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261226m';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,19 +25,19 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261226l';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226l';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226l';
-import { HafizlikController } from './hafizlik.js?v=20261226l';
-import { ClipStudio } from './clip.js?v=20261226l';
-import { MealAudioController } from './mealAudio.js?v=20261226l';
-import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226l';
+} from './data.js?v=20261226m';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached } from './api.js?v=20261226m';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261226m';
+import { HafizlikController } from './hafizlik.js?v=20261226m';
+import { ClipStudio } from './clip.js?v=20261226m';
+import { MealAudioController } from './mealAudio.js?v=20261226m';
+import { fetchSurahTafsir, renderTafsirParagraphsHtml, getTafsirSource } from './tafsir.js?v=20261226m';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261226l';
+} from './audioCompare.js?v=20261226m';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -610,7 +610,12 @@ const player = new RecitationPlayer({
     if (!domCount) return;
 
     let mappedIdx = rawWordIdx;
-    if (segMaxWord && segMaxWord !== domCount && segMaxWord > 1) {
+    if (
+      segMaxWord &&
+      segMaxWord !== domCount &&
+      segMaxWord > 1 &&
+      segMaxWord <= domCount * 2
+    ) {
       mappedIdx = Math.round((rawWordIdx / (segMaxWord - 1)) * (domCount - 1));
     }
     mappedIdx = Math.max(0, Math.min(domCount - 1, mappedIdx));

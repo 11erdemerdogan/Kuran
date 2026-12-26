@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261226l';
+} from './data.js?v=20261226m';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -408,11 +408,20 @@ export async function fetchQuranCdnSurahAudio(cdnReciterId, surahNumber, signal)
       const segments = [];
       let maxWordPos = 0;
       for (const seg of rawSegs) {
-        if (Array.isArray(seg) && Number.isInteger(seg[0]) && seg[0] >= 1 && isFiniteMs(seg[1]) && isFiniteMs(seg[2])) {
+        if (
+          Array.isArray(seg) &&
+          Number.isInteger(seg[0]) &&
+          seg[0] >= 1 &&
+          seg[0] <= 200 &&
+          isFiniteMs(seg[1]) &&
+          isFiniteMs(seg[2]) &&
+          seg[2] >= seg[1]
+        ) {
           segments.push({ wordIndex: seg[0] - 1, from: seg[1], to: seg[2] });
           if (seg[0] > maxWordPos) maxWordPos = seg[0];
         }
       }
+      segments.sort((a, b) => a.from - b.from);
 
       const entry = {
         verseKey: vt.verse_key,
