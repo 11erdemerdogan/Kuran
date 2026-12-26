@@ -278,6 +278,7 @@ button {
   left: 0;
   width: min(340px, calc(100vw - 24px));
   max-height: min(520px, calc(100vh - 96px));
+  max-height: min(520px, calc(100dvh - 96px));
   background: var(--bg-surface);
   background-color: color-mix(in srgb, var(--bg-surface) 97%, transparent);
   backdrop-filter: blur(18px);
@@ -288,6 +289,7 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
   z-index: 90;
   animation: popDown 150ms ease-out;
 }
@@ -843,16 +845,17 @@ button {
    Full-Width Serene Reading Canvas
    ========================================================================== */
 .reader-main {
-  padding: calc(var(--topbar-h) + 20px) 22px 180px;
+  padding: calc(var(--topbar-h) + 20px) 22px calc(180px + env(safe-area-inset-bottom, 0px));
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 body.player-collapsed .reader-main {
-  padding-bottom: 132px;
+  padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
 }
 
 body.player-hidden .reader-main {
-  padding-bottom: 48px;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
 }
 
 .reader-container {
@@ -1800,6 +1803,7 @@ body.player-collapsed .mushaf-inspector {
   z-index: 55;
   display: flex;
   flex-direction: column;
+  overscroll-behavior: contain;
 }
 
 .drawer-head {
@@ -2226,6 +2230,7 @@ input[type="range"] {
   bottom: calc(100% + 10px);
   width: min(340px, calc(100vw - 24px));
   max-height: min(440px, 65vh);
+  max-height: min(440px, 65dvh);
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
@@ -2233,6 +2238,7 @@ input[type="range"] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
   z-index: 46;
 }
 
@@ -3247,15 +3253,33 @@ input[type="range"] {
   }
 
   .reader-main {
-    padding: calc(98px + env(safe-area-inset-top, 0px)) 10px calc(102px + env(safe-area-inset-bottom, 0px));
+    padding: calc(98px + env(safe-area-inset-top, 0px)) 10px calc(176px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Prevent iOS Safari zoom on input focus */
+  body.player-collapsed .reader-main {
+    padding-bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.player-hidden .reader-main {
+    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Prevent iOS Safari auto-zoom on ALL mobile form fields (including #playerReciterSearch, #topPageInput, #clipSurahSearchInput, selects) */
+  input,
+  select,
+  textarea,
   .search-input-box input,
   .sidebar-filter input,
   .modal-search input,
-  .player-reciter-head input {
-    font-size: 16px;
+  .player-reciter-search-wrap input,
+  #playerReciterSearch,
+  #topPageInput,
+  #clipSurahSearchInput,
+  #clipSurahSelect,
+  #repeatCustomInput,
+  #hafizStartSelect,
+  #translationSelect {
+    font-size: 16px !important;
   }
 
   /* Fit popovers cleanly inside mobile viewport */
@@ -3266,10 +3290,13 @@ input[type="range"] {
     right: 10px;
     width: auto;
     max-height: min(72vh, 500px);
+    max-height: min(72dvh, 500px);
+    overscroll-behavior: contain;
   }
 
   .settings-drawer {
     width: min(380px, 100vw);
+    overscroll-behavior: contain;
   }
 }
 
@@ -3415,8 +3442,27 @@ input[type="range"] {
     max-width: 180px;
   }
 
-  .player-time,
+  .player-time {
+    display: none;
+  }
+
   .player-speed-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 0.7rem;
+  }
+
+  .player-extras {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  .player-extras::-webkit-scrollbar {
     display: none;
   }
 
@@ -3439,13 +3485,15 @@ input[type="range"] {
   }
 
   .player-btn {
-    width: 29px;
-    height: 29px;
+    width: 30px;
+    height: 30px;
+    position: relative;
   }
 
   .player-play-btn {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
+    position: relative;
   }
 
   .player-reciter-popover {
@@ -3453,6 +3501,8 @@ input[type="range"] {
     right: 0;
     width: auto;
     max-height: min(58vh, 390px);
+    max-height: min(58dvh, 390px);
+    overscroll-behavior: contain;
   }
 
   .mushaf-inspector {
@@ -3489,8 +3539,10 @@ input[type="range"] {
     font-size: 0.69rem;
   }
 
+  /* Tekrar butonu dar ekranlarda da ulaşılabilir kalsın */
   #playerRepeatBtn {
-    display: none;
+    display: inline-flex;
+    flex-shrink: 0;
   }
 }
 
@@ -3816,9 +3868,11 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
 .clip-modal-card {
   max-width: 580px;
   max-height: min(92vh, 760px);
+  max-height: min(92dvh, 760px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .clip-modal-body {
@@ -3827,6 +3881,7 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   gap: 10px;
   padding: 12px 18px 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   flex: 1 1 auto;
 }
 
@@ -4046,36 +4101,37 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
 
 @media (max-width: 860px) {
   .topbar-utility-btns {
-    gap: 2px;
+    gap: 4px;
   }
 
   .topbar-utility-btns .icon-btn,
   .topbar-utility-btns .aa-settings-btn {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     padding: 0;
+    position: relative;
   }
 
   .topbar-left {
-    gap: 4px;
-    overflow: hidden;
+    gap: 5px;
+    min-width: 0;
   }
 
   .top-page-stepper {
     padding: 2px 3px;
-    gap: 1px;
+    gap: 2px;
     flex-shrink: 1;
     min-width: 0;
   }
 
   .top-page-stepper .stepper-btn {
-    width: 22px;
-    height: 22px;
+    width: 26px;
+    height: 26px;
+    position: relative;
   }
 
   .top-page-stepper input {
-    width: 30px;
-    font-size: 0.76rem;
+    width: 34px;
   }
 
   .top-page-stepper .stepper-total {
@@ -4083,9 +4139,22 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   }
 
   .surah-trigger-btn {
-    padding: 4px 6px;
+    padding: 4px 8px;
     font-size: 0.74rem;
-    max-width: 96px;
+    max-width: 108px;
+    position: relative;
+  }
+
+  /* Invisible 40–44px accessible touch target expansion without causing horizontal overflow */
+  .top-page-stepper .stepper-btn::after,
+  .topbar-utility-btns .icon-btn::after,
+  .topbar-utility-btns .aa-settings-btn::after,
+  .player-btn::after,
+  .player-play-btn::after,
+  .surah-trigger-btn::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
   }
 }
 
@@ -4493,7 +4562,9 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   transform: translateX(-50%);
   width: min(370px, calc(100vw - 20px));
   max-height: min(70vh, 460px);
+  max-height: min(70dvh, 460px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -5485,12 +5556,13 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   }
 
   .surah-trigger-btn {
-    height: 30px;
-    padding: 0 6px;
+    height: 34px;
+    padding: 0 7px;
     font-size: 0.72rem;
-    max-width: 84px;
+    max-width: 88px;
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
+    position: relative;
   }
 
   .surah-trigger-btn > span:first-child {
@@ -5500,23 +5572,24 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   }
 
   .top-page-stepper {
-    height: 30px;
+    height: 34px;
     padding: 0 4px;
-    gap: 1px;
+    gap: 2px;
     flex-shrink: 0;
     overflow: visible;
   }
 
   .top-page-stepper .stepper-btn {
-    width: 19px;
-    height: 19px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
+    position: relative;
   }
 
   .top-page-stepper input {
-    width: 24px;
+    width: 30px;
     padding: 0;
-    font-size: 0.73rem;
+    font-size: 16px !important;
   }
 
   .top-page-stepper .page-total,
@@ -5527,14 +5600,15 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
   }
 
   .topbar-utility-btns {
-    gap: 3px;
+    gap: 4px;
     flex-shrink: 0;
   }
 
   .topbar-utility-btns .icon-btn,
   .topbar-utility-btns .aa-settings-btn {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
+    position: relative;
   }
 
   .topbar-modes-strip {
@@ -5567,15 +5641,15 @@ body.page-dragging { user-select: none; -webkit-user-select: none; cursor: grabb
     padding-top: 4px !important;
     padding-left: 6px !important;
     padding-right: 6px !important;
-    padding-bottom: 164px !important;
+    padding-bottom: calc(164px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   body.player-collapsed .reader-container {
-    padding-bottom: 112px !important;
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   body.player-hidden .reader-container {
-    padding-bottom: 40px !important;
+    padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .mobile-book-tabs {
@@ -6102,6 +6176,10 @@ body.page-dragging * {
   left: 50%;
   transform: translateX(-50%);
   width: min(370px, calc(100vw - 20px));
+  max-height: min(72vh, 480px);
+  max-height: min(72dvh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
