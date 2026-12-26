@@ -6890,8 +6890,186 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   gap: 5px;
 }
 
+/* ==========================================================================
+   Uniform Book-Page Dimensions & Herkül Nağme Simplicity
+   Every printed Quran page (1–604) keeps the exact same calm page frame.
+   ========================================================================== */
+:root {
+  --book-page-h: clamp(680px, 78vh, 840px);
+}
 
+@supports (height: 100dvh) {
+  :root {
+    --book-page-h: clamp(680px, 78dvh, 840px);
+  }
+}
 
+/* Minimal, serene single-border frame like Herkül Nağme */
+.mushaf-book-page {
+  padding: 0;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(24, 20, 14, 0.06);
+}
 
+.mushaf-page-outer-border {
+  border: none;
+  padding: 0;
+  border-radius: inherit;
+}
 
+.mushaf-page-frame {
+  border: none;
+  border-radius: inherit;
+  padding: 22px 30px 18px;
+}
 
+.mushaf-page-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.mushaf-page-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  flex-shrink: 0;
+}
+
+.mushaf-surah-band {
+  margin: 8px 0 8px;
+  padding: 5px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--gold-border) 65%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--gold-border) 65%, transparent);
+  background: transparent;
+}
+
+/* Desktop: every page in split, single & 2-page spread shares exact --book-page-h */
+@media (min-width: 861px) {
+  .herkul-split {
+    align-items: stretch;
+  }
+
+  .herkul-split .herkul-meal-col,
+  .herkul-split .mushaf-book-page,
+  .verses-surface > #versesContent > .mushaf-book-page,
+  .mushaf-spread {
+    height: var(--book-page-h);
+    min-height: var(--book-page-h);
+    max-height: var(--book-page-h);
+  }
+
+  .verses-surface > #versesContent > .mushaf-book-page {
+    max-width: 740px;
+    margin: 0 auto;
+  }
+
+  .herkul-split .herkul-meal-col {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 4px 20px rgba(24, 20, 14, 0.05);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  .mushaf-book-page,
+  .mushaf-page-outer-border {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .mushaf-page-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  .mushaf-flow {
+    margin: auto 0;
+  }
+
+  .herkul-split .herkul-meal-col::-webkit-scrollbar,
+  .mushaf-page-frame::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .herkul-split .herkul-meal-col::-webkit-scrollbar-thumb,
+  .mushaf-page-frame::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 99px;
+  }
+
+  .herkul-split .herkul-meal-col::-webkit-scrollbar-track,
+  .mushaf-page-frame::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Mobile: consistent book-page height without short/tall jumping between pages */
+@media (max-width: 860px) {
+  .herkul-split .mushaf-book-page,
+  .herkul-split .mushaf-page-outer-border,
+  .herkul-split .mushaf-page-frame,
+  .verses-surface > #versesContent > .mushaf-book-page,
+  .verses-surface > #versesContent > .mushaf-book-page .mushaf-page-outer-border,
+  .verses-surface > #versesContent > .mushaf-book-page .mushaf-page-frame {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .herkul-split .mushaf-book-page,
+  .verses-surface > #versesContent > .mushaf-book-page,
+  .herkul-split .herkul-meal-col {
+    height: min(640px, 72vh);
+    min-height: min(640px, 72vh);
+    max-height: min(640px, 72vh);
+    overflow: hidden;
+  }
+
+  @supports (height: 100dvh) {
+    .herkul-split .mushaf-book-page,
+    .verses-surface > #versesContent > .mushaf-book-page,
+    .herkul-split .herkul-meal-col {
+      height: min(640px, 72dvh);
+      min-height: min(640px, 72dvh);
+      max-height: min(640px, 72dvh);
+    }
+  }
+
+  .herkul-split .herkul-meal-col {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .herkul-split .mushaf-page-outer-border,
+  .herkul-split .mushaf-page-frame,
+  .verses-surface > #versesContent > .mushaf-book-page .mushaf-page-outer-border,
+  .verses-surface > #versesContent > .mushaf-book-page .mushaf-page-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .herkul-split .mushaf-page-frame,
+  .mushaf-book-page .mushaf-page-frame {
+    padding: 14px 16px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .herkul-split .mushaf-page-footer,
+  .mushaf-book-page .mushaf-page-footer {
+    margin-top: auto;
+  }
+}

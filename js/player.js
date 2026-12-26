@@ -16,13 +16,13 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261226i';
+} from './data.js?v=20261226j';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261226i';
+} from './api.js?v=20261226j';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
