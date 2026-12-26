@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261227b';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261227c';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261227b';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261227b';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261227b';
-import { HafizlikController } from './hafizlik.js?v=20261227b';
-import { ClipStudio } from './clip.js?v=20261227b';
-import { MealAudioController } from './mealAudio.js?v=20261227b';
+} from './data.js?v=20261227c';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261227c';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261227c';
+import { HafizlikController } from './hafizlik.js?v=20261227c';
+import { ClipStudio } from './clip.js?v=20261227c';
+import { MealAudioController } from './mealAudio.js?v=20261227c';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261227b';
+} from './tafsir.js?v=20261227c';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261227b';
+} from './audioCompare.js?v=20261227c';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261227b';
+} from './hafizTools.js?v=20261227c';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3370,14 +3370,27 @@ async function hydrateEmbeddedTafsir(surahNum, pageAyahs = []) {
   }
 }
 
-async function renderTafsirOnlyView() {
+async function renderTafsirOnlyView(focusAyahNumber = null) {
   hideOkPointer();
   const surahNum = state.currentSurahNumber || 1;
   const meta = getSurahMeta(surahNum);
   const src = getTafsirSource('elmalili-azim');
+  const totalAyahs = meta?.ayahs || 1;
+
+  if (focusAyahNumber && Number(focusAyahNumber) >= 1) {
+    state.tafsirFocusAyah = Math.min(totalAyahs, Math.max(1, Number(focusAyahNumber)));
+    state.tafsirOnlyScope = 'ayah';
+  }
+  const activeScope = state.tafsirOnlyScope || 'ayah';
+  const targetAyah = Math.min(totalAyahs, Math.max(1, Number(state.tafsirFocusAyah || state.selectedMushafAyah?.numberInSurah || 1)));
+  state.tafsirFocusAyah = targetAyah;
 
   if (state.tafsirController) state.tafsirController.abort();
   state.tafsirController = new AbortController();
+
+  const ayahOptions = Array.from({ length: totalAyahs }, (_, i) => i + 1)
+    .map((n) => `<option value="${n}" ${n === targetAyah ? 'selected' : ''}>${n}. Ayet</option>`)
+    .join('');
 
   dom.versesContent.innerHTML = `
     <article class="tafsir-reader-card">
@@ -3392,8 +3405,15 @@ async function renderTafsirOnlyView() {
         </div>
       </div>
       <div class="tafsir-toolbar">
-        <input type="search" id="tafsirSearchInput" class="tafsir-search-input" placeholder="Bu surenin tefsirinde ara (kelime veya ayet no)..." aria-label="Tefsir içinde ara" />
-        <span class="tafsir-source-badge">${escapeHtml(src.name)}</span>
+        <div class="tafsir-scope-tabs" role="tablist" aria-label="Tefsir kapsamı">
+          <button type="button" class="tafsir-scope-btn ${activeScope === 'ayah' ? 'active' : ''}" data-only-scope="ayah">Bu Ayet</button>
+          <button type="button" class="tafsir-scope-btn ${activeScope === 'surah' ? 'active' : ''}" data-only-scope="surah">Tüm Sure</button>
+        </div>
+        <select id="tafsirAyahSelect" class="clip-select ${activeScope === 'ayah' ? '' : 'hidden'}" aria-label="Tefsir ayeti seç" style="width:auto; min-width:104px;">
+          ${ayahOptions}
+        </select>
+        <input type="search" id="tafsirSearchInput" class="tafsir-search-input" placeholder="Tefsirde ara (kelime veya ayet no)..." aria-label="Tefsir içinde ara" />
+        <span class="tafsir-source-badge" id="tafsirScopeBadge">${escapeHtml(src.shortName)}</span>
       </div>
       <div class="tafsir-body" id="tafsirBody">
         <p class="tafsir-loading">Elmalılı Hamdi Yazır (Azim Yayınları) tefsiri yükleniyor...</p>
@@ -3410,10 +3430,16 @@ async function renderTafsirOnlyView() {
     applyViewMode('mushaf-meal');
   });
   document.getElementById('tafsirPrevSurahBtn')?.addEventListener('click', () => {
-    if (surahNum > 1) loadSurah(surahNum - 1);
+    if (surahNum > 1) {
+      state.tafsirFocusAyah = 1;
+      loadSurah(surahNum - 1);
+    }
   });
   document.getElementById('tafsirNextSurahBtn')?.addEventListener('click', () => {
-    if (surahNum < 114) loadSurah(surahNum + 1);
+    if (surahNum < 114) {
+      state.tafsirFocusAyah = 1;
+      loadSurah(surahNum + 1);
+    }
   });
 
   try {
@@ -3422,13 +3448,42 @@ async function renderTafsirOnlyView() {
 
     const bodyEl = document.getElementById('tafsirBody');
     const searchEl = document.getElementById('tafsirSearchInput');
-    if (bodyEl) {
-      bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, '');
-    }
-    searchEl?.addEventListener('input', () => {
-      if (bodyEl) {
-        bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, searchEl.value);
+    const ayahSel = document.getElementById('tafsirAyahSelect');
+    const scopeBadge = document.getElementById('tafsirScopeBadge');
+
+    const paint = () => {
+      if (!bodyEl) return;
+      const scope = state.tafsirOnlyScope || 'ayah';
+      const q = (searchEl?.value || '').trim();
+      const selAyah = Math.min(totalAyahs, Math.max(1, Number(state.tafsirFocusAyah || 1)));
+      if (ayahSel) ayahSel.classList.toggle('hidden', scope !== 'ayah');
+      document.querySelectorAll('[data-only-scope]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.onlyScope === scope);
+      });
+
+      if (scope === 'ayah' && !q) {
+        const focused = filterTafsirByAyah(result.paragraphs, selAyah);
+        if (scopeBadge) {
+          scopeBadge.textContent = focused.matchedLabel ? `${src.shortName} · ${focused.matchedLabel}` : src.shortName;
+        }
+        bodyEl.innerHTML = renderTafsirParagraphsHtml(focused.paragraphs, '');
+      } else {
+        if (scopeBadge) scopeBadge.textContent = `${src.shortName} · Tüm Sure`;
+        bodyEl.innerHTML = renderTafsirParagraphsHtml(result.paragraphs, q);
       }
+    };
+
+    paint();
+    searchEl?.addEventListener('input', paint);
+    ayahSel?.addEventListener('change', () => {
+      state.tafsirFocusAyah = Number(ayahSel.value) || 1;
+      paint();
+    });
+    document.querySelectorAll('[data-only-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tafsirOnlyScope = btn.dataset.onlyScope;
+        paint();
+      });
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
@@ -3603,8 +3658,11 @@ async function renderInspectorContent() {
     const data = await fetchSurahTafsir(ayah.surahNumber, inspectorTafsirId);
     if (token !== inspectorLoadToken) return;
     const focused = filterTafsirByAyah(data.paragraphs, ayah.numberInSurah);
-    if (focused.length) {
-      dom.inspectorMeal.innerHTML = renderTafsirParagraphsHtml(focused);
+    const items = Array.isArray(focused?.paragraphs) ? focused.paragraphs : [];
+    if (items.length) {
+      const lbl = focused.matchedLabel ? ` · ${focused.matchedLabel}` : '';
+      dom.inspectorMealSrc.textContent = `${src.name}${lbl}`;
+      dom.inspectorMeal.innerHTML = renderTafsirParagraphsHtml(items);
     } else {
       dom.inspectorMeal.innerHTML = `<p class="inspector-loading">Bu ayet için doğrudan eşleşen bölüm bulunamadı. Üstteki <strong>📖 Tefsir</strong> butonuyla tüm sure tefsirini açabilirsiniz.</p>`;
     }
@@ -5183,6 +5241,8 @@ function bindEvents() {
   document.getElementById('inspectorTafsirBtn')?.addEventListener('click', () => {
     if (state.selectedMushafAyah?.surahNumber) {
       state.currentSurahNumber = state.selectedMushafAyah.surahNumber;
+      state.tafsirFocusAyah = state.selectedMushafAyah.numberInSurah || 1;
+      state.tafsirOnlyScope = 'ayah';
     }
     closeMushafInspector();
     applyViewMode('tafsir-only');

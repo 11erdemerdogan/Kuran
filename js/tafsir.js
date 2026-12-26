@@ -60,19 +60,31 @@ function parseTafsirMarkdown(rawText) {
       continue;
     }
 
-    // Ayet / bölüm numarası ile başlayan paragrafları işaretle (ör. "1-", "2-5-", "1 42-")
-    const numMatch = joined.match(/^(\d(?:\s*\d){0,2}(?:\s*[-–]\s*\d(?:\s*\d){0,2})?)\s*[-–.)]\s+(.*)$/u);
-    if (numMatch) {
-      const cleanBadge = numMatch[1].replace(/\s+/g, '');
-      const rangeParts = cleanBadge.split(/[-–]/).map((n) => parseInt(n, 10)).filter((n) => Number.isFinite(n) && n > 0);
-      paragraphs.push({
-        type: 'numbered',
-        badge: cleanBadge,
-        rangeStart: rangeParts[0] || null,
-        rangeEnd: rangeParts[1] || rangeParts[0] || null,
-        text: numMatch[2]
-      });
-    } else if (joined.length < 95 && !/[.!?]$/.test(joined) && !joined.includes(',')) {
+    // Ayet / bölüm numarası ile başlayan paragrafları işaretle:
+    // Ör: "1- ...", "9-Gerçeği...", "1-2-3- Allah'a...", "1 42- ..."
+    // Not: "1. / 2. / 3." biçimindeki alt madde listelerini ayet başlığı sanma!
+    const dashMatch = joined.match(/^(\d(?:\s*\d){0,2}(?:\s*[-–]\s*\d(?:\s*\d){0,2})*)\s*[-–]\s*(.+)$/u);
+    if (dashMatch) {
+      const nums = dashMatch[1]
+        .split(/[-–]/)
+        .map((part) => parseInt(part.replace(/\s+/g, ''), 10))
+        .filter((n) => Number.isFinite(n) && n > 0 && n <= 286);
+      const first = nums[0] || null;
+      const last = nums[nums.length - 1] || first;
+      const cleanBadge = nums.length > 1 ? `${first}–${last}` : String(first || '');
+      if (first) {
+        paragraphs.push({
+          type: 'numbered',
+          badge: cleanBadge,
+          rangeStart: first,
+          rangeEnd: last >= first ? last : first,
+          text: dashMatch[2]
+        });
+        continue;
+      }
+    }
+
+    if (joined.length < 95 && !/[.!?]$/.test(joined) && !joined.includes(',')) {
       paragraphs.push({ type: 'heading', text: joined });
     } else {
       paragraphs.push({ type: 'body', text: joined });
