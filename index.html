@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261228a" />
+  <link rel="stylesheet" href="css/styles.css?v=20261228b" />
 </head>
 <body>
   <!-- Giriş Sayfası (Osmanlı Tezhip & Mihrap Temalı Animasyonlu Karşılama Ekranı) -->
@@ -630,7 +630,10 @@
 
       <footer class="site-credit">
         <p class="site-credit-title">Kur’ân-ı Kerîm — Mushaf, Meal, Tefsir &amp; Hafızlık</p>
-        <p class="site-credit-meta">İlim, tefekkür ve tilâvet için reklamsız ve ücretsiz olarak hazırlanmıştır. Mealler: Suat Yıldırım, Diyanet, Elmalılı Hamdi Yazır &amp; Ali Ünal · Tefsir: Hak Dini Kur’an Dili · Tilâvet: Seçkin Kariler.</p>
+        <p class="site-credit-meta">İlim, tefekkür ve tilâvet için reklamsız ve ücretsiz olarak hazırlanmıştır. Mushaf: Diyanet İmlâsı (CC BY 4.0) · Mealler: Suat Yıldırım, Diyanet, Elmalılı Hamdi Yazır &amp; Ali Ünal · Tefsir: Hak Dini Kur’an Dili · Tilâvet: Seçkin Kariler.</p>
+        <div class="site-credit-actions">
+          <button type="button" class="support-link-btn" id="openSupportModalBtn">Projeyi Destekle</button>
+        </div>
       </footer>
     </div>
   </main>
@@ -1233,6 +1236,17 @@
                 <span>Türkçe Meal Göster</span>
               </label>
             </div>
+            <label class="clip-field">
+              <span>Alt İmza / Kanal Adı (isteğe bağlı)</span>
+              <input
+                type="text"
+                id="clipWatermarkInput"
+                class="clip-search-input"
+                maxlength="42"
+                placeholder="Varsayılan: Kur’ân-ı Kerîm · 11erdemerdogan.github.io/Kuran"
+                aria-label="Klip alt imzası veya kanal adı"
+              />
+            </label>
           </div>
 
           <div class="clip-col-preview">
@@ -1284,6 +1298,34 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261228a"></script>
+  <!-- Projeyi Destekle Modalı (İsteğe Bağlı / Reklamsız) -->
+  <div class="modal-overlay hidden" id="supportModal" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle">
+    <div class="modal-card support-modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="supportModalTitle">Projeyi Destekle</h2>
+          <p class="modal-subtitle">Reklamsız ve herkes için ücretsiz</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeSupportModalBtn" aria-label="Destek penceresini kapat">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="support-modal-body">
+        <p class="support-lead">
+          Kur’ân-ı Kerîm okuma, dinleme ve hafızlık araçları her zaman <strong>reklamsız ve ücretsiz</strong> kalacaktır.
+          Uygulamayı faydalı buluyorsanız geliştirmeye ve yeni özelliklere (AI kıraat analizi, yeni tefsirler, mobil mağaza yayını) destek olabilirsiniz.
+        </p>
+        <div class="support-links-list" id="supportLinksList"></div>
+        <p class="support-note" id="supportNoteText">
+          Destek linki henüz eklenmedi. <code>js/app.js</code> içindeki <code>SUPPORT_CONFIG</code> alanına kendi Shopier, Kreosus, Buy Me a Coffee veya IBAN bilginizi yazarak anında aktif edebilirsiniz.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=20261228b"></script>
 </body>
 </html>

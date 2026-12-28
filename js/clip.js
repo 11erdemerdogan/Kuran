@@ -15,9 +15,9 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261228a';
-import { fetchSurah } from './api.js?v=20261228a';
-import { buildAudioCandidates } from './player.js?v=20261228a';
+} from './data.js?v=20261228b';
+import { fetchSurah } from './api.js?v=20261228b';
+import { buildAudioCandidates } from './player.js?v=20261228b';
 
 const THEMES = {
   krem: {
@@ -199,6 +199,7 @@ export class ClipStudio {
     this.mealCheck = document.getElementById('clipShowMeal');
     this.reciterSel = document.getElementById('clipReciterSelect');
     this.reciterLabel = document.getElementById('clipReciterInfo');
+    this.watermarkInput = document.getElementById('clipWatermarkInput');
     this.canvas = document.getElementById('clipPreviewCanvas');
     this.statusEl = document.getElementById('clipStatusText');
     this.progressWrap = document.getElementById('clipProgressWrap');
@@ -239,6 +240,20 @@ export class ClipStudio {
     if (this.reciterLabel) {
       this.reciterLabel.textContent = `Kari: ${reciter?.name || 'Seçili Kari'} · Meal: ${mealName}`;
     }
+  }
+
+  _drawWatermark(ctx, W, H, pad, th) {
+    const custom = (this.watermarkInput?.value || '').trim();
+    const text = custom || 'Kur’ân-ı Kerîm · 11erdemerdogan.github.io/Kuran';
+    const fontPx = Math.max(10, Math.round(Math.min(W, H) * 0.017));
+    ctx.save();
+    ctx.font = `600 ${fontPx}px "Inter", system-ui, sans-serif`;
+    ctx.fillStyle = th.sub;
+    ctx.globalAlpha = 0.72;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(text, W / 2, H - pad - 4);
+    ctx.restore();
   }
 
   _normalizeTr(str) {
@@ -467,6 +482,7 @@ export class ClipStudio {
     [this.reciterSel, this.startSel, this.endSel, this.formatSel, this.themeSel, this.layoutModeSel, this.okCheck, this.mealCheck].forEach((el) => {
       el?.addEventListener('change', onOptChange);
     });
+    this.watermarkInput?.addEventListener('input', () => this.renderPreviewFrame());
 
     this.recordBtn?.addEventListener('click', () => this.startExport());
     this.cancelBtn?.addEventListener('click', () => this.cancelExport());
@@ -714,6 +730,7 @@ export class ClipStudio {
     ctx.fillStyle = th.barFill;
     drawRoundedRect(ctx, barX, barY, Math.max(6, barW * Math.max(0, Math.min(1, overallProgress))), 6, 3);
     ctx.fill();
+    this._drawWatermark(ctx, W, H, pad, th);
   }
 
   /**
@@ -932,6 +949,7 @@ export class ClipStudio {
     ctx.fillStyle = th.barFill;
     drawRoundedRect(ctx, barX, barY, Math.max(6, barW * Math.max(0, Math.min(1, overallProgress))), 6, 3);
     ctx.fill();
+    this._drawWatermark(ctx, W, H, pad, th);
   }
 
   renderPreviewFrame() {

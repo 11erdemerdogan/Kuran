@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228a';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228b';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228a';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228a';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228a';
-import { HafizlikController } from './hafizlik.js?v=20261228a';
-import { ClipStudio } from './clip.js?v=20261228a';
-import { MealAudioController } from './mealAudio.js?v=20261228a';
+} from './data.js?v=20261228b';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228b';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228b';
+import { HafizlikController } from './hafizlik.js?v=20261228b';
+import { ClipStudio } from './clip.js?v=20261228b';
+import { MealAudioController } from './mealAudio.js?v=20261228b';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228a';
+} from './tafsir.js?v=20261228b';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228a';
+} from './audioCompare.js?v=20261228b';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228a';
+} from './hafizTools.js?v=20261228b';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -5890,4 +5890,54 @@ function init() {
   }
 }
 
+// Kendi destek linklerinizi buraya ekleyin (Shopier, Kreosus, Buy Me a Coffee, IBAN vb.)
+const SUPPORT_CONFIG = {
+  links: [
+    // Örnek: { label: 'Shopier ile Destek Ol', url: 'https://www.shopier.com/...' },
+    // Örnek: { label: 'Buy Me a Coffee', url: 'https://buymeacoffee.com/...' },
+  ],
+  iban: '' // Örnek: 'TR00 0000 0000 0000 0000 0000 00'
+};
+
+function initSupportModal() {
+  const modal = document.getElementById('supportModal');
+  const openBtn = document.getElementById('openSupportModalBtn');
+  const closeBtn = document.getElementById('closeSupportModalBtn');
+  const listEl = document.getElementById('supportLinksList');
+  const noteEl = document.getElementById('supportNoteText');
+  if (!modal || !openBtn) return;
+
+  const renderLinks = () => {
+    if (!listEl) return;
+    const rows = [];
+    for (const item of SUPPORT_CONFIG.links || []) {
+      if (!item?.url) continue;
+      rows.push(
+        `<a class="support-action-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(item.label || item.url)}</span><span>↗</span></a>`
+      );
+    }
+    if (SUPPORT_CONFIG.iban) {
+      rows.push(
+        `<button type="button" class="support-action-link" id="copyIbanBtn"><span>IBAN Kopyala</span><span>${escapeHtml(SUPPORT_CONFIG.iban)}</span></button>`
+      );
+    }
+    listEl.innerHTML = rows.join('');
+    if (noteEl) noteEl.classList.toggle('hidden', rows.length > 0);
+    document.getElementById('copyIbanBtn')?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(SUPPORT_CONFIG.iban).then(() => showToast('IBAN kopyalandı')).catch(() => {});
+    });
+  };
+
+  const close = () => modal.classList.add('hidden');
+  openBtn.addEventListener('click', () => {
+    renderLinks();
+    modal.classList.remove('hidden');
+  });
+  closeBtn?.addEventListener('click', close);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) close();
+  });
+}
+
 init();
+initSupportModal();
