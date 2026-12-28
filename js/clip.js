@@ -15,9 +15,9 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261228j';
-import { fetchSurah } from './api.js?v=20261228j';
-import { buildAudioCandidates } from './player.js?v=20261228j';
+} from './data.js?v=20261228k';
+import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261228k';
+import { buildAudioCandidates } from './player.js?v=20261228k';
 
 const THEMES = {
   krem: {
@@ -156,10 +156,28 @@ function pickSupportedMime() {
   return '';
 }
 
-async function fetchAyahAudioBuffer(audioCtx, reciter, ayah) {
+function sliceAudioBuffer(audioCtx, fullBuf, startSec, endSec) {
+  const sr = fullBuf.sampleRate;
+  const safeStartSec = Math.max(0, Math.min(fullBuf.duration, startSec));
+  const safeEndSec = Math.max(safeStartSec + 0.1, Math.min(fullBuf.duration, endSec));
+  const startSample = Math.floor(safeStartSec * sr);
+  const endSample = Math.min(fullBuf.length, Math.ceil(safeEndSec * sr));
+  const frameCount = Math.max(1, endSample - startSample);
+  const out = audioCtx.createBuffer(fullBuf.numberOfChannels, frameCount, sr);
+  for (let ch = 0; ch < fullBuf.numberOfChannels; ch++) {
+    const src = fullBuf.getChannelData(ch);
+    const dst = out.getChannelData(ch);
+    dst.set(src.subarray(startSample, startSample + frameCount));
+  }
+  return out;
+}
+
+async function fetchAyahAudioBuffer(audioCtx, reciter, ayah, surahBufferCache, onProgress) {
+  const surahNumber = ayah.surahNumber;
+  const ayahInSurah = ayah.ayahInSurah ?? ayah.numberInSurah;
   const normalizedItem = {
-    surahNumber: ayah.surahNumber,
-    ayahInSurah: ayah.ayahInSurah ?? ayah.numberInSurah,
+    surahNumber,
+    ayahInSurah,
     globalNumber: ayah.globalNumber ?? ayah.number
   };
   const candidates = buildAudioCandidates(reciter, normalizedItem);
@@ -175,6 +193,38 @@ async function fetchAyahAudioBuffer(audioCtx, reciter, ayah) {
       lastErr = e;
     }
   }
+
+  // Fallback for full-surah CORS-open reciters (e.g. Badr Al-Turki via MP3Quran)
+  if (reciter?.surahMp3Base) {
+    try {
+      const cacheKey = `${reciter.id}:${surahNumber}`;
+      let cached = surahBufferCache?.get(cacheKey);
+      if (!cached) {
+        if (onProgress) onProgress(`${reciter.name} sure sesi ve zamanlaması alınıyor...`);
+        const timingData = await fetchMp3QuranSurahTimings(reciter, surahNumber);
+        if (!timingData?.audioUrl || !timingData?.timingsByKey?.size) {
+          throw new Error('Bu kari için ayet zamanlaması alınamadı.');
+        }
+        const res = await fetch(timingData.audioUrl, { mode: 'cors' });
+        if (!res.ok) throw new Error(`Ses dosyası indirilemedi (HTTP ${res.status}).`);
+        const arr = await res.arrayBuffer();
+        const fullBuf = await audioCtx.decodeAudioData(arr);
+        cached = { timingData, fullBuf };
+        if (surahBufferCache) surahBufferCache.set(cacheKey, cached);
+      }
+
+      const entry = cached.timingData.timingsByKey.get(`${surahNumber}:${ayahInSurah}`);
+      if (!entry) {
+        throw new Error(`${surahNumber}:${ayahInSurah} ayeti için zaman damgası bulunamadı.`);
+      }
+      const startSec = Math.max(0, entry.timestampFrom / 1000);
+      const endSec = Math.min(cached.fullBuf.duration, entry.timestampTo / 1000 + 0.08);
+      return sliceAudioBuffer(audioCtx, cached.fullBuf, startSec, endSec);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+
   throw lastErr || new Error('Ayet sesi indirilemedi (CORS veya bağlantı hatası).');
 }
 
@@ -1013,13 +1063,16 @@ export class ClipStudio {
 
     try {
       this.statusEl.textContent = `Ses dosyaları indiriliyor (${selected.length} ayet)...`;
+      const surahBufferCache = new Map();
       const segments = [];
       let totalDur = 0;
 
       for (let i = 0; i < selected.length; i++) {
         if (this.abortFlag) return;
         const ayah = selected[i];
-        const buf = await fetchAyahAudioBuffer(audioCtx, reciter, ayah);
+        const buf = await fetchAyahAudioBuffer(audioCtx, reciter, ayah, surahBufferCache, (msg) => {
+          this.statusEl.textContent = msg;
+        });
         const words = tokenizeArabicWords(ayah.arabic);
         const weights = words.map((w, idx) => computeArabicWordWeight(w, idx === words.length - 1));
         const sumW = weights.reduce((a, b) => a + b, 0) || 1;
