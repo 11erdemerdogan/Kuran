@@ -10320,6 +10320,11 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   }
 }
 
+/* IP-based Turkey region restriction (hide Hayri Küçükdeniz / Suat Yıldırım audio meal) */
+.region-tr-restricted .meal-pop-hayri-section {
+  display: none !important;
+}
+
 
 
 

@@ -7,11 +7,14 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228l';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228m';
 import {
   SURAHS,
   JUZ_LIST,
   TRANSLATIONS,
+  TR_RESTRICTED_TRANSLATIONS,
+  TR_DEFAULT_TRANSLATION,
+  getAvailableTranslations,
   RECITERS,
   BESMELE_ARABIC,
   normalizeTurkish,
@@ -25,12 +28,20 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228l';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228l';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228l';
-import { HafizlikController } from './hafizlik.js?v=20261228l';
-import { ClipStudio } from './clip.js?v=20261228l';
-import { MealAudioController } from './mealAudio.js?v=20261228l';
+} from './data.js?v=20261228m';
+import {
+  fetchSurah,
+  fetchMushafPage,
+  searchMealText,
+  isPageCached,
+  fetchSingleAyahTranslation,
+  detectCountryCode,
+  getCachedCountryCode
+} from './api.js?v=20261228m';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228m';
+import { HafizlikController } from './hafizlik.js?v=20261228m';
+import { ClipStudio } from './clip.js?v=20261228m';
+import { MealAudioController } from './mealAudio.js?v=20261228m';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +49,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228l';
+} from './tafsir.js?v=20261228m';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228l';
+} from './audioCompare.js?v=20261228m';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +67,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228l';
+} from './hafizTools.js?v=20261228m';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -2052,10 +2063,74 @@ function applyViewMode(mode, reloadData = true, closeMenu = true) {
 }
 
 function populateTranslationSelect() {
-  dom.translationSelect.innerHTML = TRANSLATIONS.map(
+  const list = getAvailableTranslations(Boolean(state.isTurkeyRestricted));
+  dom.translationSelect.innerHTML = list.map(
     (t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`
   ).join('');
+  if (!list.some((t) => t.id === state.prefs.translationId)) {
+    state.prefs.translationId = state.isTurkeyRestricted ? TR_DEFAULT_TRANSLATION : 'tr.yildirim';
+  }
   dom.translationSelect.value = state.prefs.translationId;
+}
+
+function applyTurkeyRegionRestriction(isTR, { reloadContent = false } = {}) {
+  const restricted = Boolean(isTR);
+  state.isTurkeyRestricted = restricted;
+  document.documentElement.classList.toggle('region-tr-restricted', restricted);
+
+  const prevMealId = state.prefs.translationId;
+  populateTranslationSelect();
+  syncInspectorSourceControls();
+
+  const ttsLabel = document.getElementById('mealTtsPopLabel');
+  if (ttsLabel) {
+    ttsLabel.textContent = restricted
+      ? 'Ayet Ayet Sesli Meal (Diyanet · Elmalılı)'
+      : 'Ayet Ayet Sesli Meal (Suat Yıldırım · Diyanet · Elmalılı · Ali Ünal EN)';
+  }
+
+  const creditMeta = document.querySelector('.site-credit-meta');
+  if (creditMeta) {
+    creditMeta.textContent = restricted
+      ? 'İlim, tefekkür ve tilâvet için reklamsız ve ücretsiz olarak hazırlanmıştır. Mushaf: Diyanet İmlâsı (CC BY 4.0) · Mealler: Diyanet İşleri Başkanlığı & Elmalılı Hamdi Yazır · Tefsir: Hak Dini Kur’an Dili · Tilâvet: Seçkin Kariler.'
+      : 'İlim, tefekkür ve tilâvet için reklamsız ve ücretsiz olarak hazırlanmıştır. Mushaf: Diyanet İmlâsı (CC BY 4.0) · Mealler: Suat Yıldırım, Diyanet, Elmalılı Hamdi Yazır & Ali Ünal · Tefsir: Hak Dini Kur’an Dili · Tilâvet: Seçkin Kariler.';
+  }
+
+  if (restricted) {
+    const landingLead = document.querySelector('.landing-app-lead');
+    if (landingLead) {
+      landingLead.textContent = 'Ok takipli tilavet, Diyanet ve Elmalılı mealleri, Hak Dini tefsiri ve ücretsiz hafızlık araçları.';
+    }
+    const modeSub = document.querySelector('[data-view-mode="mushaf-meal"] span');
+    if (modeSub && /Suat Yıldırım/i.test(modeSub.textContent || '')) {
+      modeSub.textContent = 'Yan yana Mushaf ve Diyanet meali';
+    }
+    if (typeof inspectorMealId === 'string' && TR_RESTRICTED_TRANSLATIONS.has(inspectorMealId)) {
+      inspectorMealId = TR_DEFAULT_TRANSLATION;
+    }
+    // Stop Hayri Küçükdeniz (Suat Yıldırım) audio meal if active
+    if (mealAudio?.mode === 'human' && typeof mealAudio.stop === 'function') {
+      mealAudio.stop();
+    }
+    const mealBtn = document.getElementById('playerMealAudioBtn');
+    if (mealBtn) {
+      mealBtn.setAttribute('title', 'Sesli Meal (Ayet Ayet Diyanet / Elmalılı)');
+    }
+  }
+
+  const mealSwitched = restricted && TR_RESTRICTED_TRANSLATIONS.has(prevMealId);
+  if (mealSwitched) {
+    state.prefs.translationId = TR_DEFAULT_TRANSLATION;
+    if (dom.translationSelect) dom.translationSelect.value = TR_DEFAULT_TRANSLATION;
+  }
+
+  if (reloadContent && mealSwitched) {
+    if (isPageBasedMode(state.prefs.viewMode)) {
+      loadPage(state.currentPage || 1, null, null, false);
+    } else {
+      loadSurah(state.currentSurah || 1, null, false);
+    }
+  }
 }
 
 // ============================================================================
@@ -3611,11 +3686,13 @@ function syncInspectorSourceControls() {
   if (!dom.inspectorSourceSelect) return;
 
   if (inspectorContentMode === 'meal') {
+    const availMeals = getAvailableTranslations(Boolean(state.isTurkeyRestricted));
+    const fallbackMealId = state.isTurkeyRestricted ? TR_DEFAULT_TRANSLATION : 'tr.yildirim';
     const activeMealId = inspectorMealId || state.prefs.translationId;
-    dom.inspectorSourceSelect.innerHTML = TRANSLATIONS
+    dom.inspectorSourceSelect.innerHTML = availMeals
       .map((tr) => `<option value="${escapeHtml(tr.id)}">${escapeHtml(tr.name.replace(' (Varsayılan)', ''))}</option>`)
       .join('');
-    dom.inspectorSourceSelect.value = TRANSLATIONS.some((t) => t.id === activeMealId) ? activeMealId : 'tr.yildirim';
+    dom.inspectorSourceSelect.value = availMeals.some((t) => t.id === activeMealId) ? activeMealId : fallbackMealId;
   } else {
     dom.inspectorSourceSelect.innerHTML = TAFSIR_SOURCES
       .map((tf) => `<option value="${escapeHtml(tf.id)}">${escapeHtml(tf.name)}</option>`)
@@ -5867,7 +5944,21 @@ function init() {
       (savedLastRead.page > 1 || savedLastRead.surah > 1 || savedLastRead.ayah > 1 || state.prefs.hasSavedReading)
   );
 
-  populateTranslationSelect();
+  // Apply cached IP country restriction immediately (zero flicker on repeat session visits)
+  const cachedCountry = getCachedCountryCode();
+  if (cachedCountry === 'TR') {
+    applyTurkeyRegionRestriction(true, { reloadContent: false });
+  } else {
+    populateTranslationSelect();
+  }
+
+  // Fresh IP-based check (never blocks initial render; hides TR-restricted meals as soon as TR is detected)
+  detectCountryCode().then((code) => {
+    if (code === 'TR' && !state.isTurkeyRestricted) {
+      applyTurkeyRegionRestriction(true, { reloadContent: true });
+    }
+  });
+
   applyTheme(state.prefs.theme);
   applyTypography();
   applyOkTakibiSettings();

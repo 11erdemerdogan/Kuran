@@ -165,6 +165,20 @@ export const TRANSLATIONS = [
   { id: 'en.aliunal', name: 'Ali Ünal (English)' }
 ];
 
+export const TR_RESTRICTED_TRANSLATIONS = new Set(['tr.yildirim', 'en.aliunal']);
+export const TR_DEFAULT_TRANSLATION = 'tr.diyanet';
+
+export function isTranslationRestrictedInTR(id) {
+  return TR_RESTRICTED_TRANSLATIONS.has(String(id || ''));
+}
+
+export function getAvailableTranslations(isTurkeyRestricted = false) {
+  if (!isTurkeyRestricted) return TRANSLATIONS;
+  return TRANSLATIONS
+    .filter((t) => !TR_RESTRICTED_TRANSLATIONS.has(t.id))
+    .map((t) => (t.id === TR_DEFAULT_TRANSLATION ? { ...t, name: `${t.name} (Varsayılan)` } : t));
+}
+
 /**
  * Verified YouTube Hatim recordings for Merhum Kurra Hafız Mehmet Çevik Hoca
  * (Süleymaniye Camii İmam-Hatibi, Abdurrahman Gürses Hoca'nın talebesi).
