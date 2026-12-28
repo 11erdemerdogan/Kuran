@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261228t" />
+  <link rel="stylesheet" href="css/styles.css?v=20261228u" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -756,7 +756,7 @@
       <!-- Theme -->
       <div class="setting-group">
         <label class="setting-label">Tema</label>
-        <div class="theme-grid theme-grid-9">
+        <div class="theme-grid theme-grid-12">
           <button type="button" class="theme-chip active" data-set-theme="light">
             <span class="swatch swatch-light"></span>
             <span>Gündüz</span>
@@ -781,6 +781,14 @@
             <span class="swatch swatch-olive"></span>
             <span>Zeytin</span>
           </button>
+          <button type="button" class="theme-chip" data-set-theme="sand">
+            <span class="swatch swatch-sand"></span>
+            <span>Kum</span>
+          </button>
+          <button type="button" class="theme-chip" data-set-theme="sage">
+            <span class="swatch swatch-sage"></span>
+            <span>Adaçayı</span>
+          </button>
           <button type="button" class="theme-chip" data-set-theme="dark">
             <span class="swatch swatch-dark"></span>
             <span>Gece</span>
@@ -792,6 +800,10 @@
           <button type="button" class="theme-chip" data-set-theme="midnight">
             <span class="swatch swatch-midnight"></span>
             <span>Lacivert</span>
+          </button>
+          <button type="button" class="theme-chip" data-set-theme="plum">
+            <span class="swatch swatch-plum"></span>
+            <span>Mürdüm</span>
           </button>
         </div>
       </div>
@@ -1277,17 +1289,31 @@
               <label class="clip-field">
                 <span>Arka Plan Teması</span>
                 <select id="clipTheme" class="clip-select">
-                  <option value="krem" selected>Krem Mushaf</option>
-                  <option value="zumrut">Zümrüt Yeşil</option>
+                  <option value="krem" selected>Gündüz (Krem Mushaf)</option>
+                  <option value="sepia">Mushaf (Sıcak Sepya)</option>
+                  <option value="emerald">Zümrüt (Tezhip)</option>
+                  <option value="pearl">İnci (Lacivert)</option>
+                  <option value="bordo">Bordo (Saray)</option>
+                  <option value="olive">Zeytin (Endülüs)</option>
+                  <option value="sand">Kum (Çöl)</option>
+                  <option value="sage">Adaçayı (Sakin)</option>
+                  <option value="zumrut">Koyu Zümrüt (Gece)</option>
                   <option value="gece">Klasik Gece &amp; Altın</option>
+                  <option value="obsidian">Kehribar (Gece)</option>
+                  <option value="midnight">Lacivert (Gece Mavisi)</option>
+                  <option value="plum">Mürdüm (Kadife)</option>
                 </select>
               </label>
-              <label class="clip-field clip-field-wide">
+              <label class="clip-field">
                 <span>Ayet Görünümü</span>
                 <select id="clipLayoutMode" class="clip-select">
-                  <option value="single" selected>Ayet Ayet (Her ayet ayrı ekranda)</option>
-                  <option value="all">Tüm Ayetler Birlikte (Komple Mushaf akışı)</option>
+                  <option value="single" selected>Ayet Ayet (Ayrı ekran)</option>
+                  <option value="all">Tüm Ayetler Birlikte</option>
                 </select>
+              </label>
+              <label class="clip-field">
+                <span>Meal Kaynağı</span>
+                <select id="clipMealSelect" class="clip-select" aria-label="Klip meali seçin"></select>
               </label>
             </div>
 
@@ -1298,7 +1324,7 @@
               </label>
               <label class="clip-check">
                 <input type="checkbox" id="clipShowMeal" checked />
-                <span>Türkçe Meal Göster</span>
+                <span>Meal Göster</span>
               </label>
             </div>
             <label class="clip-field">
@@ -1438,6 +1464,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261228t"></script>
+  <script type="module" src="js/app.js?v=20261228u"></script>
 </body>
 </html>

@@ -12,12 +12,13 @@ import {
   getSurahMeta,
   getReciterById,
   getTranslationName,
+  getAvailableTranslations,
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261228t';
-import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261228t';
-import { buildAudioCandidates } from './player.js?v=20261228t';
+} from './data.js?v=20261228u';
+import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261228u';
+import { buildAudioCandidates } from './player.js?v=20261228u';
 
 const THEMES = {
   krem: {
@@ -33,6 +34,104 @@ const THEMES = {
     sub: '#756a54',
     barBg: 'rgba(0,0,0,0.08)',
     barFill: '#1f5e43'
+  },
+  sepia: {
+    bgTop: '#f9f1df',
+    bgBot: '#eadbc0',
+    frame: '#9e7228',
+    header: '#2f2318',
+    arabic: '#1b140c',
+    activeBg: 'rgba(158, 114, 40, 0.26)',
+    activeText: '#3a2715',
+    pointer: '#a63428',
+    meal: '#4b3b2b',
+    sub: '#7f6c56',
+    barBg: 'rgba(47,35,24,0.10)',
+    barFill: '#2f2318'
+  },
+  emerald: {
+    bgTop: '#f6faf7',
+    bgBot: '#dfece5',
+    frame: '#a98133',
+    header: '#0e3d2e',
+    arabic: '#0b221a',
+    activeBg: 'rgba(14, 61, 46, 0.16)',
+    activeText: '#0a3326',
+    pointer: '#b92b27',
+    meal: '#2e473c',
+    sub: '#5f786d',
+    barBg: 'rgba(14,61,46,0.10)',
+    barFill: '#0e3d2e'
+  },
+  pearl: {
+    bgTop: '#f9fbfd',
+    bgBot: '#e3ebf3',
+    frame: '#b08b3e',
+    header: '#17324d',
+    arabic: '#0f1f30',
+    activeBg: 'rgba(23, 50, 77, 0.14)',
+    activeText: '#102438',
+    pointer: '#b83227',
+    meal: '#35495e',
+    sub: '#64798e',
+    barBg: 'rgba(23,50,77,0.10)',
+    barFill: '#17324d'
+  },
+  bordo: {
+    bgTop: '#fcf7f7',
+    bgBot: '#eedfe1',
+    frame: '#b88e3f',
+    header: '#5c1d2e',
+    arabic: '#231015',
+    activeBg: 'rgba(92, 29, 46, 0.14)',
+    activeText: '#4a1422',
+    pointer: '#9e2a2b',
+    meal: '#4d2f38',
+    sub: '#82606a',
+    barBg: 'rgba(92,29,46,0.10)',
+    barFill: '#5c1d2e'
+  },
+  olive: {
+    bgTop: '#f9faf4',
+    bgBot: '#e4e8d8',
+    frame: '#ae8a3d',
+    header: '#3b4b2a',
+    arabic: '#1b2214',
+    activeBg: 'rgba(59, 75, 42, 0.16)',
+    activeText: '#2c3a1f',
+    pointer: '#b23a2c',
+    meal: '#3f4a33',
+    sub: '#6c7760',
+    barBg: 'rgba(59,75,42,0.10)',
+    barFill: '#3b4b2a'
+  },
+  sand: {
+    bgTop: '#fcf6ec',
+    bgBot: '#ebdcc5',
+    frame: '#c49a45',
+    header: '#7a3f28',
+    arabic: '#261810',
+    activeBg: 'rgba(122, 63, 40, 0.15)',
+    activeText: '#5c2d1b',
+    pointer: '#a33223',
+    meal: '#4d372a',
+    sub: '#826a59',
+    barBg: 'rgba(122,63,40,0.10)',
+    barFill: '#7a3f28'
+  },
+  sage: {
+    bgTop: '#f7faf9',
+    bgBot: '#dfe8e6',
+    frame: '#b6924a',
+    header: '#255459',
+    arabic: '#122629',
+    activeBg: 'rgba(37, 84, 89, 0.14)',
+    activeText: '#1b4044',
+    pointer: '#b83b2a',
+    meal: '#324a4d',
+    sub: '#62797c',
+    barBg: 'rgba(37,84,89,0.10)',
+    barFill: '#255459'
   },
   zumrut: {
     bgTop: '#0d2b22',
@@ -61,6 +160,48 @@ const THEMES = {
     sub: '#8c96a8',
     barBg: 'rgba(255,255,255,0.12)',
     barFill: '#c9a353'
+  },
+  obsidian: {
+    bgTop: '#221a14',
+    bgBot: '#120d0a',
+    frame: '#d9a84e',
+    header: '#f0cf88',
+    arabic: '#f8efe0',
+    activeBg: 'rgba(217, 168, 78, 0.28)',
+    activeText: '#ffe3a3',
+    pointer: '#f07962',
+    meal: '#dfd0ba',
+    sub: '#a38f75',
+    barBg: 'rgba(255,245,225,0.12)',
+    barFill: '#d9a84e'
+  },
+  midnight: {
+    bgTop: '#152236',
+    bgBot: '#0a1019',
+    frame: '#d6b267',
+    header: '#ecd08d',
+    arabic: '#f2f6fb',
+    activeBg: 'rgba(214, 178, 103, 0.28)',
+    activeText: '#ffe49e',
+    pointer: '#f07668',
+    meal: '#d0dced',
+    sub: '#8da1bd',
+    barBg: 'rgba(255,255,255,0.12)',
+    barFill: '#d6b267'
+  },
+  plum: {
+    bgTop: '#23182b',
+    bgBot: '#120d16',
+    frame: '#d8b46c',
+    header: '#eed292',
+    arabic: '#f5eef9',
+    activeBg: 'rgba(216, 180, 108, 0.28)',
+    activeText: '#ffe5a3',
+    pointer: '#ee7b86',
+    meal: '#dfd3e6',
+    sub: '#a493b0',
+    barBg: 'rgba(255,255,255,0.12)',
+    barFill: '#d8b46c'
   }
 };
 
@@ -248,6 +389,7 @@ export class ClipStudio {
     this.okCheck = document.getElementById('clipShowOk');
     this.mealCheck = document.getElementById('clipShowMeal');
     this.reciterSel = document.getElementById('clipReciterSelect');
+    this.mealSel = document.getElementById('clipMealSelect');
     this.reciterLabel = document.getElementById('clipReciterInfo');
     this.watermarkInput = document.getElementById('clipWatermarkInput');
     this.canvas = document.getElementById('clipPreviewCanvas');
@@ -283,10 +425,31 @@ export class ClipStudio {
     return this.reciterSel?.value || this.getContext().reciterId || RECITERS[0]?.id;
   }
 
+  _populateMealSelect(ctx = this.getContext()) {
+    if (!this.mealSel) return;
+    const meals = getAvailableTranslations(Boolean(ctx?.isTurkeyRestricted));
+    const currentVal = this.mealSel.value;
+    this.mealSel.innerHTML = meals
+      .map((t) => `<option value="${t.id}">${t.name.replace(' (Varsayılan)', '')}</option>`)
+      .join('');
+    const desired = meals.some((m) => m.id === currentVal)
+      ? currentVal
+      : (meals.some((m) => m.id === ctx?.translationId) ? ctx.translationId : meals[0]?.id);
+    if (desired) this.mealSel.value = desired;
+  }
+
+  _getActiveMealId(ctx = this.getContext()) {
+    const meals = getAvailableTranslations(Boolean(ctx?.isTurkeyRestricted));
+    const sel = this.mealSel?.value;
+    if (sel && meals.some((m) => m.id === sel)) return sel;
+    if (ctx?.translationId && meals.some((m) => m.id === ctx.translationId)) return ctx.translationId;
+    return meals[0]?.id || 'tr.diyanet';
+  }
+
   _syncReciterLabel() {
     const ctx = this.getContext();
     const reciter = getReciterById(this._getActiveReciterId());
-    const mealName = getTranslationName(ctx.translationId).replace(' (Varsayılan)', '');
+    const mealName = getTranslationName(this._getActiveMealId(ctx)).replace(' (Varsayılan)', '');
     if (this.reciterLabel) {
       this.reciterLabel.textContent = `Kari: ${reciter?.name || 'Seçili Kari'} · Meal: ${mealName}`;
     }
@@ -529,6 +692,14 @@ export class ClipStudio {
       this.renderPreviewFrame();
     };
 
+    this.mealSel?.addEventListener('change', () => {
+      this._syncReciterLabel();
+      const sNum = Number(this.surahSel?.value) || 1;
+      const curStartAyah = this.ayahs?.[Number(this.startSel?.value) || 0]?.numberInSurah || 1;
+      const curEndAyah = this.ayahs?.[Number(this.endSel?.value) || 0]?.numberInSurah || curStartAyah;
+      this._loadSurahForClip(sNum, curStartAyah, curEndAyah);
+    });
+
     [this.reciterSel, this.startSel, this.endSel, this.formatSel, this.themeSel, this.layoutModeSel, this.okCheck, this.mealCheck].forEach((el) => {
       el?.addEventListener('change', onOptChange);
     });
@@ -541,9 +712,10 @@ export class ClipStudio {
   async _loadSurahForClip(surahNumber, targetStartAyah = 1, targetEndAyah = null) {
     const ctx = this.getContext();
     const meta = getSurahMeta(surahNumber);
+    const mealId = this._getActiveMealId(ctx);
     this.statusEl.textContent = `${meta.tr} Suresi ayetleri yükleniyor...`;
     try {
-      const data = await fetchSurah(surahNumber, ctx.translationId);
+      const data = await fetchSurah(surahNumber, mealId);
       if (Number(this.surahSel?.value) !== Number(surahNumber)) return;
       this.ayahs = data.ayahs || [];
       const endTarget = targetEndAyah || targetStartAyah;
@@ -587,6 +759,7 @@ export class ClipStudio {
     if (this.reciterSel && ctx.reciterId) {
       this.reciterSel.value = ctx.reciterId;
     }
+    this._populateMealSelect(ctx);
     this._syncReciterLabel();
 
     if (this.surahSel) this.surahSel.value = String(surahNum);
@@ -622,7 +795,7 @@ export class ClipStudio {
     const showOk = Boolean(this.okCheck?.checked);
     const showMeal = Boolean(this.mealCheck?.checked);
     const ctxInfo = this.getContext();
-    const mealName = getTranslationName(ctxInfo.translationId).replace(' (Varsayılan)', '');
+    const mealName = getTranslationName(this._getActiveMealId(ctxInfo)).replace(' (Varsayılan)', '');
     const reciter = getReciterById(this._getActiveReciterId());
 
     const canvas = this.canvas;
@@ -797,7 +970,7 @@ export class ClipStudio {
     const showOk = Boolean(this.okCheck?.checked);
     const showMeal = Boolean(this.mealCheck?.checked);
     const ctxInfo = this.getContext();
-    const mealName = getTranslationName(ctxInfo.translationId).replace(' (Varsayılan)', '');
+    const mealName = getTranslationName(this._getActiveMealId(ctxInfo)).replace(' (Varsayılan)', '');
     const reciter = getReciterById(this._getActiveReciterId());
 
     const canvas = this.canvas;

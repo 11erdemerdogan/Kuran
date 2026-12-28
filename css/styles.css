@@ -10540,25 +10540,25 @@ html[data-theme="dark"] .hafiz-wave-label.user {
    - Kehribar (obsidian): Warm espresso & candlelight amber OLED night theme
    ========================================================================== */
 
-.theme-grid-9 {
+.theme-grid-12 {
   display: grid !important;
   grid-template-columns: repeat(3, 1fr) !important;
   gap: 8px !important;
 }
 
-.theme-grid-9 .theme-chip {
+.theme-grid-12 .theme-chip {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 10px 6px !important;
+  padding: 9px 6px !important;
   border-radius: 12px !important;
-  font-size: 0.74rem !important;
+  font-size: 0.72rem !important;
   font-weight: 600 !important;
 }
 
-.theme-grid-9 .swatch {
+.theme-grid-12 .swatch {
   width: 24px !important;
   height: 24px !important;
   border-radius: 999px !important;
@@ -11906,6 +11906,291 @@ html[data-theme="dark"] .hafiz-wave-label.user {
     padding-left: 14px;
     padding-right: 14px;
   }
+}
+
+/* ============================================================================
+   Extended Curated Palettes (12 Total: 3x4 Grid)
+   - Kum (sand): Warm desert sandstone, terracotta & antique gold
+   - Adaçayı (sage): Calm eucalyptus-slate mist & deep teal-brass
+   - Mürdüm (plum): Restful velvet plum-aubergine OLED night theme
+   ========================================================================== */
+
+.swatch-sand {
+  background: linear-gradient(135deg, #fbf4e8 50%, #7a3f28 50%) !important;
+  border-color: #c49a45 !important;
+}
+
+.swatch-sage {
+  background: linear-gradient(135deg, #f3f7f6 50%, #255459 50%) !important;
+  border-color: #b6924a !important;
+}
+
+.swatch-plum {
+  background: linear-gradient(135deg, #1c1422 50%, #d8b46c 50%) !important;
+  border-color: #5f456e !important;
+}
+
+/* 7) KUM (SAND) — Desert Sandstone & Terracotta Light Palette */
+[data-theme="sand"] {
+  --bg-page: #ede2d0;
+  --bg-surface: #faf3e8;
+  --bg-mushaf-paper: #fdf8ef;
+  --bg-surface-soft: #eee2ce;
+  --bg-surface-hover: #e2d1b7;
+  --bg-active-ayah: #f0e2cf;
+  --bg-player: rgba(66, 35, 22, 0.96);
+
+  --ink-primary: #2a1b12;
+  --ink-secondary: #684c39;
+  --ink-muted: #8c6e59;
+  --ink-arabic: #22140c;
+
+  --accent: #7a3f28;
+  --accent-hover: #60301e;
+  --accent-soft: rgba(122, 63, 40, 0.11);
+  --accent-text: #fcf6ec;
+
+  --gold: #bd903d;
+  --gold-soft: rgba(189, 144, 61, 0.16);
+  --gold-border: rgba(189, 144, 61, 0.38);
+
+  --border: #deceb6;
+  --border-strong: #c8b395;
+}
+
+[data-theme="sand"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #f5ecde 0%, #eadcc6 68%, #e2d1b7 100%) !important;
+  background-attachment: fixed !important;
+}
+
+[data-theme="sand"] .topbar {
+  background: rgba(250, 243, 232, 0.88) !important;
+  border-bottom: 1px solid rgba(122, 63, 40, 0.12) !important;
+}
+
+[data-theme="sand"] .brand-emblem,
+[data-theme="sand"] .top-listen-btn,
+[data-theme="sand"] .meal-header-listen-btn,
+[data-theme="sand"] .herkul-verse-num {
+  background: #7a3f28 !important;
+  color: #f4dc98 !important;
+  border-color: #7a3f28 !important;
+}
+
+[data-theme="sand"] .herkul-split {
+  border: 1px solid rgba(122, 63, 40, 0.22) !important;
+}
+
+[data-theme="sand"] .herkul-meal-col {
+  background: #fcf7ef !important;
+}
+
+[data-theme="sand"] .herkul-mushaf-col,
+[data-theme="sand"] .mushaf-book-page {
+  background: linear-gradient(105deg, #f1e6d4 0%, #fbf5ea 7%, #fdf9f1 93%, #efe2cd 100%) !important;
+}
+
+[data-theme="sand"] .mushaf-page-frame {
+  border: 1px solid rgba(122, 63, 40, 0.24) !important;
+  outline: 1px solid rgba(189, 144, 61, 0.26) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="sand"] .mushaf-header-ar {
+  background: linear-gradient(180deg, rgba(122, 63, 40, 0.08), rgba(189, 144, 61, 0.11)) !important;
+  border: 1px solid rgba(122, 63, 40, 0.26) !important;
+  color: #63311f !important;
+}
+
+[data-theme="sand"] .audio-player,
+[data-theme="sand"] .player-mini-pill,
+[data-theme="sand"] .audio-player .player-reciter-popover,
+[data-theme="sand"] .hafizlik-panel .hafiz-top-row,
+[data-theme="sand"] .repeat-pick-bar,
+[data-theme="sand"] .prayer-hero {
+  background: #422316 !important;
+  border-color: rgba(230, 194, 114, 0.36) !important;
+}
+
+[data-theme="sand"] .audio-player .reciter-avatar {
+  background: #613421 !important;
+  color: #f4dc98 !important;
+}
+
+/* 8) ADAÇAYI (SAGE) — Serene Eucalyptus Mist & Deep Teal Light Palette */
+[data-theme="sage"] {
+  --bg-page: #e3eae8;
+  --bg-surface: #f5f9f8;
+  --bg-mushaf-paper: #fafcfb;
+  --bg-surface-soft: #e2ebe9;
+  --bg-surface-hover: #d4e1de;
+  --bg-active-ayah: #ddebe8;
+  --bg-player: rgba(22, 52, 56, 0.96);
+
+  --ink-primary: #14282b;
+  --ink-secondary: #435e62;
+  --ink-muted: #698387;
+  --ink-arabic: #0f2124;
+
+  --accent: #255459;
+  --accent-hover: #1b3f43;
+  --accent-soft: rgba(37, 84, 89, 0.11);
+  --accent-text: #f5f9f8;
+
+  --gold: #b08d42;
+  --gold-soft: rgba(176, 141, 66, 0.15);
+  --gold-border: rgba(176, 141, 66, 0.36);
+
+  --border: #c9d7d4;
+  --border-strong: #aec2be;
+}
+
+[data-theme="sage"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #edf3f1 0%, #dfe8e6 68%, #d4e0dd 100%) !important;
+  background-attachment: fixed !important;
+}
+
+[data-theme="sage"] .topbar {
+  background: rgba(245, 249, 248, 0.88) !important;
+  border-bottom: 1px solid rgba(37, 84, 89, 0.12) !important;
+}
+
+[data-theme="sage"] .brand-emblem,
+[data-theme="sage"] .top-listen-btn,
+[data-theme="sage"] .meal-header-listen-btn,
+[data-theme="sage"] .herkul-verse-num {
+  background: #255459 !important;
+  color: #f3dc98 !important;
+  border-color: #255459 !important;
+}
+
+[data-theme="sage"] .herkul-split {
+  border: 1px solid rgba(37, 84, 89, 0.22) !important;
+}
+
+[data-theme="sage"] .herkul-meal-col {
+  background: #f8fbfa !important;
+}
+
+[data-theme="sage"] .herkul-mushaf-col,
+[data-theme="sage"] .mushaf-book-page {
+  background: linear-gradient(105deg, #eaf0ee 0%, #f7faf9 7%, #fbfcfc 93%, #e8efed 100%) !important;
+}
+
+[data-theme="sage"] .mushaf-page-frame {
+  border: 1px solid rgba(37, 84, 89, 0.25) !important;
+  outline: 1px solid rgba(176, 141, 66, 0.24) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="sage"] .mushaf-header-ar {
+  background: linear-gradient(180deg, rgba(37, 84, 89, 0.08), rgba(176, 141, 66, 0.10)) !important;
+  border: 1px solid rgba(37, 84, 89, 0.26) !important;
+  color: #1f474b !important;
+}
+
+[data-theme="sage"] .audio-player,
+[data-theme="sage"] .player-mini-pill,
+[data-theme="sage"] .audio-player .player-reciter-popover,
+[data-theme="sage"] .hafizlik-panel .hafiz-top-row,
+[data-theme="sage"] .repeat-pick-bar,
+[data-theme="sage"] .prayer-hero {
+  background: #163438 !important;
+  border-color: rgba(226, 194, 118, 0.36) !important;
+}
+
+[data-theme="sage"] .audio-player .reciter-avatar {
+  background: #255459 !important;
+  color: #f4dc98 !important;
+}
+
+/* 9) MÜRDÜM (PLUM) — Velvet Plum-Aubergine OLED Night Palette */
+[data-theme="plum"] {
+  --bg-page: #110c15;
+  --bg-surface: #1c1422;
+  --bg-mushaf-paper: #211828;
+  --bg-surface-soft: #281d31;
+  --bg-surface-hover: #33253e;
+  --bg-active-ayah: #2d1f36;
+  --bg-player: rgba(24, 16, 30, 0.96);
+
+  --ink-primary: #f1e9f5;
+  --ink-secondary: #bdaec7;
+  --ink-muted: #8c7b97;
+  --ink-arabic: #f8f2fb;
+
+  --accent: #d8b46c;
+  --accent-hover: #e8c784;
+  --accent-soft: rgba(216, 180, 108, 0.16);
+  --accent-text: #160f1c;
+
+  --gold: #d8b46c;
+  --gold-soft: rgba(216, 180, 108, 0.17);
+  --gold-border: rgba(216, 180, 108, 0.36);
+
+  --ok-red: #ee7b86;
+  --ok-gold: #e8c67e;
+  --ok-emerald: #6bc7a4;
+  --ok-word-bg: rgba(216, 180, 108, 0.20);
+
+  --border: #33263d;
+  --border-strong: #493757;
+}
+
+[data-theme="plum"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #1d1424 0%, #110c15 100%) !important;
+}
+
+[data-theme="plum"] .topbar {
+  background: rgba(23, 16, 28, 0.92) !important;
+  border-bottom: 1px solid rgba(216, 180, 108, 0.16) !important;
+}
+
+[data-theme="plum"] .herkul-split {
+  border: 1px solid rgba(216, 180, 108, 0.24) !important;
+}
+
+[data-theme="plum"] .herkul-meal-col,
+[data-theme="plum"] .herkul-mushaf-col,
+[data-theme="plum"] .mushaf-book-page {
+  background: #1c1422 !important;
+}
+
+[data-theme="plum"] .mushaf-page-frame {
+  border: 1px solid rgba(216, 180, 108, 0.26) !important;
+  outline: 1px solid rgba(216, 180, 108, 0.12) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="plum"] .mushaf-header-ar {
+  background: rgba(216, 180, 108, 0.10) !important;
+  border: 1px solid rgba(216, 180, 108, 0.28) !important;
+  color: #f2d999 !important;
+}
+
+[data-theme="plum"] .herkul-verse-num {
+  background: rgba(216, 180, 108, 0.16) !important;
+  color: #f2d999 !important;
+}
+
+[data-theme="plum"] .audio-player,
+[data-theme="plum"] .player-mini-pill,
+[data-theme="plum"] .audio-player .player-reciter-popover,
+[data-theme="plum"] .hafizlik-panel .hafiz-top-row,
+[data-theme="plum"] .repeat-pick-bar,
+[data-theme="plum"] .prayer-hero {
+  background: #18101e !important;
+  border-color: rgba(216, 180, 108, 0.34) !important;
+}
+
+[data-theme="plum"] .audio-player .reciter-avatar {
+  background: #352342 !important;
+  color: #f2d999 !important;
+}
+
+[data-theme="plum"] .hafizlik-panel {
+  background: #1c1422 !important;
+  border-color: rgba(216, 180, 108, 0.24) !important;
 }
 
 

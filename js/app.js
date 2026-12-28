@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228t';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228u';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228t';
+} from './data.js?v=20261228u';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228t';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228t';
-import { HafizlikController } from './hafizlik.js?v=20261228t';
-import { ClipStudio } from './clip.js?v=20261228t';
-import { MealAudioController } from './mealAudio.js?v=20261228t';
-import { PrayerTimesController } from './prayerTimes.js?v=20261228t';
+} from './api.js?v=20261228u';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228u';
+import { HafizlikController } from './hafizlik.js?v=20261228u';
+import { ClipStudio } from './clip.js?v=20261228u';
+import { MealAudioController } from './mealAudio.js?v=20261228u';
+import { PrayerTimesController } from './prayerTimes.js?v=20261228u';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228t';
+} from './tafsir.js?v=20261228u';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228t';
+} from './audioCompare.js?v=20261228u';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228t';
+} from './hafizTools.js?v=20261228u';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -1863,7 +1863,7 @@ function applyTheme(theme) {
     chip.classList.toggle('active', chip.dataset.setTheme === theme);
   });
 
-  const isDark = theme === 'dark' || theme === 'obsidian' || theme === 'midnight';
+  const isDark = theme === 'dark' || theme === 'obsidian' || theme === 'midnight' || theme === 'plum';
   dom.themeIconSun.classList.toggle('hidden', isDark);
   dom.themeIconMoon.classList.toggle('hidden', !isDark);
 
@@ -4644,7 +4644,7 @@ function bindEvents() {
 
   // Theme cycle
   dom.themeCycleBtn.addEventListener('click', () => {
-    const order = ['light', 'sepia', 'emerald', 'pearl', 'bordo', 'olive', 'dark', 'obsidian', 'midnight'];
+    const order = ['light', 'sepia', 'emerald', 'pearl', 'bordo', 'olive', 'sand', 'sage', 'dark', 'obsidian', 'midnight', 'plum'];
     const labels = {
       light: 'Gündüz (Parşömen)',
       sepia: 'Klasik Mushaf',
@@ -4652,9 +4652,12 @@ function bindEvents() {
       pearl: 'İnci (Lacivert)',
       bordo: 'Bordo (Saray)',
       olive: 'Zeytin (Endülüs)',
+      sand: 'Kum (Çöl)',
+      sage: 'Adaçayı (Sakin)',
       dark: 'Gece (Zümrüt)',
       obsidian: 'Kehribar Gece',
-      midnight: 'Gece Mavisi'
+      midnight: 'Gece Mavisi',
+      plum: 'Mürdüm (Kadife)'
     };
     const next = order[(order.indexOf(state.prefs.theme) + 1) % order.length];
     applyTheme(next);
@@ -5460,7 +5463,8 @@ function bindEvents() {
     getContext: () => ({
       ayahs: state.currentData?.ayahs || [],
       reciterId: state.prefs.reciterId,
-      translationId: state.prefs.translationId
+      translationId: state.prefs.translationId,
+      isTurkeyRestricted: Boolean(state.isTurkeyRestricted)
     }),
     onBeforeRecord: () => {
       hafizlik?.releaseAllAudioInputs();
