@@ -16,9 +16,9 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261229c';
-import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261229c';
-import { buildAudioCandidates } from './player.js?v=20261229c';
+} from './data.js?v=20261229d';
+import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261229d';
+import { buildAudioCandidates } from './player.js?v=20261229d';
 
 const THEMES = {
   krem: {
@@ -202,6 +202,48 @@ const THEMES = {
     sub: '#a493b0',
     barBg: 'rgba(255,255,255,0.12)',
     barFill: '#d8b46c'
+  },
+  slate: {
+    bgTop: '#f1f4f7',
+    bgBot: '#e3e9ef',
+    frame: '#5b7288',
+    header: '#2c4156',
+    arabic: '#172330',
+    activeBg: 'rgba(59, 89, 118, 0.14)',
+    activeText: '#1a3652',
+    pointer: '#b94a3e',
+    meal: '#314252',
+    sub: '#647688',
+    barBg: 'rgba(23,35,48,0.12)',
+    barFill: '#3b5976'
+  },
+  terracotta: {
+    bgTop: '#faf1e8',
+    bgBot: '#f0dfd0',
+    frame: '#b8764c',
+    header: '#7e3f22',
+    arabic: '#2b1810',
+    activeBg: 'rgba(184, 118, 76, 0.18)',
+    activeText: '#6f3318',
+    pointer: '#a33224',
+    meal: '#4a2e20',
+    sub: '#805c49',
+    barBg: 'rgba(43,24,16,0.12)',
+    barFill: '#9e5330'
+  },
+  indigo: {
+    bgTop: '#161b3a',
+    bgBot: '#0c1026',
+    frame: '#dfc07a',
+    header: '#f3daa0',
+    arabic: '#f1f3fc',
+    activeBg: 'rgba(223, 192, 122, 0.25)',
+    activeText: '#ffe7aa',
+    pointer: '#f27874',
+    meal: '#d0d7ee',
+    sub: '#8d98bd',
+    barBg: 'rgba(255,255,255,0.12)',
+    barFill: '#dfc07a'
   }
 };
 

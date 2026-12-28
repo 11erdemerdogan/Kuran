@@ -12433,6 +12433,233 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   }
 }
 
+/* ============================================================================
+   RTL Arabic Tafsir Typography (İbn Kesîr AR)
+   ========================================================================== */
+.tafsir-para-ar {
+  font-family: var(--font-arabic, 'Scheherazade New', serif);
+  font-size: 1.32em;
+  line-height: 2.0;
+  text-align: right;
+  direction: rtl;
+}
+
+.tafsir-para-ar .tafsir-num-badge {
+  font-family: var(--font-ui, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.72rem;
+  margin-left: 8px;
+  margin-right: 0;
+  vertical-align: middle;
+}
+
+/* ============================================================================
+   3 New Curated Palettes: Arduvaz (slate), Toprak (terracotta), Çivit (indigo)
+   ========================================================================== */
+.swatch-slate {
+  background: linear-gradient(135deg, #f0f3f6 0% 52%, #2c4156 52% 100%) !important;
+  border: 1px solid #9eb0c0 !important;
+}
+
+.swatch-terracotta {
+  background: linear-gradient(135deg, #f9f0e7 0% 52%, #9e5330 52% 100%) !important;
+  border: 1px solid #c99473 !important;
+}
+
+.swatch-indigo {
+  background: linear-gradient(135deg, #161b3a 0% 52%, #dfc07a 52% 100%) !important;
+  border: 1px solid rgba(223, 192, 122, 0.55) !important;
+}
+
+/* --- SLATE (Arduvaz · Stone & Cool Slate-Blue) --- */
+[data-theme="slate"] {
+  --bg-page: #edf1f5;
+  --bg-surface: #ffffff;
+  --bg-mushaf-paper: #f7f9fb;
+  --bg-surface-soft: #e6ecf1;
+  --bg-surface-hover: #dbe4ec;
+  --bg-active-ayah: #e4ecf3;
+  --bg-player: rgba(24, 38, 52, 0.96);
+
+  --ink-primary: #1a2836;
+  --ink-secondary: #43576b;
+  --ink-muted: #6c8093;
+  --ink-arabic: #12202d;
+
+  --accent: #2c4c6b;
+  --accent-hover: #213c56;
+  --accent-soft: rgba(44, 76, 107, 0.11);
+  --accent-text: #ffffff;
+
+  --gold: #8c7a56;
+  --gold-soft: rgba(140, 122, 86, 0.14);
+  --gold-border: rgba(140, 122, 86, 0.34);
+
+  --ok-red: #b5453d;
+  --ok-gold: #a5884a;
+  --ok-emerald: #267058;
+  --ok-word-bg: rgba(44, 76, 107, 0.14);
+
+  --border: #d2dce5;
+  --border-strong: #b6c5d3;
+}
+
+[data-theme="slate"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #f5f8fb 0%, #e7edf2 100%) !important;
+}
+
+[data-theme="slate"] .audio-player,
+[data-theme="slate"] .player-mini-pill,
+[data-theme="slate"] .audio-player .player-reciter-popover,
+[data-theme="slate"] .hafizlik-panel .hafiz-top-row,
+[data-theme="slate"] .repeat-pick-bar,
+[data-theme="slate"] .prayer-hero,
+[data-theme="slate"] .prayer-ribbon {
+  background: linear-gradient(135deg, #162433 0%, #24394f 100%) !important;
+  border-color: rgba(188, 206, 224, 0.30) !important;
+}
+
+[data-theme="slate"] .audio-player .reciter-avatar {
+  background: #2b435c !important;
+  color: #e7eef6 !important;
+}
+
+/* --- TERRACOTTA (Toprak · Warm Clay & Burnished Copper) --- */
+[data-theme="terracotta"] {
+  --bg-page: #f5ebe1;
+  --bg-surface: #fdf8f3;
+  --bg-mushaf-paper: #fcf4ec;
+  --bg-surface-soft: #eee0d3;
+  --bg-surface-hover: #e5d2c1;
+  --bg-active-ayah: #f3dfd0;
+  --bg-player: rgba(48, 26, 18, 0.96);
+
+  --ink-primary: #2d1b13;
+  --ink-secondary: #5c3c2d;
+  --ink-muted: #846251;
+  --ink-arabic: #23140d;
+
+  --accent: #9a4f2e;
+  --accent-hover: #7d3e22;
+  --accent-soft: rgba(154, 79, 46, 0.12);
+  --accent-text: #ffffff;
+
+  --gold: #b07845;
+  --gold-soft: rgba(176, 120, 69, 0.15);
+  --gold-border: rgba(176, 120, 69, 0.36);
+
+  --ok-red: #a33124;
+  --ok-gold: #b57b3d;
+  --ok-emerald: #2b6c52;
+  --ok-word-bg: rgba(154, 79, 46, 0.16);
+
+  --border: #dfccba;
+  --border-strong: #c8ae96;
+}
+
+[data-theme="terracotta"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #fbf3ea 0%, #efe1d3 100%) !important;
+}
+
+[data-theme="terracotta"] .audio-player,
+[data-theme="terracotta"] .player-mini-pill,
+[data-theme="terracotta"] .audio-player .player-reciter-popover,
+[data-theme="terracotta"] .hafizlik-panel .hafiz-top-row,
+[data-theme="terracotta"] .repeat-pick-bar,
+[data-theme="terracotta"] .prayer-hero,
+[data-theme="terracotta"] .prayer-ribbon {
+  background: linear-gradient(135deg, #2d1810 0%, #4a2619 100%) !important;
+  border-color: rgba(217, 164, 114, 0.36) !important;
+}
+
+[data-theme="terracotta"] .audio-player .reciter-avatar {
+  background: #5b2f1f !important;
+  color: #f4d8b5 !important;
+}
+
+/* --- INDIGO (Çivit · Deep Iznik Cobalt-Indigo Dark Mode) --- */
+[data-theme="indigo"] {
+  --bg-page: #0c1026;
+  --bg-surface: #141a38;
+  --bg-mushaf-paper: #182044;
+  --bg-surface-soft: #1f2852;
+  --bg-surface-hover: #283366;
+  --bg-active-ayah: #222c5a;
+  --bg-player: rgba(14, 19, 42, 0.96);
+
+  --ink-primary: #eef1fb;
+  --ink-secondary: #b4bedf;
+  --ink-muted: #7f8db8;
+  --ink-arabic: #f5f7ff;
+
+  --accent: #dfc07a;
+  --accent-hover: #efd18f;
+  --accent-soft: rgba(223, 192, 122, 0.16);
+  --accent-text: #0f142e;
+
+  --gold: #dfc07a;
+  --gold-soft: rgba(223, 192, 122, 0.17);
+  --gold-border: rgba(223, 192, 122, 0.36);
+
+  --ok-red: #f27874;
+  --ok-gold: #ecd08a;
+  --ok-emerald: #6bc8ab;
+  --ok-word-bg: rgba(223, 192, 122, 0.20);
+
+  --border: #28325c;
+  --border-strong: #3b497f;
+}
+
+[data-theme="indigo"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #171e42 0%, #0c1026 100%) !important;
+}
+
+[data-theme="indigo"] .topbar {
+  background: rgba(15, 20, 44, 0.92) !important;
+  border-bottom: 1px solid rgba(223, 192, 122, 0.18) !important;
+}
+
+[data-theme="indigo"] .herkul-split {
+  border: 1px solid rgba(223, 192, 122, 0.24) !important;
+}
+
+[data-theme="indigo"] .herkul-meal-col,
+[data-theme="indigo"] .herkul-mushaf-col,
+[data-theme="indigo"] .mushaf-book-page {
+  background: #141a38 !important;
+}
+
+[data-theme="indigo"] .mushaf-page-frame {
+  border: 1px solid rgba(223, 192, 122, 0.28) !important;
+  outline: 1px solid rgba(223, 192, 122, 0.12) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="indigo"] .herkul-verse-num {
+  background: rgba(223, 192, 122, 0.16) !important;
+  color: #f3daa0 !important;
+}
+
+[data-theme="indigo"] .audio-player,
+[data-theme="indigo"] .player-mini-pill,
+[data-theme="indigo"] .audio-player .player-reciter-popover,
+[data-theme="indigo"] .hafizlik-panel .hafiz-top-row,
+[data-theme="indigo"] .repeat-pick-bar,
+[data-theme="indigo"] .prayer-hero,
+[data-theme="indigo"] .prayer-ribbon {
+  background: linear-gradient(135deg, #101531 0%, #1c244f 100%) !important;
+  border-color: rgba(223, 192, 122, 0.36) !important;
+}
+
+[data-theme="indigo"] .audio-player .reciter-avatar {
+  background: #232d60 !important;
+  color: #f3daa0 !important;
+}
+
+[data-theme="indigo"] .hafizlik-panel {
+  background: #141a38 !important;
+  border-color: rgba(223, 192, 122, 0.24) !important;
+}
+
 
 
 

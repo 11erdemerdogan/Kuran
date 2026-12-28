@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229c';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229d';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229c';
+} from './data.js?v=20261229d';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229c';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229c';
-import { HafizlikController } from './hafizlik.js?v=20261229c';
-import { ClipStudio } from './clip.js?v=20261229c';
-import { MealAudioController } from './mealAudio.js?v=20261229c';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229c';
+} from './api.js?v=20261229d';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229d';
+import { HafizlikController } from './hafizlik.js?v=20261229d';
+import { ClipStudio } from './clip.js?v=20261229d';
+import { MealAudioController } from './mealAudio.js?v=20261229d';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229d';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229c';
+} from './tafsir.js?v=20261229d';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229c';
+} from './audioCompare.js?v=20261229d';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229c';
+} from './hafizTools.js?v=20261229d';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -1864,7 +1864,7 @@ function applyTheme(theme) {
     chip.classList.toggle('active', chip.dataset.setTheme === theme);
   });
 
-  const isDark = theme === 'dark' || theme === 'obsidian' || theme === 'midnight' || theme === 'plum';
+  const isDark = theme === 'dark' || theme === 'obsidian' || theme === 'midnight' || theme === 'plum' || theme === 'indigo';
   dom.themeIconSun.classList.toggle('hidden', isDark);
   dom.themeIconMoon.classList.toggle('hidden', !isDark);
 
@@ -3275,7 +3275,11 @@ function renderVerses() {
     const surahNum = firstAyah?.surahNumber || state.currentSurahNumber || 1;
     const defaultAyahNum = firstAyah?.numberInSurah || 1;
     const sMeta = getSurahMeta(surahNum);
-    const src = getTafsirSource('elmalili-azim');
+    const activeTafsirId = inspectorTafsirId || 'elmalili-azim';
+    const src = getTafsirSource(activeTafsirId);
+    const tafsirOptionsHtml = TAFSIR_SOURCES
+      .map((t) => `<option value="${escapeHtml(t.id)}"${t.id === src.id ? ' selected' : ''}>${escapeHtml(t.shortName)}</option>`)
+      .join('');
     if (
       !state.tafsirFocus ||
       state.tafsirFocus.surah !== surahNum ||
@@ -3289,7 +3293,7 @@ function renderVerses() {
       <section class="embedded-tafsir-col" aria-label="${escapeHtml(sMeta.tr)} Suresi Tefsiri">
         <div class="herkul-meal-header">
           <h2 class="herkul-meal-title">Tefsir · ${escapeHtml(sMeta.tr)} <span id="embeddedTafsirAyahTag">${curScope === 'ayah' ? `(${activeAyah})` : ''}</span></h2>
-          <span class="herkul-meal-badge">${escapeHtml(src.shortName)}</span>
+          <select id="embeddedTafsirSourceSelect" class="clip-select" aria-label="Tefsir kaynağı seç" style="width:auto;min-width:118px;padding:4px 8px;font-size:0.74rem;">${tafsirOptionsHtml}</select>
         </div>
         <div class="tafsir-scope-bar">
           <div class="tafsir-scope-chips" role="tablist" aria-label="Tefsir kapsamı">
@@ -3314,7 +3318,7 @@ function renderVerses() {
           </button>
         </div>
         <div class="embedded-tafsir-body" id="embeddedTafsirBody">
-          <p class="tafsir-loading">Elmalılı (Azim Yayınları) tefsiri yükleniyor...</p>
+          <p class="tafsir-loading">${escapeHtml(src.name)} yükleniyor...</p>
         </div>
       </section>
     `;
@@ -3330,6 +3334,10 @@ function renderVerses() {
       const mealHtml = buildHerkulMealColumnHtml(pageObj);
       dom.versesContent.innerHTML = `<div class="herkul-split">${embeddedTafsirHtml}${mealHtml}</div>`;
     }
+    document.getElementById('embeddedTafsirSourceSelect')?.addEventListener('change', (e) => {
+      inspectorTafsirId = e.target.value || 'elmalili-azim';
+      hydrateEmbeddedTafsir(surahNum, pageAyahs);
+    });
     hydrateEmbeddedTafsir(surahNum, pageAyahs);
   } else if (mode === 'meal-only') {
     const pageObj = state.currentPages[0] || {
@@ -3359,8 +3367,9 @@ function renderVerses() {
 async function hydrateEmbeddedTafsir(surahNum, pageAyahs = []) {
   if (state.tafsirController) state.tafsirController.abort();
   state.tafsirController = new AbortController();
+  const activeTafsirId = inspectorTafsirId || 'elmalili-azim';
   try {
-    const result = await fetchSurahTafsir(surahNum, 'elmalili-azim', state.tafsirController.signal);
+    const result = await fetchSurahTafsir(surahNum, activeTafsirId, state.tafsirController.signal);
     const bodyEl = document.getElementById('embeddedTafsirBody');
     const searchEl = document.getElementById('embeddedTafsirSearch');
     const clearBtn = document.getElementById('embeddedTafsirClearBtn');
@@ -3460,8 +3469,12 @@ async function renderTafsirOnlyView(focusAyahNumber = null) {
   hideOkPointer();
   const surahNum = state.currentSurahNumber || 1;
   const meta = getSurahMeta(surahNum);
-  const src = getTafsirSource('elmalili-azim');
+  const activeTafsirId = inspectorTafsirId || 'elmalili-azim';
+  const src = getTafsirSource(activeTafsirId);
   const totalAyahs = meta?.ayahs || 1;
+  const tafsirOnlyOptions = TAFSIR_SOURCES
+    .map((t) => `<option value="${escapeHtml(t.id)}"${t.id === src.id ? ' selected' : ''}>${escapeHtml(t.shortName)}</option>`)
+    .join('');
 
   if (focusAyahNumber && Number(focusAyahNumber) >= 1) {
     state.tafsirFocusAyah = Math.min(totalAyahs, Math.max(1, Number(focusAyahNumber)));
@@ -3498,11 +3511,14 @@ async function renderTafsirOnlyView(focusAyahNumber = null) {
         <select id="tafsirAyahSelect" class="clip-select ${activeScope === 'ayah' ? '' : 'hidden'}" aria-label="Tefsir ayeti seç" style="width:auto; min-width:104px;">
           ${ayahOptions}
         </select>
+        <select id="tafsirOnlySourceSelect" class="clip-select" aria-label="Tefsir kaynağı seç" style="width:auto; min-width:130px;">
+          ${tafsirOnlyOptions}
+        </select>
         <input type="search" id="tafsirSearchInput" class="tafsir-search-input" placeholder="Tefsirde ara (kelime veya ayet no)..." aria-label="Tefsir içinde ara" />
         <span class="tafsir-source-badge" id="tafsirScopeBadge">${escapeHtml(src.shortName)}</span>
       </div>
       <div class="tafsir-body" id="tafsirBody">
-        <p class="tafsir-loading">Elmalılı Hamdi Yazır (Azim Yayınları) tefsiri yükleniyor...</p>
+        <p class="tafsir-loading">${escapeHtml(src.name)} yükleniyor...</p>
       </div>
       <div class="tafsir-footer-nav">
         <button type="button" class="pos-nav-btn" id="tafsirPrevSurahBtn" ${surahNum <= 1 ? 'disabled' : ''}>← Önceki Sure</button>
@@ -3512,6 +3528,10 @@ async function renderTafsirOnlyView(focusAyahNumber = null) {
     </article>
   `;
 
+  document.getElementById('tafsirOnlySourceSelect')?.addEventListener('change', (e) => {
+    inspectorTafsirId = e.target.value || 'elmalili-azim';
+    renderTafsirOnlyView(state.tafsirFocusAyah);
+  });
   document.getElementById('tafsirBackMushafBtn')?.addEventListener('click', () => {
     applyViewMode('mushaf-meal');
   });
@@ -3529,7 +3549,7 @@ async function renderTafsirOnlyView(focusAyahNumber = null) {
   });
 
   try {
-    const result = await fetchSurahTafsir(surahNum, 'elmalili-azim', state.tafsirController.signal);
+    const result = await fetchSurahTafsir(surahNum, activeTafsirId, state.tafsirController.signal);
     if (state.prefs.viewMode !== 'tafsir-only' || state.currentSurahNumber !== surahNum) return;
 
     const bodyEl = document.getElementById('tafsirBody');
@@ -4652,7 +4672,7 @@ function bindEvents() {
 
   // Theme cycle
   dom.themeCycleBtn.addEventListener('click', () => {
-    const order = ['light', 'sepia', 'emerald', 'pearl', 'bordo', 'olive', 'sand', 'sage', 'dark', 'obsidian', 'midnight', 'plum'];
+    const order = ['light', 'sepia', 'emerald', 'pearl', 'bordo', 'olive', 'sand', 'sage', 'slate', 'terracotta', 'dark', 'obsidian', 'midnight', 'plum', 'indigo'];
     const labels = {
       light: 'Gündüz (Parşömen)',
       sepia: 'Klasik Mushaf',
@@ -4662,10 +4682,13 @@ function bindEvents() {
       olive: 'Zeytin (Endülüs)',
       sand: 'Kum (Çöl)',
       sage: 'Adaçayı (Sakin)',
+      slate: 'Arduvaz (Taş)',
+      terracotta: 'Toprak (Bakır)',
       dark: 'Gece (Zümrüt)',
       obsidian: 'Kehribar Gece',
       midnight: 'Gece Mavisi',
-      plum: 'Mürdüm (Kadife)'
+      plum: 'Mürdüm (Kadife)',
+      indigo: 'Çivit (İznik)'
     };
     const next = order[(order.indexOf(state.prefs.theme) + 1) % order.length];
     applyTheme(next);

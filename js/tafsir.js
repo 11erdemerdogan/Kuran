@@ -7,13 +7,42 @@
 export const TAFSIR_SOURCES = [
   {
     id: 'elmalili-azim',
-    name: 'Elmalılı Hamdi Yazır (Azim Yayınları)',
-    shortName: 'Elmalılı (Azim)',
+    name: 'Elmalılı Hamdi Yazır (Azim Yayınları · TR)',
+    shortName: 'Elmalılı (TR)',
     bookTitle: 'Hak Dini Kur\'an Dili — Sadeleştirilmiş',
     publisher: 'Azim Yayınları',
+    lang: 'tr',
+    dir: 'ltr',
+    format: 'markdown',
     urls: (surah) => [
       `https://cdn.jsdelivr.net/gh/kurancilar/json@main/tafseer/elmalili/${surah}.md`,
       `https://raw.githubusercontent.com/kurancilar/json/main/tafseer/elmalili/${surah}.md`
+    ]
+  },
+  {
+    id: 'ibn-kathir-en',
+    name: 'İbn Kesîr Tefsiri (İngilizce · Tam Metin)',
+    shortName: 'İbn Kesîr (EN)',
+    bookTitle: 'Tafsir Ibn Kathir (Abridged)',
+    publisher: 'Darussalam / QUL',
+    lang: 'en',
+    dir: 'ltr',
+    format: 'json-surah',
+    urls: (surah) => [
+      `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/en-tafisr-ibn-kathir/${surah}.json`
+    ]
+  },
+  {
+    id: 'ibn-kathir-ar',
+    name: 'İbn Kesîr Tefsiri (Arapça · Aslı)',
+    shortName: 'İbn Kesîr (AR)',
+    bookTitle: 'تفسير القرآن العظيم — ابن كثير',
+    publisher: 'Tafsir API / QUL',
+    lang: 'ar',
+    dir: 'rtl',
+    format: 'json-surah',
+    urls: (surah) => [
+      `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/ar-tafsir-ibn-kathir/${surah}.json`
     ]
   }
 ];
@@ -153,6 +182,39 @@ export function filterTafsirByAyah(paragraphs, ayahNumber) {
   return filterTafsirByAyahRange(paragraphs, ayahNumber, ayahNumber);
 }
 
+function parseTafsirJsonSurah(jsonData, isRtl = false) {
+  const rows = Array.isArray(jsonData)
+    ? jsonData
+    : Array.isArray(jsonData?.ayahs)
+      ? jsonData.ayahs
+      : [];
+  const paragraphs = [];
+  for (const row of rows) {
+    const ayahNum = parseInt(row?.ayah, 10);
+    const raw = String(row?.text || '').replace(/\r\n/g, '\n').trim();
+    if (!Number.isFinite(ayahNum) || ayahNum <= 0 || !raw) continue;
+    // Strip any stray HTML tags safely while keeping paragraph breaks
+    const cleanText = raw
+      .replace(/<\/?(p|div|br)\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    const parts = cleanText.split(/\n{2,}/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (!parts.length) continue;
+    parts.forEach((txt, idx) => {
+      paragraphs.push({
+        type: idx === 0 ? 'numbered' : 'body',
+        badge: idx === 0 ? String(ayahNum) : '',
+        rangeStart: ayahNum,
+        rangeEnd: ayahNum,
+        rtl: isRtl,
+        text: txt
+      });
+    });
+  }
+  return paragraphs;
+}
+
 export async function fetchSurahTafsir(surahNumber, tafsirId = 'elmalili-azim', signal) {
   const num = Math.max(1, Math.min(114, Number(surahNumber) || 1));
   const source = getTafsirSource(tafsirId);
@@ -166,6 +228,16 @@ export async function fetchSurahTafsir(surahNumber, tafsirId = 'elmalili-azim', 
     try {
       const res = await fetch(url, { signal, mode: 'cors' });
       if (!res.ok) continue;
+      if (source.format === 'json-surah') {
+        const json = await res.json();
+        const paragraphs = parseTafsirJsonSurah(json, source.dir === 'rtl');
+        if (paragraphs.length) {
+          const parsed = { surahNumber: num, source, paragraphs };
+          tafsirCache.set(key, parsed);
+          return parsed;
+        }
+        continue;
+      }
       const text = await res.text();
       if (text && text.trim().length > 40) {
         const parsed = {
@@ -204,13 +276,15 @@ export function renderTafsirParagraphsHtml(paragraphs, searchQuery = '') {
 
   return filtered
     .map((p) => {
+      const rtlAttr = p.rtl ? ' dir="rtl" lang="ar"' : '';
+      const rtlCls = p.rtl ? ' tafsir-para-ar' : '';
       if (p.type === 'heading') {
-        return `<h3 class="tafsir-subheading">${highlight(p.text)}</h3>`;
+        return `<h3 class="tafsir-subheading"${rtlAttr}>${highlight(p.text)}</h3>`;
       }
       if (p.type === 'numbered') {
-        return `<p class="tafsir-para tafsir-para-numbered"><span class="tafsir-num-badge">${escapeHtml(p.badge)}</span> ${highlight(p.text)}</p>`;
+        return `<p class="tafsir-para tafsir-para-numbered${rtlCls}"${rtlAttr}><span class="tafsir-num-badge">${escapeHtml(p.badge)}</span> ${highlight(p.text)}</p>`;
       }
-      return `<p class="tafsir-para">${highlight(p.text)}</p>`;
+      return `<p class="tafsir-para${rtlCls}"${rtlAttr}>${highlight(p.text)}</p>`;
     })
     .join('');
 }
