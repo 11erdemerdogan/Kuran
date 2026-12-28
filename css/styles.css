@@ -10533,6 +10533,301 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   }
 }
 
+/* ============================================================================
+   Curated Luxury Color Palettes
+   - Zümrüt (emerald): Royal Ottoman mist-sage & brushed gold light theme
+   - İnci (pearl): Serene İznik porcelain-navy & champagne gold light theme
+   - Kehribar (obsidian): Warm espresso & candlelight amber OLED night theme
+   ========================================================================== */
+
+.theme-grid-6 {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 8px !important;
+}
+
+.theme-grid-6 .theme-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px !important;
+  border-radius: 12px !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+}
+
+.theme-grid-6 .swatch {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(0, 0, 0, 0.14) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+}
+
+.swatch-emerald {
+  background: linear-gradient(135deg, #f3f8f5 50%, #0e3d2e 50%) !important;
+  border-color: #b88e3d !important;
+}
+
+.swatch-pearl {
+  background: linear-gradient(135deg, #f6f8fb 50%, #17324d 50%) !important;
+  border-color: #b9954c !important;
+}
+
+.swatch-obsidian {
+  background: linear-gradient(135deg, #1b1511 50%, #d9a84e 50%) !important;
+  border-color: #6b532f !important;
+}
+
+/* 1) ZÜMRÜT (EMERALD) — Royal Ottoman Light Palette */
+[data-theme="emerald"] {
+  --bg-page: #dfeae4;
+  --bg-surface: #f4f9f6;
+  --bg-mushaf-paper: #f9fcfa;
+  --bg-surface-soft: #e2ede7;
+  --bg-surface-hover: #d3e3da;
+  --bg-active-ayah: #d9ebe2;
+  --bg-player: rgba(11, 36, 27, 0.95);
+
+  --ink-primary: #10261e;
+  --ink-secondary: #3f5c50;
+  --ink-muted: #657f73;
+  --ink-arabic: #0b221a;
+
+  --accent: #0f4735;
+  --accent-hover: #0a3527;
+  --accent-soft: rgba(15, 71, 53, 0.11);
+  --accent-text: #f4f8f5;
+
+  --gold: #a98133;
+  --gold-soft: rgba(169, 129, 51, 0.15);
+  --gold-border: rgba(169, 129, 51, 0.38);
+
+  --border: #c9dad0;
+  --border-strong: #aec5b7;
+}
+
+[data-theme="emerald"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #ebf3ef 0%, #dce7e1 68%, #d2dfd8 100%) !important;
+  background-attachment: fixed !important;
+}
+
+[data-theme="emerald"] .topbar {
+  background: rgba(244, 249, 246, 0.88) !important;
+  border-bottom: 1px solid rgba(15, 71, 53, 0.12) !important;
+}
+
+[data-theme="emerald"] .brand-emblem,
+[data-theme="emerald"] .top-listen-btn,
+[data-theme="emerald"] .meal-header-listen-btn,
+[data-theme="emerald"] .herkul-verse-num {
+  background: #0e3d2e !important;
+  color: #f0d78d !important;
+  border-color: #0e3d2e !important;
+}
+
+[data-theme="emerald"] .herkul-split {
+  border: 1px solid rgba(15, 71, 53, 0.24) !important;
+}
+
+[data-theme="emerald"] .herkul-meal-col {
+  background: #f8fbf9 !important;
+}
+
+[data-theme="emerald"] .herkul-mushaf-col,
+[data-theme="emerald"] .mushaf-book-page {
+  background: linear-gradient(105deg, #ebf3ee 0%, #f7fbf8 7%, #fafdfb 93%, #eaf2ed 100%) !important;
+}
+
+[data-theme="emerald"] .mushaf-page-frame {
+  border: 1px solid rgba(15, 71, 53, 0.28) !important;
+  outline: 1px solid rgba(169, 129, 51, 0.24) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="emerald"] .mushaf-header-ar {
+  background: linear-gradient(180deg, rgba(14, 61, 46, 0.08), rgba(169, 129, 51, 0.10)) !important;
+  border: 1px solid rgba(15, 71, 53, 0.28) !important;
+  color: #0d3a2c !important;
+}
+
+/* 2) İNCİ (PEARL) — İznik Porcelain & Sapphire Navy Light Palette */
+[data-theme="pearl"] {
+  --bg-page: #e5ebf1;
+  --bg-surface: #f7f9fc;
+  --bg-mushaf-paper: #fbfcfe;
+  --bg-surface-soft: #e6ecf3;
+  --bg-surface-hover: #d8e2ec;
+  --bg-active-ayah: #dde7f2;
+  --bg-player: rgba(15, 32, 50, 0.95);
+
+  --ink-primary: #142436;
+  --ink-secondary: #43576c;
+  --ink-muted: #6c7f94;
+  --ink-arabic: #0f1f30;
+
+  --accent: #17324d;
+  --accent-hover: #10253a;
+  --accent-soft: rgba(23, 50, 77, 0.10);
+  --accent-text: #f6f8fb;
+
+  --gold: #b08b3e;
+  --gold-soft: rgba(176, 139, 62, 0.14);
+  --gold-border: rgba(176, 139, 62, 0.36);
+
+  --border: #ccd6e2;
+  --border-strong: #b0c0d1;
+}
+
+[data-theme="pearl"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #eff3f8 0%, #e1e8f0 68%, #d7e0ea 100%) !important;
+  background-attachment: fixed !important;
+}
+
+[data-theme="pearl"] .topbar {
+  background: rgba(247, 249, 252, 0.88) !important;
+  border-bottom: 1px solid rgba(23, 50, 77, 0.12) !important;
+}
+
+[data-theme="pearl"] .brand-emblem,
+[data-theme="pearl"] .top-listen-btn,
+[data-theme="pearl"] .meal-header-listen-btn,
+[data-theme="pearl"] .herkul-verse-num {
+  background: #17324d !important;
+  color: #f0d797 !important;
+  border-color: #17324d !important;
+}
+
+[data-theme="pearl"] .herkul-split {
+  border: 1px solid rgba(23, 50, 77, 0.22) !important;
+}
+
+[data-theme="pearl"] .herkul-meal-col {
+  background: #f9fbfd !important;
+}
+
+[data-theme="pearl"] .herkul-mushaf-col,
+[data-theme="pearl"] .mushaf-book-page {
+  background: linear-gradient(105deg, #edf2f7 0%, #f8fafd 7%, #fcfdfe 93%, #ecf1f7 100%) !important;
+}
+
+[data-theme="pearl"] .mushaf-page-frame {
+  border: 1px solid rgba(23, 50, 77, 0.24) !important;
+  outline: 1px solid rgba(176, 139, 62, 0.24) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="pearl"] .mushaf-header-ar {
+  background: linear-gradient(180deg, rgba(23, 50, 77, 0.07), rgba(176, 139, 62, 0.09)) !important;
+  border: 1px solid rgba(23, 50, 77, 0.25) !important;
+  color: #152f49 !important;
+}
+
+[data-theme="pearl"] .audio-player,
+[data-theme="pearl"] .player-mini-pill,
+[data-theme="pearl"] .audio-player .player-reciter-popover,
+[data-theme="pearl"] .hafizlik-panel .hafiz-top-row,
+[data-theme="pearl"] .repeat-pick-bar {
+  background: #102438 !important;
+  border-color: rgba(212, 175, 99, 0.36) !important;
+}
+
+[data-theme="pearl"] .audio-player .reciter-avatar {
+  background: #1a3c5e !important;
+  color: #f3dc98 !important;
+}
+
+/* 3) KEHRİBAR (OBSIDIAN) — Warm Espresso & Candlelight Amber OLED Night Palette */
+[data-theme="obsidian"] {
+  --bg-page: #110d0a;
+  --bg-surface: #1b1511;
+  --bg-mushaf-paper: #1f1813;
+  --bg-surface-soft: #261d17;
+  --bg-surface-hover: #31251d;
+  --bg-active-ayah: #2b2116;
+  --bg-player: rgba(24, 18, 13, 0.96);
+
+  --ink-primary: #f0e4cf;
+  --ink-secondary: #baa88f;
+  --ink-muted: #8b7a64;
+  --ink-arabic: #f8efe0;
+
+  --accent: #d9a84e;
+  --accent-hover: #e8bd6d;
+  --accent-soft: rgba(217, 168, 78, 0.16);
+  --accent-text: #16100a;
+
+  --gold: #d9a84e;
+  --gold-soft: rgba(217, 168, 78, 0.18);
+  --gold-border: rgba(217, 168, 78, 0.38);
+
+  --ok-red: #f07962;
+  --ok-gold: #e7be6b;
+  --ok-emerald: #6bc49c;
+  --ok-word-bg: rgba(217, 168, 78, 0.20);
+
+  --border: #33271e;
+  --border-strong: #49382a;
+}
+
+[data-theme="obsidian"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #1a140f 0%, #110d0a 100%) !important;
+}
+
+[data-theme="obsidian"] .topbar {
+  background: rgba(22, 17, 13, 0.92) !important;
+  border-bottom: 1px solid rgba(217, 168, 78, 0.16) !important;
+}
+
+[data-theme="obsidian"] .herkul-split {
+  border: 1px solid rgba(217, 168, 78, 0.24) !important;
+}
+
+[data-theme="obsidian"] .herkul-meal-col,
+[data-theme="obsidian"] .herkul-mushaf-col,
+[data-theme="obsidian"] .mushaf-book-page {
+  background: #1b1511 !important;
+}
+
+[data-theme="obsidian"] .mushaf-page-frame {
+  border: 1px solid rgba(217, 168, 78, 0.28) !important;
+  outline: 1px solid rgba(217, 168, 78, 0.12) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="obsidian"] .mushaf-header-ar {
+  background: rgba(217, 168, 78, 0.10) !important;
+  border: 1px solid rgba(217, 168, 78, 0.30) !important;
+  color: #f3d796 !important;
+}
+
+[data-theme="obsidian"] .herkul-verse-num {
+  background: rgba(217, 168, 78, 0.16) !important;
+  color: #f3d796 !important;
+}
+
+[data-theme="obsidian"] .audio-player,
+[data-theme="obsidian"] .player-mini-pill,
+[data-theme="obsidian"] .audio-player .player-reciter-popover,
+[data-theme="obsidian"] .hafizlik-panel .hafiz-top-row,
+[data-theme="obsidian"] .repeat-pick-bar {
+  background: #17120e !important;
+  border-color: rgba(217, 168, 78, 0.34) !important;
+}
+
+[data-theme="obsidian"] .audio-player .reciter-avatar {
+  background: #2f2316 !important;
+  color: #f3d796 !important;
+}
+
+[data-theme="obsidian"] .hafizlik-panel {
+  background: #1b1511 !important;
+  border-color: rgba(217, 168, 78, 0.24) !important;
+}
+
+
 
 
 
