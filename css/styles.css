@@ -9678,6 +9678,458 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   box-shadow: 0 8px 24px rgba(226, 190, 103, 0.46) !important;
 }
 
+/* ============================================================================
+   Flagship Hafızlık Studio Redesign
+   - Obsidian-emerald command deck matching .landing-app & .audio-player
+   - Satin-gold primary Microphone CTA & recessed dark segmented controls
+   - Compact ivory telemetry bar & wrapped tool dock (zero mobile clipping)
+   - Side-by-side compact guide/settings accordions on desktop
+   ========================================================================== */
+
+.hafiz-ico {
+  flex-shrink: 0;
+  vertical-align: -2px;
+  opacity: 0.9;
+}
+
+.hafizlik-panel {
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(168, 138, 74, 0.34) !important;
+  background: #fdfcf8 !important;
+  box-shadow:
+    0 18px 48px rgba(14, 24, 19, 0.10),
+    0 4px 14px rgba(14, 24, 19, 0.05) !important;
+  margin-bottom: 16px !important;
+}
+
+/* 1) Obsidian-Emerald Command Deck */
+.hafizlik-panel .hafiz-top-row {
+  background: linear-gradient(135deg, #091d16 0%, #103226 100%) !important;
+  border-bottom: 1px solid rgba(226, 190, 103, 0.30) !important;
+  padding: 12px 16px !important;
+  gap: 10px 12px !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+}
+
+.hafizlik-panel .hafiz-primary-controls,
+.hafizlik-panel .hafiz-range-actions {
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+/* Signature satin-gold Microphone button */
+.hafizlik-panel .hafiz-mic-btn {
+  background: #e2be67 !important;
+  color: #071913 !important;
+  border: none !important;
+  font-weight: 700 !important;
+  padding: 0 16px !important;
+  height: 36px !important;
+  border-radius: 999px !important;
+  box-shadow: 0 6px 18px rgba(226, 190, 103, 0.30) !important;
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease !important;
+}
+
+.hafizlik-panel .hafiz-mic-btn:hover {
+  background: #efd180 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(226, 190, 103, 0.42) !important;
+}
+
+.hafizlik-panel .hafiz-mic-btn.listening {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.25), 0 6px 20px rgba(220, 38, 38, 0.35) !important;
+}
+
+.hafizlik-panel .hafiz-mic-dot {
+  background: #071913 !important;
+}
+
+.hafizlik-panel .hafiz-mic-btn.listening .hafiz-mic-dot {
+  background: #ffffff !important;
+}
+
+/* Dark-glass secondary command pills */
+.hafizlik-panel .hafiz-callresp-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f5efe0 !important;
+  font-weight: 600 !important;
+  font-size: 0.78rem !important;
+}
+
+.hafizlik-panel .hafiz-callresp-btn:hover,
+.hafizlik-panel .hafiz-callresp-btn.active {
+  background: rgba(226, 190, 103, 0.18) !important;
+  border-color: rgba(226, 190, 103, 0.52) !important;
+  color: #f6df9d !important;
+}
+
+/* Recessed dark segmented control */
+.hafizlik-panel .hafiz-seg-group {
+  background: rgba(0, 0, 0, 0.28) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 999px !important;
+  padding: 3px !important;
+}
+
+.hafizlik-panel .hafiz-seg-btn {
+  color: rgba(242, 236, 220, 0.76) !important;
+  border-radius: 999px !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  padding: 5px 11px !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.hafizlik-panel .hafiz-seg-btn:hover {
+  color: #ffffff !important;
+}
+
+.hafizlik-panel .hafiz-seg-btn.active {
+  background: rgba(226, 190, 103, 0.22) !important;
+  color: #f4dc98 !important;
+  box-shadow: 0 1px 0 rgba(226, 190, 103, 0.34) inset !important;
+}
+
+/* Dark-glass range selector & action buttons */
+.hafizlik-panel .hafiz-range-box {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 999px !important;
+  padding: 2px 10px !important;
+  height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.hafizlik-panel .hafiz-range-box .hafiz-select {
+  color: #f5efe0 !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+}
+
+.hafizlik-panel .hafiz-range-box .hafiz-select option {
+  color: #10241c !important;
+  background: #fdfcf8 !important;
+}
+
+.hafizlik-panel .hafiz-range-sep {
+  color: rgba(226, 190, 103, 0.72) !important;
+}
+
+.hafizlik-panel .hafiz-action-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 32px !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  color: #f3ede0 !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+}
+
+.hafizlik-panel .hafiz-action-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(226, 190, 103, 0.45) !important;
+  color: #fff6dc !important;
+}
+
+.hafizlik-panel #hafizCloseBtn {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #efe8d8 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.hafizlik-panel #hafizCloseBtn:hover {
+  background: rgba(220, 38, 38, 0.25) !important;
+  border-color: rgba(248, 113, 113, 0.5) !important;
+  color: #ffffff !important;
+}
+
+/* 2) Compact Ivory Telemetry & Wrapped Tool Dock */
+.hafizlik-panel .hafiz-bottom-row {
+  padding: 11px 16px 10px !important;
+  gap: 9px !important;
+  border-top: none !important;
+  background: #fdfcf8 !important;
+}
+
+.hafizlik-panel .hafiz-status-box {
+  background: rgba(13, 36, 28, 0.035) !important;
+  border: 1px solid rgba(13, 36, 28, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 7px 11px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px 10px !important;
+}
+
+.hafizlik-panel .hafiz-target-badge {
+  background: #0d241c !important;
+  color: #f3df9e !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.hafizlik-panel .hafiz-score-text {
+  font-variant-numeric: tabular-nums !important;
+  color: #10241c !important;
+  font-weight: 600 !important;
+  font-size: 0.79rem !important;
+}
+
+.hafizlik-panel .hafiz-heard-text {
+  color: #5a6a62 !important;
+  font-size: 0.76rem !important;
+}
+
+.hafizlik-panel .hafiz-extra-tools {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  gap: 6px !important;
+  align-items: center !important;
+  padding: 2px 0 !important;
+}
+
+.hafizlik-panel .hafiz-voice-btn,
+.hafizlik-panel .hafiz-select-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 31px !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  background: #f5f2ea !important;
+  border: 1px solid rgba(18, 38, 30, 0.11) !important;
+  color: #162e24 !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+.hafizlik-panel .hafiz-voice-btn:hover,
+.hafizlik-panel .hafiz-select-pill:hover {
+  background: #ede7d8 !important;
+  border-color: rgba(168, 138, 74, 0.42) !important;
+  color: #0b2219 !important;
+}
+
+.hafizlik-panel .hafiz-voice-btn.active {
+  background: #0d241c !important;
+  border-color: #0d241c !important;
+  color: #f3df9e !important;
+}
+
+.hafizlik-panel .hafiz-voice-btn.hidden,
+.hafizlik-panel .hidden {
+  display: none !important;
+}
+
+.hafizlik-panel #hafizRoundsSelect {
+  width: auto !important;
+  min-width: 44px !important;
+  padding-right: 4px !important;
+  background: transparent !important;
+  border: none !important;
+  font-weight: 700 !important;
+  color: #0d241c !important;
+}
+
+/* 3) Compact Side-by-Side Guide & Settings Accordions */
+.hafizlik-panel .hafiz-accordions-row {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  padding: 0 16px 12px !important;
+  background: #fdfcf8 !important;
+}
+
+.hafizlik-panel .hafiz-accordions-row:has(details[open]) > details {
+  grid-column: 1 / -1 !important;
+}
+
+.hafizlik-panel .hafiz-quick-guide,
+.hafizlik-panel .hafiz-advanced-tools {
+  margin: 0 !important;
+  background: #f6f3eb !important;
+  border: 1px solid rgba(18, 38, 30, 0.09) !important;
+  border-radius: 12px !important;
+  padding: 7px 11px !important;
+}
+
+.hafizlik-panel .hafiz-quick-guide[open],
+.hafizlik-panel .hafiz-advanced-tools[open] {
+  grid-column: 1 / -1 !important;
+  background: #f9f6ef !important;
+  border-color: rgba(168, 138, 74, 0.34) !important;
+  padding: 10px 12px !important;
+}
+
+.hafizlik-panel .hafiz-quick-guide summary,
+.hafizlik-panel .hafiz-advanced-tools summary {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 0.77rem !important;
+  font-weight: 600 !important;
+  color: #163026 !important;
+  list-style: none !important;
+}
+
+.hafizlik-panel .hafiz-guide-sub {
+  color: #6b766f !important;
+  font-weight: 500 !important;
+}
+
+.hafizlik-panel .hafiz-guide-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(18, 38, 30, 0.09) !important;
+  border-left: 3px solid #c9a143 !important;
+  border-radius: 10px !important;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+}
+
+.hafizlik-panel .hafiz-guide-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(168, 138, 74, 0.48) !important;
+  box-shadow: 0 6px 16px rgba(14, 24, 19, 0.07) !important;
+}
+
+.hafizlik-panel .hafiz-check-pill input[type="checkbox"] {
+  accent-color: #0d241c !important;
+}
+
+.hafizlik-panel .hafiz-honest-inline {
+  background: rgba(13, 36, 28, 0.04) !important;
+  border-left: 3px solid #c9a143 !important;
+  border-radius: 8px !important;
+  padding: 7px 10px !important;
+  color: #46554e !important;
+  margin-top: 8px !important;
+}
+
+/* Keep toast neatly above dark floating player */
+.toast-container {
+  bottom: 96px !important;
+}
+
+/* Mobile Hafızlık Studio responsiveness — ZERO horizontal clipping */
+@media (max-width: 720px) {
+  .hafizlik-panel .hafiz-accordions-row {
+    grid-template-columns: 1fr !important;
+    padding: 0 12px 12px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .hafizlik-panel {
+    border-radius: 16px !important;
+  }
+
+  .hafizlik-panel .hafiz-top-row {
+    padding: 12px !important;
+  }
+
+  .hafizlik-panel .hafiz-primary-controls {
+    width: 100% !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .hafizlik-panel .hafiz-mic-btn,
+  .hafizlik-panel .hafiz-callresp-btn {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .hafizlik-panel .hafiz-seg-group {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+
+  .hafizlik-panel .hafiz-seg-btn {
+    text-align: center !important;
+    padding: 6px 4px !important;
+    font-size: 0.72rem !important;
+  }
+
+  .hafizlik-panel .hafiz-range-actions {
+    width: 100% !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+  }
+
+  .hafizlik-panel .hafiz-range-box {
+    width: 100% !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+
+  .hafizlik-panel #hafizStartSelect,
+  .hafizlik-panel #hafizEndSelect {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    font-size: 13.5px !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .hafizlik-panel .hafiz-bottom-row {
+    padding: 10px 12px !important;
+  }
+
+  .hafizlik-panel .hafiz-extra-tools {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    gap: 6px !important;
+  }
+
+  .hafizlik-panel .hafiz-extra-tools > * {
+    flex: 0 0 auto !important;
+  }
+
+  .hafizlik-panel #hafizRoundsSelect {
+    font-size: 16px !important;
+    min-width: 48px !important;
+  }
+
+  .toast-container {
+    bottom: 128px !important;
+  }
+}
+
+
 
 
 
