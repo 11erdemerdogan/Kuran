@@ -240,12 +240,21 @@ export class PrayerTimesController {
     this.gpsBtn = document.getElementById('prayerGpsBtn');
     this.statusEl = document.getElementById('prayerStatusText');
 
+    // Compact live ribbon above the reading canvas
+    this.bar = document.getElementById('prayerBar');
+    this.barCity = document.getElementById('prayerBarCity');
+    this.barNext = document.getElementById('prayerBarNext');
+    this.barGrid = document.getElementById('prayerBarMiniGrid');
+    this.barCountdown = document.getElementById('prayerBarCountdown');
+
     this._renderMethods();
     this._bindEvents();
+    this.load({ silent: true });
   }
 
   _bindEvents() {
     this.openBtn?.addEventListener('click', () => this.open());
+    this.bar?.addEventListener('click', () => this.open());
     this.closeBtn?.addEventListener('click', () => this.close());
     this.modal?.addEventListener('click', (e) => {
       if (e.target === this.modal) this.close();
@@ -371,47 +380,81 @@ export class PrayerTimesController {
   }
 
   _renderTimes() {
-    if (!this.data?.timings || !this.gridEl) return;
+    if (!this.data?.timings) return;
     const next = computeNextPrayer(this.data.timings);
+    const cd = formatCountdown(next.remainingMs);
     if (this.locLabel) this.locLabel.textContent = this.prefs.label;
     if (this.dateLabel) {
       const parts = [this.data.hijriText, this.data.gregorianText].filter(Boolean);
       this.dateLabel.textContent = parts.join(' · ');
     }
     if (this.nextLabel) this.nextLabel.textContent = `${next.nextLabel} (${next.time})`;
-    if (this.countdownEl) this.countdownEl.textContent = formatCountdown(next.remainingMs);
+    if (this.countdownEl) this.countdownEl.textContent = cd;
 
-    this.gridEl.innerHTML = PRAYER_KEYS.map((p) => {
-      const isNext = p.key === next.key;
-      return `
-        <div class="prayer-time-card${isNext ? ' is-next' : ''}">
-          <span class="prayer-time-name">${p.label}</span>
-          <strong class="prayer-time-val">${this.data.timings[p.key] || '--:--'}</strong>
-        </div>
-      `;
-    }).join('');
+    if (this.gridEl) {
+      this.gridEl.innerHTML = PRAYER_KEYS.map((p) => {
+        const isNext = p.key === next.key;
+        return `
+          <div class="prayer-time-card${isNext ? ' is-next' : ''}">
+            <span class="prayer-time-name">${p.label}</span>
+            <strong class="prayer-time-val">${this.data.timings[p.key] || '--:--'}</strong>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Update live top ribbon
+    if (this.barCity) {
+      this.barCity.textContent = (this.prefs.city || this.prefs.label.split(',')[0] || 'İstanbul').trim();
+    }
+    if (this.barNext) {
+      this.barNext.textContent = `${next.nextLabel} ${next.time}`;
+    }
+    if (this.barCountdown) {
+      this.barCountdown.textContent = cd;
+    }
+    if (this.barGrid) {
+      this.barGrid.innerHTML = PRAYER_KEYS.map((p) => {
+        const isNext = p.key === next.key;
+        return `<span class="prayer-ribbon-pill${isNext ? ' is-next' : ''}">${p.label} <strong>${this.data.timings[p.key] || '--:--'}</strong></span>`;
+      }).join('');
+    }
   }
 
   _startTicker() {
     clearInterval(this.timerId);
+    this.lastNextKey = this.data?.timings ? computeNextPrayer(this.data.timings).key : null;
     this.timerId = setInterval(() => {
-      if (!this.data?.timings || this.modal?.classList.contains('hidden')) return;
+      if (!this.data?.timings) return;
       const next = computeNextPrayer(this.data.timings);
-      if (this.nextLabel) this.nextLabel.textContent = `${next.nextLabel} (${next.time})`;
-      if (this.countdownEl) this.countdownEl.textContent = formatCountdown(next.remainingMs);
+      const cd = formatCountdown(next.remainingMs);
+      if (next.key !== this.lastNextKey) {
+        this.lastNextKey = next.key;
+        this._renderTimes();
+        return;
+      }
+      if (this.modal && !this.modal.classList.contains('hidden')) {
+        if (this.nextLabel) this.nextLabel.textContent = `${next.nextLabel} (${next.time})`;
+        if (this.countdownEl) this.countdownEl.textContent = cd;
+      }
+      if (this.barNext) this.barNext.textContent = `${next.nextLabel} ${next.time}`;
+      if (this.barCountdown) this.barCountdown.textContent = cd;
     }, 1000);
   }
 
-  async load() {
+  async load({ silent = false } = {}) {
     if (this.locLabel) this.locLabel.textContent = this.prefs.label;
-    if (this.statusEl) this.statusEl.textContent = 'Vakitler yükleniyor...';
+    if (this.barCity) {
+      this.barCity.textContent = (this.prefs.city || this.prefs.label.split(',')[0] || 'İstanbul').trim();
+    }
+    if (!silent && this.statusEl) this.statusEl.textContent = 'Vakitler yükleniyor...';
     try {
       this.data = await fetchPrayerTimes(this.prefs);
       if (this.statusEl) this.statusEl.textContent = '';
       this._renderTimes();
       this._startTicker();
     } catch {
-      if (this.statusEl) this.statusEl.textContent = 'Vakitler alınamadı. İnternet bağlantınızı kontrol edin.';
+      if (!silent && this.statusEl) this.statusEl.textContent = 'Vakitler alınamadı. İnternet bağlantınızı kontrol edin.';
     }
   }
 
@@ -424,6 +467,5 @@ export class PrayerTimesController {
   close() {
     this.modal?.classList.add('hidden');
     this.citySuggest?.classList.add('hidden');
-    clearInterval(this.timerId);
   }
 }
