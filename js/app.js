@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229m';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229n';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229m';
+} from './data.js?v=20261229n';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229m';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229m';
-import { HafizlikController } from './hafizlik.js?v=20261229m';
-import { ClipStudio } from './clip.js?v=20261229m';
-import { MealAudioController } from './mealAudio.js?v=20261229m';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229m';
+} from './api.js?v=20261229n';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229n';
+import { HafizlikController } from './hafizlik.js?v=20261229n';
+import { ClipStudio } from './clip.js?v=20261229n';
+import { MealAudioController } from './mealAudio.js?v=20261229n';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229n';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229m';
+} from './tafsir.js?v=20261229n';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229m';
+} from './audioCompare.js?v=20261229n';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229m';
+} from './hafizTools.js?v=20261229n';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6001,6 +6001,12 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
         applyViewMode('tafsir-only');
       } else if (act === 'hafizlik') {
         if (!hafizlik.enabled) toggleHafizlikMode();
+      } else if (act === 'prayer') {
+        document.getElementById('prayerTimesBtn')?.click();
+      } else if (act === 'tv') {
+        document.getElementById('tvModeBtn')?.click();
+      } else if (act === 'clip') {
+        document.getElementById('clipOpenBtn')?.click();
       } else if (act === 'surah-menu') {
         openSurahPopover();
       }

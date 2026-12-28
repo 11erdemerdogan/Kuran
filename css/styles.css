@@ -13666,6 +13666,87 @@ html.tv-mode.tv-rotate-landscape .tv-hud-rotate-btn {
   border-color: #e2be67 !important;
 }
 
+/* ============================================================================
+   Upgraded Ufuk Landing Page Accents (6-tile grid + real reciter portraits)
+   ========================================================================== */
+
+.landing-app-modules.landing-app-modules-6 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+
+.lap-player-avatar.lap-player-avatar-photo {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: 1.5px solid rgba(226, 190, 103, 0.72);
+}
+
+.lap-player-avatar-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.lap-reciter-strip {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 190, 103, 0.22);
+  background: rgba(11, 31, 24, 0.72);
+}
+
+.lap-reciter-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.lap-reciter-avatars img {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: center 20%;
+  border: 1.5px solid #e2be67;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  margin-left: -8px;
+  background: #0d261e;
+}
+
+.lap-reciter-avatars img:first-child {
+  margin-left: 0;
+}
+
+.lap-reciter-strip-label {
+  font-size: 0.75rem;
+  color: rgba(244, 239, 225, 0.78);
+  white-space: nowrap;
+}
+
+.lap-reciter-strip-label strong {
+  color: #e8c772;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .landing-app-modules.landing-app-modules-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .lap-reciter-strip {
+    display: none;
+  }
+}
+
 
 
 

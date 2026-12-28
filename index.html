@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261229m" />
+  <link rel="stylesheet" href="css/styles.css?v=20261229n" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -52,7 +52,7 @@
         <div class="landing-app-main">
           <div class="landing-app-besmele" dir="rtl" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>
           <h1 class="landing-app-title">Ufuk</h1>
-          <p class="landing-app-lead">Ok takipli tilavet, Suat Yıldırım ve Diyanet mealleri, Elmalılı tefsiri ve ücretsiz hafızlık araçları.</p>
+          <p class="landing-app-lead">Ok takipli tilavet, 4 meal, Elmalılı ve İbn Kesîr tefsirleri, canlı namaz vakitleri, 16:9 TV yansıtma ve hafızlık stüdyosu — tamamı reklamsız ve ücretsiz.</p>
           <p class="landing-ayah-quote landing-app-quote" id="landingAyahQuote">“Andolsun, Biz Kur’ân’ı öğüt alınsın diye kolaylaştırdık.” <span>— Kamer, 17</span></p>
 
           <!-- Kaldığınız Yerden Devam Kartı (tarayıcıda kayıtlı yer varsa görünür) -->
@@ -84,8 +84,8 @@
             <button type="button" class="landing-app-ghost" data-landing-action="surah-menu">Sure veya Cüz Seç</button>
           </div>
 
-          <!-- Modül Kartları -->
-          <div class="landing-app-modules">
+          <!-- Modül Kartları (6 Temel Araç) -->
+          <div class="landing-app-modules landing-app-modules-6">
             <button type="button" class="landing-app-tile" data-landing-action="mushaf-meal">
               <span class="landing-app-tile-ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -95,7 +95,7 @@
               </span>
               <span class="landing-app-tile-text">
                 <strong>Mushaf + Meal</strong>
-                <small>Yan yana açık kitap</small>
+                <small>4 meal · Açık kitap</small>
               </span>
             </button>
             <button type="button" class="landing-app-tile" data-landing-action="tafsir-only">
@@ -108,8 +108,8 @@
                 </svg>
               </span>
               <span class="landing-app-tile-text">
-                <strong>Elmalılı Tefsiri</strong>
-                <small>Ayet bazlı okuma</small>
+                <strong>Elmalılı &amp; İbn Kesîr</strong>
+                <small>TR · EN · AR tefsir</small>
               </span>
             </button>
             <button type="button" class="landing-app-tile" data-landing-action="hafizlik">
@@ -122,20 +122,44 @@
                 </svg>
               </span>
               <span class="landing-app-tile-text">
-                <strong>Hafızlık Modu</strong>
+                <strong>Hafızlık Stüdyosu</strong>
                 <small>Kıraat ve ezber</small>
               </span>
             </button>
-            <button type="button" class="landing-app-tile" data-landing-action="surah-menu">
+            <button type="button" class="landing-app-tile" data-landing-action="prayer">
               <span class="landing-app-tile-ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="9"/>
-                  <polygon points="15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6 15.5 8.5"/>
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
                 </svg>
               </span>
               <span class="landing-app-tile-text">
-                <strong>Sure / Cüz Seç</strong>
-                <small>114 Sure · 30 Cüz</small>
+                <strong>Namaz Vakitleri</strong>
+                <small>Canlı geri sayım</small>
+              </span>
+            </button>
+            <button type="button" class="landing-app-tile" data-landing-action="tv">
+              <span class="landing-app-tile-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="14" rx="2"/>
+                  <line x1="8" y1="21" x2="16" y2="21"/>
+                  <line x1="12" y1="18" x2="12" y2="21"/>
+                </svg>
+              </span>
+              <span class="landing-app-tile-text">
+                <strong>TV / Yansıtma</strong>
+                <small>16:9 Ayet Odak</small>
+              </span>
+            </button>
+            <button type="button" class="landing-app-tile" data-landing-action="clip">
+              <span class="landing-app-tile-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="14" height="14" rx="2.5"/>
+                  <polygon points="16 10 22 7 22 17 16 14 16 10"/>
+                </svg>
+              </span>
+              <span class="landing-app-tile-text">
+                <strong>Video Klip</strong>
+                <small>Mealli &amp; ok takipli</small>
               </span>
             </button>
           </div>
@@ -180,7 +204,9 @@
           </div>
 
           <div class="lap-player-card">
-            <span class="lap-player-avatar">AA</span>
+            <span class="lap-player-avatar lap-player-avatar-photo">
+              <img src="assets/reciters/abdulbasit.jpg" alt="" loading="lazy" />
+            </span>
             <div class="lap-player-info">
               <strong>Abdulbasit Abdussamed</strong>
               <span>Fâtiha · Ayet 2 · Kelime senkronlu</span>
@@ -190,15 +216,32 @@
               <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="7,4 20,12 7,20"/></svg>
             </span>
           </div>
+
+          <div class="lap-reciter-strip">
+            <div class="lap-reciter-avatars">
+              <img src="assets/reciters/mehmet_cevik.jpg" alt="" loading="lazy" />
+              <img src="assets/reciters/husary.jpg" alt="" loading="lazy" />
+              <img src="assets/reciters/minshawi.jpg" alt="" loading="lazy" />
+              <img src="assets/reciters/maher.jpg" alt="" loading="lazy" />
+              <img src="assets/reciters/sudais.jpg" alt="" loading="lazy" />
+              <img src="assets/reciters/dosari.jpg" alt="" loading="lazy" />
+              <img src="assets/reciters/badr_alturki.jpg" alt="" loading="lazy" />
+            </div>
+            <span class="lap-reciter-strip-label"><strong>11</strong> Seçkin Kari · Portreli &amp; Senkronlu</span>
+          </div>
         </div>
       </div>
 
       <footer class="landing-app-footer">
-        <span class="laf-item"><strong>604</strong> Sayfa Diyanet İmlâsı</span>
+        <span class="laf-item"><strong>604</strong> Sayfa Mushaf</span>
         <i>·</i>
-        <span class="laf-item"><strong>114</strong> Sure · <strong>30</strong> Cüz</span>
+        <span class="laf-item"><strong>11</strong> Kari</span>
         <i>·</i>
-        <span class="laf-item"><strong>11</strong> Senkronlu Kari</span>
+        <span class="laf-item"><strong>4</strong> Meal</span>
+        <i>·</i>
+        <span class="laf-item">Elmalılı &amp; <strong>İbn Kesîr</strong></span>
+        <i>·</i>
+        <span class="laf-item"><strong>15</strong> Tema</span>
         <i>·</i>
         <span class="laf-item">Reklamsız &amp; Ücretsiz</span>
       </footer>
@@ -1634,6 +1677,6 @@
     </button>
   </div>
 
-  <script type="module" src="js/app.js?v=20261229m"></script>
+  <script type="module" src="js/app.js?v=20261229n"></script>
 </body>
 </html>
