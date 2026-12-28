@@ -13500,6 +13500,172 @@ html.tv-mode .ayah-translation {
   }
 }
 
+/* Rotate button only needed on narrow/portrait touch screens */
+.tv-hud-rotate-btn {
+  display: none;
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .tv-hud-rotate-btn {
+    display: inline-flex;
+  }
+}
+
+/* True 16:9 Widescreen when casting a phone held horizontally (landscape) to a TV */
+@media (max-height: 540px) and (orientation: landscape) {
+  .tv-spotlight-stage {
+    padding: 10px 20px 58px !important;
+  }
+
+  .tv-spot-topbar {
+    grid-template-columns: 1fr auto 1fr !important;
+    margin-bottom: 6px !important;
+    gap: 10px !important;
+  }
+
+  .tv-spot-reciter-avatar {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .tv-spot-reciter-name {
+    font-size: 0.8rem !important;
+  }
+
+  .tv-spot-reciter-sub {
+    display: none !important;
+  }
+
+  .tv-spot-badge {
+    grid-column: auto !important;
+    padding: 3px 12px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .tv-spot-prayer {
+    justify-self: end !important;
+    font-size: 0.74rem !important;
+  }
+
+  .tv-spot-canvas {
+    padding: 12px 24px !important;
+    gap: 8px !important;
+    border-radius: 18px !important;
+  }
+
+  .tv-spot-arabic {
+    font-size: calc(clamp(1.45rem, 4.4vh, 2.55rem) * var(--tv-scale)) !important;
+    line-height: 1.72 !important;
+  }
+
+  .tv-spotlight-stage.tv-len-med .tv-spot-arabic {
+    font-size: calc(clamp(1.25rem, 3.8vh, 2.15rem) * var(--tv-scale)) !important;
+    line-height: 1.66 !important;
+  }
+
+  .tv-spotlight-stage.tv-len-long .tv-spot-arabic {
+    font-size: calc(clamp(1.05rem, 3.3vh, 1.75rem) * var(--tv-scale)) !important;
+    line-height: 1.6 !important;
+  }
+
+  .tv-spotlight-stage.tv-len-xl .tv-spot-arabic {
+    font-size: calc(clamp(0.95rem, 2.9vh, 1.45rem) * var(--tv-scale)) !important;
+    line-height: 1.54 !important;
+  }
+
+  .tv-spot-meal {
+    font-size: calc(clamp(0.88rem, 2.9vh, 1.25rem) * var(--tv-scale)) !important;
+    line-height: 1.38 !important;
+  }
+
+  .tv-spot-divider {
+    width: 180px !important;
+  }
+
+  .tv-spot-tafsir {
+    max-height: 28vh !important;
+    padding: 8px 12px !important;
+  }
+
+  .tv-hud-bar {
+    left: 50% !important;
+    right: auto !important;
+    bottom: max(6px, env(safe-area-inset-bottom)) !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    flex-wrap: nowrap !important;
+    border-radius: 999px !important;
+    padding: 4px 8px !important;
+    gap: 5px !important;
+  }
+
+  html.tv-mode.tv-hud-idle .tv-hud-bar {
+    transform: translate(-50%, 14px) !important;
+  }
+
+  .tv-hud-btn,
+  .tv-hud-pill-btn,
+  .tv-hud-exit {
+    height: 30px !important;
+    font-size: 0.72rem !important;
+  }
+
+  .tv-hud-btn {
+    width: 30px !important;
+  }
+
+  .tv-hud-select {
+    order: unset !important;
+    flex: 0 1 118px !important;
+    height: 30px !important;
+    font-size: 11px !important;
+  }
+
+  .tv-hud-label,
+  .tv-hud-scale,
+  .tv-hud-sep {
+    display: none !important;
+  }
+}
+
+/* Forced 16:9 Landscape Rotation for locked portrait phones casting to a TV (iPhone AirPlay etc.) */
+html.tv-mode.tv-rotate-landscape .tv-spotlight-stage {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100dvh !important;
+  height: 100vw !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+  padding: 18px 34px 72px !important;
+}
+
+html.tv-mode.tv-rotate-landscape .tv-spot-topbar {
+  grid-template-columns: 1fr auto 1fr !important;
+  margin-bottom: 10px !important;
+}
+
+html.tv-mode.tv-rotate-landscape .tv-spot-badge {
+  grid-column: auto !important;
+}
+
+html.tv-mode.tv-rotate-landscape .tv-spot-arabic {
+  font-size: calc(clamp(1.6rem, 4.6vh, 3rem) * var(--tv-scale)) !important;
+  line-height: 1.75 !important;
+}
+
+html.tv-mode.tv-rotate-landscape .tv-spot-meal {
+  font-size: calc(clamp(0.95rem, 2.8vh, 1.35rem) * var(--tv-scale)) !important;
+  line-height: 1.42 !important;
+}
+
+html.tv-mode.tv-rotate-landscape .tv-hud-rotate-btn {
+  background: rgba(226, 190, 103, 0.34) !important;
+  border-color: #e2be67 !important;
+}
+
 
 
 

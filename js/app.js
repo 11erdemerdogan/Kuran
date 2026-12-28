@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229l';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229m';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229l';
+} from './data.js?v=20261229m';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229l';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229l';
-import { HafizlikController } from './hafizlik.js?v=20261229l';
-import { ClipStudio } from './clip.js?v=20261229l';
-import { MealAudioController } from './mealAudio.js?v=20261229l';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229l';
+} from './api.js?v=20261229m';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229m';
+import { HafizlikController } from './hafizlik.js?v=20261229m';
+import { ClipStudio } from './clip.js?v=20261229m';
+import { MealAudioController } from './mealAudio.js?v=20261229m';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229m';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229l';
+} from './tafsir.js?v=20261229m';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229l';
+} from './audioCompare.js?v=20261229m';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229l';
+} from './hafizTools.js?v=20261229m';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6670,17 +6670,27 @@ function initMobileMoreAndTvMode() {
           await document.documentElement.requestFullscreen();
         }
       } catch {}
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch {}
       requestWakeLock();
       wakeTvHud();
       clearInterval(hudTimer);
       hudTimer = setInterval(syncTvHud, 350);
-      showToast('TV Modu açıldı · Kitap / Ayet Odak arasında geçiş yapabilirsiniz');
+      showToast('TV Modu açıldı · Telefonu yan çevirin veya 16:9 döndürün');
     } else {
       clearInterval(hudTimer);
       clearTimeout(idleTimer);
-      document.documentElement.classList.remove('tv-hud-idle', 'tv-layout-spotlight');
+      document.documentElement.classList.remove('tv-hud-idle', 'tv-layout-spotlight', 'tv-rotate-landscape');
       tvStage?.classList.add('hidden');
       releaseWakeLock();
+      try {
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch {}
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
           await document.exitFullscreen();
@@ -6695,6 +6705,12 @@ function initMobileMoreAndTvMode() {
       }
     }
   };
+
+  document.getElementById('tvHudRotateBtn')?.addEventListener('click', () => {
+    wakeTvHud();
+    const rotated = document.documentElement.classList.toggle('tv-rotate-landscape');
+    showToast(rotated ? 'Yatay 16:9 TV görünümü açık' : 'Normal ekran görünümü');
+  });
 
   tvBtn?.addEventListener('click', () => toggleTvMode());
   tvExit?.addEventListener('click', () => toggleTvMode(false));
