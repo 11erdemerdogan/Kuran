@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261228c" />
+  <link rel="stylesheet" href="css/styles.css?v=20261228d" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -36,7 +36,16 @@
           </span>
           <span class="landing-app-brand-name">Kur’ân-ı Kerîm</span>
         </div>
-        <span class="landing-app-badge">Diyanet İmlâsı · 604 Sayfa</span>
+        <div class="landing-app-topbar-right">
+          <button type="button" class="landing-audio-pill hidden" id="landingAudioToggleBtn" aria-label="Tilaveti duraklat veya devam ettir">
+            <span class="landing-audio-dot" aria-hidden="true"></span>
+            <span id="landingAudioToggleLabel">Duraklat</span>
+          </button>
+          <span class="landing-app-badge">Diyanet İmlâsı · 604 Sayfa</span>
+          <button type="button" class="landing-close-x hidden" id="landingCloseBtn" aria-label="Okuma ekranına dön" title="Okuma ekranına dön">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </header>
 
       <div class="landing-app-stage">
@@ -737,6 +746,11 @@
             <span class="toggle-switch"></span>
           </label>
           <label class="toggle-row">
+            <span>Ana Sayfada Tilaveti Duraklat</span>
+            <input type="checkbox" id="togglePauseOnLanding" />
+            <span class="toggle-switch"></span>
+          </label>
+          <label class="toggle-row">
             <span>Mushaf Satır Çizgileri</span>
             <input type="checkbox" id="toggleMushafLines" />
             <span class="toggle-switch"></span>
@@ -1313,6 +1327,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261228c"></script>
+  <script type="module" src="js/app.js?v=20261228d"></script>
 </body>
 </html>

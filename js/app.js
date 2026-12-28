@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228c';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228d';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228c';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228c';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228c';
-import { HafizlikController } from './hafizlik.js?v=20261228c';
-import { ClipStudio } from './clip.js?v=20261228c';
-import { MealAudioController } from './mealAudio.js?v=20261228c';
+} from './data.js?v=20261228d';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228d';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228d';
+import { HafizlikController } from './hafizlik.js?v=20261228d';
+import { ClipStudio } from './clip.js?v=20261228d';
+import { MealAudioController } from './mealAudio.js?v=20261228d';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228c';
+} from './tafsir.js?v=20261228d';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228c';
+} from './audioCompare.js?v=20261228d';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228c';
+} from './hafizTools.js?v=20261228d';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -295,6 +295,7 @@ const dom = {
   okSpeedRange: document.getElementById('okSpeedRange'),
   okSpeedValue: document.getElementById('okSpeedValue'),
   togglePageTurnSound: document.getElementById('togglePageTurnSound'),
+  togglePauseOnLanding: document.getElementById('togglePauseOnLanding'),
   toggleMushafLines: document.getElementById('toggleMushafLines'),
   toggleTranslation: document.getElementById('toggleTranslation'),
   toggleTransliteration: document.getElementById('toggleTransliteration'),
@@ -4500,6 +4501,16 @@ function bindEvents() {
     showToast(state.prefs.pageTurnSound ? 'Sayfa çevirme sesi açıldı' : 'Sayfa çevirme sesi kapatıldı');
   });
 
+  dom.togglePauseOnLanding?.addEventListener('change', (e) => {
+    state.prefs.pauseOnLanding = e.target.checked;
+    savePrefs(state.prefs);
+    showToast(
+      state.prefs.pauseOnLanding
+        ? 'Ana sayfa açılınca tilavet duraklatılacak'
+        : 'Ana sayfa açılınca tilavet devam edecek'
+    );
+  });
+
   dom.toggleMushafLines.addEventListener('change', (e) => {
     state.prefs.mushafLines = e.target.checked;
     savePrefs(state.prefs);
@@ -5592,10 +5603,36 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
     }, 6500);
   }
 
-  const openLanding = () => {
+  const audioToggleBtn = document.getElementById('landingAudioToggleBtn');
+  const audioToggleLabel = document.getElementById('landingAudioToggleLabel');
+  const closeXBtn = document.getElementById('landingCloseBtn');
+
+  const syncLandingAudioPill = () => {
+    if (!audioToggleBtn || !audioToggleLabel) return;
+    const hasAudio = Boolean(player.isPlaying || (player.audio && player.audio.src));
+    if (!hasAudio) {
+      audioToggleBtn.classList.add('hidden');
+      return;
+    }
+    audioToggleBtn.classList.remove('hidden');
+    if (player.isPlaying) {
+      audioToggleBtn.classList.remove('is-paused');
+      audioToggleLabel.textContent = 'Duraklat';
+    } else {
+      audioToggleBtn.classList.add('is-paused');
+      audioToggleLabel.textContent = 'Devam Et';
+    }
+  };
+
+  const openLanding = (fromLogo = false) => {
+    if (fromLogo && state.prefs.pauseOnLanding && player.isPlaying) {
+      player.pause();
+    }
     const lr = state.prefs.lastRead;
     const hasPos = Boolean(lr && (lr.page > 1 || lr.surah > 1 || lr.ayah > 1 || state.prefs.hasSavedReading));
     syncResumeCard(lr, hasPos);
+    closeXBtn?.classList.toggle('hidden', !fromLogo);
+    syncLandingAudioPill();
     screen?.classList.remove('hidden', 'landing-leaving');
   };
 
@@ -5608,10 +5645,21 @@ function initLandingScreen(hadSavedReading, savedLastRead) {
     }, 340);
   };
 
+  audioToggleBtn?.addEventListener('click', () => {
+    if (player.isPlaying) {
+      player.pause();
+    } else if (player.audio && player.audio.src) {
+      player.togglePlay();
+    }
+    setTimeout(syncLandingAudioPill, 60);
+  });
+
+  closeXBtn?.addEventListener('click', closeLanding);
+
   // Logo tıklanınca giriş sayfasına dön
   document.getElementById('brandHomeLink')?.addEventListener('click', (e) => {
     e.preventDefault();
-    openLanding();
+    openLanding(true);
   });
 
   document.getElementById('landingResumeBtn')?.addEventListener('click', () => {
@@ -5823,6 +5871,7 @@ function init() {
   applyPlayerCollapsed(state.prefs.playerCollapsed);
 
   if (dom.togglePageTurnSound) dom.togglePageTurnSound.checked = Boolean(state.prefs.pageTurnSound);
+  if (dom.togglePauseOnLanding) dom.togglePauseOnLanding.checked = Boolean(state.prefs.pauseOnLanding);
   dom.toggleMushafLines.checked = state.prefs.mushafLines;
   dom.toggleTranslation.checked = state.prefs.showTranslation;
   dom.toggleTransliteration.checked = state.prefs.showTransliteration;
