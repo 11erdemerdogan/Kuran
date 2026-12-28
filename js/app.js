@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228x';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228y';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228x';
+} from './data.js?v=20261228y';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228x';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228x';
-import { HafizlikController } from './hafizlik.js?v=20261228x';
-import { ClipStudio } from './clip.js?v=20261228x';
-import { MealAudioController } from './mealAudio.js?v=20261228x';
-import { PrayerTimesController } from './prayerTimes.js?v=20261228x';
+} from './api.js?v=20261228y';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228y';
+import { HafizlikController } from './hafizlik.js?v=20261228y';
+import { ClipStudio } from './clip.js?v=20261228y';
+import { MealAudioController } from './mealAudio.js?v=20261228y';
+import { PrayerTimesController } from './prayerTimes.js?v=20261228y';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228x';
+} from './tafsir.js?v=20261228y';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228x';
+} from './audioCompare.js?v=20261228y';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228x';
+} from './hafizTools.js?v=20261228y';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -372,6 +372,7 @@ const dom = {
 
   playerMiniPill: document.getElementById('playerMiniPill'),
   miniPlayPauseBtn: document.getElementById('miniPlayPauseBtn'),
+  miniReciterAvatar: document.getElementById('miniReciterAvatar'),
   playerExpandBtn: document.getElementById('playerExpandBtn'),
   miniPlayerLabel: document.getElementById('miniPlayerLabel'),
 
@@ -1914,6 +1915,10 @@ function applyReciter(reciterId, notify = false) {
   dom.playerReciterName.textContent = reciter.name;
   dom.playerReciterAvatar.innerHTML = buildReciterAvatarInnerHtml(reciter, { isActive: true });
   dom.playerReciterAvatar.classList.toggle('is-playing', Boolean(player?.isPlaying));
+  if (dom.miniReciterAvatar) {
+    dom.miniReciterAvatar.innerHTML = buildReciterAvatarInnerHtml(reciter, { isActive: false });
+    dom.miniReciterAvatar.classList.toggle('is-playing', Boolean(player?.isPlaying));
+  }
 
   player.setReciter(reciter, true);
   updateTrackSummaryLabel();
@@ -4046,6 +4051,9 @@ function updatePlayerUI(pState) {
 
   if (dom.playerReciterAvatar) {
     dom.playerReciterAvatar.classList.toggle('is-playing', Boolean(pState.isPlaying));
+  }
+  if (dom.miniReciterAvatar) {
+    dom.miniReciterAvatar.classList.toggle('is-playing', Boolean(pState.isPlaying));
   }
   document.querySelectorAll('.player-reciter-item.active .player-reciter-item-avatar').forEach((el) => {
     el.classList.toggle('is-playing', Boolean(pState.isPlaying));
