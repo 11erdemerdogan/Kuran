@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228f';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228g';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228f';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228f';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228f';
-import { HafizlikController } from './hafizlik.js?v=20261228f';
-import { ClipStudio } from './clip.js?v=20261228f';
-import { MealAudioController } from './mealAudio.js?v=20261228f';
+} from './data.js?v=20261228g';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228g';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228g';
+import { HafizlikController } from './hafizlik.js?v=20261228g';
+import { ClipStudio } from './clip.js?v=20261228g';
+import { MealAudioController } from './mealAudio.js?v=20261228g';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228f';
+} from './tafsir.js?v=20261228g';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228f';
+} from './audioCompare.js?v=20261228g';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228f';
+} from './hafizTools.js?v=20261228g';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3130,7 +3130,7 @@ function buildHerkulMealColumnHtml(pageObj) {
         <h1 class="herkul-meal-title">Meal · Sayfa ${pageObj.pageNumber}</h1>
         <div class="herkul-meal-head-actions">
           <span class="herkul-meal-badge">${escapeHtml(mealName)}</span>
-          <button type="button" class="meal-header-listen-btn" data-open-meal-audio title="Meali sesli dinle (Hayri Küçükdeniz 30 Cüz veya Ayet Ayet)">🔊 Meal Dinle</button>
+          <button type="button" class="meal-header-listen-btn" data-open-meal-audio title="Meali sesli dinle (Hayri Küçükdeniz 30 Cüz veya Ayet Ayet)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>Meal Dinle</button>
         </div>
       </div>
       ${items}
