@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261229b';
+} from './data.js?v=20261229c';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261229b';
+} from './api.js?v=20261229c';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -1282,7 +1282,7 @@ export class RecitationPlayer {
           ? `${this.currentJuz}. Cüz Hatim · Sayfa ${item.page || 1} · ${meta.tr}`
           : `${meta.tr} Suresi · ${item.ayahInSurah}. Ayet`,
         artist: this.reciter.name,
-        album: "Kur'ân-ı Kerîm Tilaveti"
+        album: "Ufuk · Kur'ân-ı Kerîm Tilaveti"
       });
       navigator.mediaSession.setActionHandler('play', () => this.play());
       navigator.mediaSession.setActionHandler('pause', () => this.pause());

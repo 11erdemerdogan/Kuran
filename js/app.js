@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229b';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229c';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229b';
+} from './data.js?v=20261229c';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229b';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229b';
-import { HafizlikController } from './hafizlik.js?v=20261229b';
-import { ClipStudio } from './clip.js?v=20261229b';
-import { MealAudioController } from './mealAudio.js?v=20261229b';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229b';
+} from './api.js?v=20261229c';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229c';
+import { HafizlikController } from './hafizlik.js?v=20261229c';
+import { ClipStudio } from './clip.js?v=20261229c';
+import { MealAudioController } from './mealAudio.js?v=20261229c';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229c';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229b';
+} from './tafsir.js?v=20261229c';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229b';
+} from './audioCompare.js?v=20261229c';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229b';
+} from './hafizTools.js?v=20261229c';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -2483,13 +2483,13 @@ function updateHeaderAndPositionBar() {
     dom.nextNavName.textContent = inDoubleMode
       ? `Sayfa ${Math.min(603, state.currentPageNumber + step)}–${Math.min(604, state.currentPageNumber + step + 1)}`
       : `Sayfa ${Math.min(604, state.currentPageNumber + 1)}`;
-    document.title = `Sayfa ${pageLabel} (${meta.tr}) — Kur'ân-ı Kerîm`;
+    document.title = `Sayfa ${pageLabel} (${meta.tr}) — Ufuk`;
   } else {
     dom.prevNavBtn.disabled = meta.number <= 1;
     dom.nextNavBtn.disabled = meta.number >= 114;
     dom.prevNavName.textContent = meta.number > 1 ? getSurahMeta(meta.number - 1).tr : 'İlk Sure';
     dom.nextNavName.textContent = meta.number < 114 ? getSurahMeta(meta.number + 1).tr : 'Son Sure';
-    document.title = `${meta.tr} Suresi — Kur'ân-ı Kerîm`;
+    document.title = `${meta.tr} Suresi — Ufuk`;
   }
 
   renderJuzStrip();

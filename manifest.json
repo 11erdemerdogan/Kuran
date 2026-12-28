@@ -1,7 +1,7 @@
 {
-  "name": "Kur'ân-ı Kerîm — Mushaf, Meal ve Ok Takipli Tilavet",
-  "short_name": "Kur'ân-ı Kerîm",
-  "description": "604 sayfa Mushaf, Suat Yıldırım / Diyanet / Elmalılı / Ali Ünal meali, Elmalılı tefsiri, ok takibi ve ücretsiz hafızlık kıraat kontrolü.",
+  "name": "Ufuk — Kur'ân-ı Kerîm, Meal ve Ok Takipli Tilavet",
+  "short_name": "Ufuk",
+  "description": "Ufuk ile 604 sayfa Mushaf, Suat Yıldırım / Diyanet / Elmalılı / Ali Ünal meali, Elmalılı tefsiri, ok takibi ve ücretsiz hafızlık kıraat kontrolü.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

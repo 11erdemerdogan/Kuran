@@ -16,9 +16,9 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261229b';
-import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261229b';
-import { buildAudioCandidates } from './player.js?v=20261229b';
+} from './data.js?v=20261229c';
+import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261229c';
+import { buildAudioCandidates } from './player.js?v=20261229c';
 
 const THEMES = {
   krem: {
@@ -457,7 +457,7 @@ export class ClipStudio {
 
   _drawWatermark(ctx, W, H, pad, th) {
     const custom = (this.watermarkInput?.value || '').trim();
-    const text = custom || 'Kur’ân-ı Kerîm · 11erdemerdogan.github.io/Kuran';
+    const text = custom || 'Ufuk · 11erdemerdogan.github.io/Kuran';
     const fontPx = Math.max(10, Math.round(Math.min(W, H) * 0.017));
     ctx.save();
     ctx.font = `600 ${fontPx}px "Inter", system-ui, sans-serif`;
