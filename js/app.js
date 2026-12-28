@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228r';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228s';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228r';
+} from './data.js?v=20261228s';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,11 +37,11 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228r';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228r';
-import { HafizlikController } from './hafizlik.js?v=20261228r';
-import { ClipStudio } from './clip.js?v=20261228r';
-import { MealAudioController } from './mealAudio.js?v=20261228r';
+} from './api.js?v=20261228s';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228s';
+import { HafizlikController } from './hafizlik.js?v=20261228s';
+import { ClipStudio } from './clip.js?v=20261228s';
+import { MealAudioController } from './mealAudio.js?v=20261228s';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -49,13 +49,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228r';
+} from './tafsir.js?v=20261228s';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228r';
+} from './audioCompare.js?v=20261228s';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -67,7 +67,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228r';
+} from './hafizTools.js?v=20261228s';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -1911,7 +1911,8 @@ function applyReciter(reciterId, notify = false) {
 
   dom.settingsReciterLabel.textContent = reciter.name;
   dom.playerReciterName.textContent = reciter.name;
-  dom.playerReciterAvatar.textContent = reciter.initials;
+  dom.playerReciterAvatar.innerHTML = buildReciterAvatarInnerHtml(reciter, { isActive: true });
+  dom.playerReciterAvatar.classList.toggle('is-playing', Boolean(player?.isPlaying));
 
   player.setReciter(reciter, true);
   updateTrackSummaryLabel();
@@ -4041,6 +4042,13 @@ function updatePlayerUI(pState) {
   const topPause = dom.topPlayBtn.querySelector('.top-pause-icon');
   topPlay.classList.toggle('hidden', pState.isPlaying);
   topPause.classList.toggle('hidden', !pState.isPlaying);
+
+  if (dom.playerReciterAvatar) {
+    dom.playerReciterAvatar.classList.toggle('is-playing', Boolean(pState.isPlaying));
+  }
+  document.querySelectorAll('.player-reciter-item.active .player-reciter-item-avatar').forEach((el) => {
+    el.classList.toggle('is-playing', Boolean(pState.isPlaying));
+  });
   dom.topPlayLabel.textContent = pState.isPlaying ? 'Duraklat' : 'Dinle';
 
   updateTrackSummaryLabel();
@@ -4159,6 +4167,25 @@ function closeReciterModal() {
   dom.reciterModal.classList.add('hidden');
 }
 
+function getReciterArabicGlyph(reciter) {
+  const ar = String(reciter?.ar || '').trim();
+  if (!ar) return '';
+  return ar[0];
+}
+
+function buildReciterAvatarInnerHtml(reciter, { isActive = false } = {}) {
+  const initials = escapeHtml(reciter?.initials || '');
+  const arGlyph = escapeHtml(getReciterArabicGlyph(reciter));
+  const photoUrl = String(reciter?.photoUrl || '').trim();
+  const imgHtml = photoUrl
+    ? `<img class="reciter-avatar-photo" src="${escapeHtml(photoUrl)}" alt="${escapeHtml(reciter?.name || '')}" loading="lazy" onerror="this.remove()" />`
+    : '';
+  const eqHtml = isActive
+    ? '<span class="reciter-avatar-eq" aria-hidden="true"><i></i><i></i><i></i></span>'
+    : '';
+  return `${imgHtml}${arGlyph ? `<span class="reciter-avatar-ar-bg" aria-hidden="true">${arGlyph}</span>` : ''}<span class="reciter-avatar-mono">${initials}</span>${eqHtml}`;
+}
+
 function renderPlayerReciterList(filter = '') {
   const q = normalizeTurkish(filter);
   const filtered = RECITERS.filter((r) => {
@@ -4179,10 +4206,12 @@ function renderPlayerReciterList(filter = '') {
     return;
   }
 
+  const isPlayingNow = Boolean(player?.isPlaying);
   dom.playerReciterList.innerHTML = filtered
     .map((r) => {
       const isActive = r.id === state.prefs.reciterId;
       const featured = r.id === 'mehmet_cevik' ? ' featured' : '';
+      const playCls = isActive && isPlayingNow ? ' is-playing' : '';
       return `
         <button
           type="button"
@@ -4191,9 +4220,12 @@ function renderPlayerReciterList(filter = '') {
           role="option"
           aria-selected="${isActive ? 'true' : 'false'}"
         >
-          <span class="player-reciter-item-avatar">${escapeHtml(r.initials)}</span>
+          <span class="player-reciter-item-avatar${playCls}">${buildReciterAvatarInnerHtml(r, { isActive })}</span>
           <span class="player-reciter-item-meta">
-            <span class="player-reciter-item-name">${escapeHtml(r.name)}</span>
+            <span class="player-reciter-item-name-row">
+              <span class="player-reciter-item-name">${escapeHtml(r.name)}</span>
+              ${r.ar ? `<span class="player-reciter-item-ar" dir="rtl" lang="ar">${escapeHtml(r.ar)}</span>` : ''}
+            </span>
             <span class="player-reciter-item-sub">${escapeHtml(r.style)}</span>
           </span>
           ${isActive ? '<span class="player-reciter-item-check" aria-hidden="true">✓</span>' : ''}

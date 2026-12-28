@@ -11389,6 +11389,170 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   border-color: rgba(214, 178, 103, 0.24) !important;
 }
 
+/* ============================================================================
+   3-in-1 Luxury Reciter Medallion Avatars
+   - Gold double-ringed circular medallion with serif Cormorant monogram
+   - Subtle embossed Arabic calligraphy initial behind monogram
+   - Animated 3-bar satin-gold equalizer wave while actively reciting
+   - Drop-in local portrait photo support (assets/reciters/*.jpg)
+   ========================================================================== */
+
+.audio-player .reciter-avatar,
+.audio-player .player-reciter-item-avatar {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(226, 190, 103, 0.56) !important;
+  outline: 1px solid rgba(226, 190, 103, 0.22) !important;
+  outline-offset: -3px !important;
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 244, 204, 0.22) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.audio-player .reciter-avatar {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.audio-player .player-reciter-item-avatar {
+  width: 38px !important;
+  height: 38px !important;
+}
+
+.audio-player .player-reciter-item.active .player-reciter-item-avatar {
+  background: linear-gradient(145deg, #f1d484, #c9a143) !important;
+  color: #0b1912 !important;
+  border-color: #f4dc98 !important;
+  outline-color: rgba(11, 25, 18, 0.22) !important;
+  box-shadow: 0 3px 14px rgba(226, 190, 103, 0.36) !important;
+}
+
+/* Optional real portrait photo (fills medallion cleanly when provided) */
+.reciter-avatar-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  z-index: 3;
+  border-radius: 999px;
+}
+
+/* Subtle embossed Arabic calligraphy initial */
+.reciter-avatar-ar-bg {
+  position: absolute;
+  font-family: var(--font-arabic, 'Scheherazade New', serif);
+  font-size: 1.95rem;
+  line-height: 1;
+  opacity: 0.20;
+  transform: translateY(-2px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.player-reciter-item.active .reciter-avatar-ar-bg {
+  opacity: 0.16;
+}
+
+/* Crisp serif Latin monogram */
+.reciter-avatar-mono {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+/* Animated 3-bar satin-gold equalizer wave (only visible while playing) */
+.reciter-avatar-eq {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 8px;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+.is-playing .reciter-avatar-eq {
+  opacity: 1;
+}
+
+.reciter-avatar-eq i {
+  display: block;
+  width: 2px;
+  height: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: reciterEqBounce 0.9s ease-in-out infinite;
+}
+
+.reciter-avatar-eq i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.reciter-avatar-eq i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes reciterEqBounce {
+  0%, 100% { height: 2px; }
+  50% { height: 8px; }
+}
+
+.is-playing .reciter-avatar-mono {
+  transform: translateY(-2px);
+  transition: transform 180ms ease;
+}
+
+/* Keep Turkish reciter name 100% readable with zero truncation + crisp Arabic name beneath */
+.player-reciter-item-name-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.player-reciter-item-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.player-reciter-item-ar {
+  font-family: var(--font-arabic, 'Scheherazade New', serif);
+  font-size: 0.90rem;
+  line-height: 1.15;
+  color: rgba(235, 206, 128, 0.72);
+  white-space: nowrap;
+}
+
+.player-reciter-item.active .player-reciter-item-ar {
+  color: #f4dc98;
+}
+
+@media (min-width: 641px) {
+  .audio-player .player-reciter-popover {
+    width: 368px !important;
+    min-width: 368px !important;
+  }
+}
+
+
 
 
 
