@@ -12660,6 +12660,285 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   border-color: rgba(223, 192, 122, 0.24) !important;
 }
 
+/* ============================================================================
+   Mobile Simplification (Zero Lost Features) + Quick Tools Popover
+   ========================================================================== */
+
+.mobile-more-btn {
+  display: none;
+}
+
+.mobile-more-popover {
+  position: fixed;
+  top: 56px;
+  right: 10px;
+  z-index: 1200;
+  min-width: 248px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 54px rgba(5, 16, 12, 0.30);
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overscroll-behavior: contain;
+}
+
+.mobile-more-popover.hidden {
+  display: none !important;
+}
+
+.mobile-more-item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.mobile-more-item:hover,
+.mobile-more-item:active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mobile-more-item svg {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.mobile-more-aa {
+  width: 18px;
+  text-align: center;
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-size: 1rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+  .topbar-utility-btns .desktop-only-util {
+    display: none !important;
+  }
+
+  .mobile-more-btn {
+    display: inline-flex !important;
+  }
+
+  /* Give the page stepper full room so < 21 > never clips on 360-430px phones */
+  .topbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px !important;
+  }
+
+  .top-page-stepper {
+    flex-shrink: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+
+  .surah-trigger-btn {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 150px !important;
+  }
+
+  .surah-trigger-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-utility-btns {
+    flex-shrink: 0 !important;
+    gap: 4px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Slimmer bottom player: phones already have hardware volume buttons */
+  .audio-player .player-volume-wrap {
+    display: none !important;
+  }
+
+  .audio-player {
+    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .prayer-ribbon {
+    padding: 6px 10px !important;
+    margin-bottom: 8px !important;
+  }
+}
+
+/* ============================================================================
+   TV / Big Screen Presentation Mode (Living-Room & Screen Mirroring)
+   ========================================================================== */
+
+html.tv-mode,
+html.tv-mode body {
+  overflow-x: hidden;
+}
+
+html.tv-mode .topbar,
+html.tv-mode .prayer-ribbon,
+html.tv-mode .mobile-more-popover,
+html.tv-mode .juz-strip,
+html.tv-mode .site-credit,
+html.tv-mode .surah-slim-header,
+html.tv-mode .audio-player,
+html.tv-mode .player-mini-pill,
+html.tv-mode .bottom-nav-row,
+html.tv-mode .reader-nav-row,
+html.tv-mode .mushaf-position-card,
+html.tv-mode .mushaf-bottom-bar {
+  display: none !important;
+}
+
+html.tv-mode .reader-main {
+  padding: 18px 28px 92px !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+html.tv-mode .reader-container {
+  max-width: min(1760px, 97vw) !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+}
+
+html.tv-mode .herkul-split {
+  max-width: none !important;
+  width: 100% !important;
+  gap: 24px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24) !important;
+}
+
+html.tv-mode .mushaf-book-page,
+html.tv-mode .herkul-mushaf-col,
+html.tv-mode .herkul-meal-col {
+  padding: 26px 34px !important;
+}
+
+html.tv-mode .mushaf-text,
+html.tv-mode .q-arabic,
+html.tv-mode .mushaf-lines-wrap {
+  font-size: clamp(2rem, 3.3vw, 3.85rem) !important;
+  line-height: 2.08 !important;
+}
+
+html.tv-mode .herkul-meal-text,
+html.tv-mode .herkul-verse-text,
+html.tv-mode .ayah-translation {
+  font-size: clamp(1.18rem, 1.55vw, 1.75rem) !important;
+  line-height: 1.72 !important;
+}
+
+html.tv-mode .herkul-meal-title,
+html.tv-mode .mushaf-surah-banner {
+  font-size: clamp(1.3rem, 1.8vw, 2rem) !important;
+}
+
+.tv-hud-bar {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 1400;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(9, 24, 19, 0.88);
+  color: #f6f1e4;
+  border: 1px solid rgba(226, 190, 103, 0.42);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(14px);
+}
+
+.tv-hud-bar.hidden {
+  display: none !important;
+}
+
+.tv-hud-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f6f1e4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+
+.tv-hud-btn:hover {
+  background: rgba(226, 190, 103, 0.24);
+  transform: translateY(-1px);
+}
+
+.tv-hud-play {
+  background: #e2be67;
+  color: #091813;
+  border-color: #e2be67;
+}
+
+.tv-hud-play:hover {
+  background: #eed080;
+}
+
+.tv-hud-label {
+  padding: 0 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #f6e7bd;
+}
+
+.tv-hud-exit {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 190, 103, 0.45);
+  background: rgba(226, 190, 103, 0.14);
+  color: #f8ecd0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.tv-hud-exit:hover {
+  background: rgba(226, 190, 103, 0.28);
+}
+
 
 
 
