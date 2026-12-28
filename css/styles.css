@@ -13003,6 +13003,53 @@ html.tv-mode.tv-hud-idle .tv-hud-bar {
   letter-spacing: -0.02em;
 }
 
+.tv-hud-select {
+  height: 36px;
+  max-width: 170px;
+  padding: 0 26px 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 190, 103, 0.42);
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e2be67' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  appearance: none;
+  -webkit-appearance: none;
+  color: #f6e7bd;
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.tv-hud-select:hover,
+.tv-hud-select:focus {
+  outline: none;
+  background-color: rgba(226, 190, 103, 0.18);
+  border-color: rgba(226, 190, 103, 0.72);
+}
+
+.tv-hud-select option {
+  background: #0d221b;
+  color: #f6f1e4;
+}
+
+@media (max-width: 1120px) {
+  .tv-hud-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 24px);
+    border-radius: 20px;
+  }
+  .tv-hud-select {
+    max-width: 145px;
+  }
+}
+
 /* Hide normal reading canvas when in TV Spotlight layout */
 html.tv-mode.tv-layout-spotlight .reader-main {
   display: none !important;

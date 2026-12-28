@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229i';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229j';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229i';
+} from './data.js?v=20261229j';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229i';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229i';
-import { HafizlikController } from './hafizlik.js?v=20261229i';
-import { ClipStudio } from './clip.js?v=20261229i';
-import { MealAudioController } from './mealAudio.js?v=20261229i';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229i';
+} from './api.js?v=20261229j';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229j';
+import { HafizlikController } from './hafizlik.js?v=20261229j';
+import { ClipStudio } from './clip.js?v=20261229j';
+import { MealAudioController } from './mealAudio.js?v=20261229j';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229j';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229i';
+} from './tafsir.js?v=20261229j';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229i';
+} from './audioCompare.js?v=20261229j';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229i';
+} from './hafizTools.js?v=20261229j';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6355,6 +6355,49 @@ function initMobileMoreAndTvMode() {
   const tvLayoutLabel = document.getElementById('tvHudLayoutLabel');
   const tvZoomOut = document.getElementById('tvHudZoomOutBtn');
   const tvZoomIn = document.getElementById('tvHudZoomInBtn');
+  const tvReciterSel = document.getElementById('tvHudReciterSelect');
+  const tvMealSel = document.getElementById('tvHudMealSelect');
+
+  const populateTvSelects = () => {
+    if (tvReciterSel) {
+      if (!tvReciterSel.options.length) {
+        tvReciterSel.innerHTML = RECITERS.map(
+          (r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`
+        ).join('');
+      }
+      tvReciterSel.value = state.prefs.reciterId || RECITERS[0]?.id || '';
+    }
+    if (tvMealSel) {
+      const meals = getAvailableTranslations();
+      if (tvMealSel.options.length !== meals.length) {
+        tvMealSel.innerHTML = meals.map(
+          (t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name.replace(/\s*\(Varsayılan\)\s*/i, ''))}</option>`
+        ).join('');
+      }
+      tvMealSel.value = state.prefs.translationId || meals[0]?.id || 'tr.yildirim';
+    }
+  };
+
+  tvReciterSel?.addEventListener('change', (e) => {
+    wakeTvHud();
+    const id = e.target.value;
+    if (id && typeof applyReciter === 'function') {
+      applyReciter(id, true);
+      const rec = RECITERS.find((r) => r.id === id);
+      if (rec) showToast(`Kari: ${rec.name}`);
+    }
+    renderTvSpotlight();
+  });
+
+  tvMealSel?.addEventListener('change', (e) => {
+    wakeTvHud();
+    const id = e.target.value;
+    if (id && dom.translationSelect) {
+      dom.translationSelect.value = id;
+      dom.translationSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      setTimeout(renderTvSpotlight, 350);
+    }
+  });
 
   let wakeLock = null;
   let hudTimer = null;
@@ -6554,6 +6597,7 @@ function initMobileMoreAndTvMode() {
     tvHud?.classList.toggle('hidden', !active);
 
     if (active) {
+      populateTvSelects();
       applyTvLayout(tvLayout);
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
