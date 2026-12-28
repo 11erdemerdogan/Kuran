@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228s';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228t';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228s';
+} from './data.js?v=20261228t';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,11 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228s';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228s';
-import { HafizlikController } from './hafizlik.js?v=20261228s';
-import { ClipStudio } from './clip.js?v=20261228s';
-import { MealAudioController } from './mealAudio.js?v=20261228s';
+} from './api.js?v=20261228t';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228t';
+import { HafizlikController } from './hafizlik.js?v=20261228t';
+import { ClipStudio } from './clip.js?v=20261228t';
+import { MealAudioController } from './mealAudio.js?v=20261228t';
+import { PrayerTimesController } from './prayerTimes.js?v=20261228t';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -49,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228s';
+} from './tafsir.js?v=20261228t';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228s';
+} from './audioCompare.js?v=20261228t';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -67,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228s';
+} from './hafizTools.js?v=20261228t';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6119,6 +6120,7 @@ function initMealAudioUI() {
 
 function init() {
   initMealAudioUI();
+  new PrayerTimesController({ onToast: showToast });
   const savedLastRead = state.prefs.lastRead ? { ...state.prefs.lastRead } : null;
   const hadSavedReading = Boolean(
     savedLastRead &&
