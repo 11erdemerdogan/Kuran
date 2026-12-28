@@ -165,18 +165,15 @@ export const TRANSLATIONS = [
   { id: 'en.aliunal', name: 'Ali Ünal (English)' }
 ];
 
-export const TR_RESTRICTED_TRANSLATIONS = new Set(['tr.yildirim', 'en.aliunal']);
-export const TR_DEFAULT_TRANSLATION = 'tr.diyanet';
+export const TR_RESTRICTED_TRANSLATIONS = new Set();
+export const TR_DEFAULT_TRANSLATION = 'tr.yildirim';
 
-export function isTranslationRestrictedInTR(id) {
-  return TR_RESTRICTED_TRANSLATIONS.has(String(id || ''));
+export function isTranslationRestrictedInTR() {
+  return false;
 }
 
-export function getAvailableTranslations(isTurkeyRestricted = false) {
-  if (!isTurkeyRestricted) return TRANSLATIONS;
-  return TRANSLATIONS
-    .filter((t) => !TR_RESTRICTED_TRANSLATIONS.has(t.id))
-    .map((t) => (t.id === TR_DEFAULT_TRANSLATION ? { ...t, name: `${t.name} (Varsayılan)` } : t));
+export function getAvailableTranslations() {
+  return TRANSLATIONS;
 }
 
 /**

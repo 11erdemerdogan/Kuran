@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228z';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229a';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228z';
+} from './data.js?v=20261229a';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228z';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228z';
-import { HafizlikController } from './hafizlik.js?v=20261228z';
-import { ClipStudio } from './clip.js?v=20261228z';
-import { MealAudioController } from './mealAudio.js?v=20261228z';
-import { PrayerTimesController } from './prayerTimes.js?v=20261228z';
+} from './api.js?v=20261229a';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229a';
+import { HafizlikController } from './hafizlik.js?v=20261229a';
+import { ClipStudio } from './clip.js?v=20261229a';
+import { MealAudioController } from './mealAudio.js?v=20261229a';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229a';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228z';
+} from './tafsir.js?v=20261229a';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228z';
+} from './audioCompare.js?v=20261229a';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228z';
+} from './hafizTools.js?v=20261229a';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6139,20 +6139,11 @@ function init() {
       (savedLastRead.page > 1 || savedLastRead.surah > 1 || savedLastRead.ayah > 1 || state.prefs.hasSavedReading)
   );
 
-  // Apply cached IP country restriction immediately (zero flicker on repeat session visits)
-  const cachedCountry = getCachedCountryCode();
-  if (cachedCountry === 'TR') {
-    applyTurkeyRegionRestriction(true, { reloadContent: false });
-  } else {
-    populateTranslationSelect();
-  }
-
-  // Fresh IP-based check (never blocks initial render; hides TR-restricted meals as soon as TR is detected)
-  detectCountryCode().then((code) => {
-    if (code === 'TR' && !state.isTurkeyRestricted) {
-      applyTurkeyRegionRestriction(true, { reloadContent: true });
-    }
-  });
+  // Turkey region restriction removed: all meals (Suat Yıldırım, Diyanet, Elmalılı, Ali Ünal)
+  // and Hayri Küçükdeniz audio meal are enabled for everyone.
+  state.isTurkeyRestricted = false;
+  document.documentElement.classList.remove('region-tr-restricted');
+  populateTranslationSelect();
 
   applyTheme(state.prefs.theme);
   applyTypography();
