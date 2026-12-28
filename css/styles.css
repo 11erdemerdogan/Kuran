@@ -10540,13 +10540,13 @@ html[data-theme="dark"] .hafiz-wave-label.user {
    - Kehribar (obsidian): Warm espresso & candlelight amber OLED night theme
    ========================================================================== */
 
-.theme-grid-6 {
+.theme-grid-9 {
   display: grid !important;
   grid-template-columns: repeat(3, 1fr) !important;
   gap: 8px !important;
 }
 
-.theme-grid-6 .theme-chip {
+.theme-grid-9 .theme-chip {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -10558,7 +10558,7 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   font-weight: 600 !important;
 }
 
-.theme-grid-6 .swatch {
+.theme-grid-9 .swatch {
   width: 24px !important;
   height: 24px !important;
   border-radius: 999px !important;
@@ -11076,6 +11076,319 @@ html[data-theme="dark"] .hafiz-wave-label.user {
     right: 12px !important;
   }
 }
+
+/* ============================================================================
+   Expanded Luxury Palettes (9 Total: 3x3 Grid) + Full Audio Player Harmonization
+   - Bordo (bordo): Ottoman palace claret/burgundy & brushed gold
+   - Zeytin (olive): Andalusian sage-linen, deep olive & warm brass
+   - Lacivert (midnight): Serene deep indigo-navy OLED night reading mode
+   - Bespoke matching audio player / reciter popover / mini-pill per theme
+   ========================================================================== */
+
+.swatch-bordo {
+  background: linear-gradient(135deg, #faf3f3 50%, #5c1d2e 50%) !important;
+  border-color: #c09846 !important;
+}
+
+.swatch-olive {
+  background: linear-gradient(135deg, #f6f7f1 50%, #3b4b2a 50%) !important;
+  border-color: #b59348 !important;
+}
+
+.swatch-midnight {
+  background: linear-gradient(135deg, #0d1726 50%, #d6b267 50%) !important;
+  border-color: #4f6485 !important;
+}
+
+/* Audio player harmonization for existing sepia (Mushaf) & emerald (Zümrüt) */
+[data-theme="sepia"] .audio-player,
+[data-theme="sepia"] .player-mini-pill,
+[data-theme="sepia"] .audio-player .player-reciter-popover,
+[data-theme="sepia"] .hafizlik-panel .hafiz-top-row,
+[data-theme="sepia"] .repeat-pick-bar {
+  background: #2f2318 !important;
+  border-color: rgba(223, 192, 122, 0.36) !important;
+}
+
+[data-theme="sepia"] .audio-player .reciter-avatar {
+  background: #463422 !important;
+  color: #f0d797 !important;
+}
+
+[data-theme="emerald"] .audio-player,
+[data-theme="emerald"] .player-mini-pill,
+[data-theme="emerald"] .audio-player .player-reciter-popover,
+[data-theme="emerald"] .hafizlik-panel .hafiz-top-row,
+[data-theme="emerald"] .repeat-pick-bar {
+  background: #0a2f23 !important;
+  border-color: rgba(227, 195, 110, 0.36) !important;
+}
+
+[data-theme="emerald"] .audio-player .reciter-avatar {
+  background: #144d39 !important;
+  color: #f4dc98 !important;
+}
+
+/* 4) BORDO (SARAY) — Ottoman Claret / Burgundy Light Palette */
+[data-theme="bordo"] {
+  --bg-page: #f0e6e7;
+  --bg-surface: #fbf6f6;
+  --bg-mushaf-paper: #fdfafa;
+  --bg-surface-soft: #eee2e3;
+  --bg-surface-hover: #e3d2d4;
+  --bg-active-ayah: #f2e4e6;
+  --bg-player: rgba(59, 17, 29, 0.96);
+
+  --ink-primary: #2c171d;
+  --ink-secondary: #68444e;
+  --ink-muted: #8c6973;
+  --ink-arabic: #231015;
+
+  --accent: #5c1d2e;
+  --accent-hover: #461422;
+  --accent-soft: rgba(92, 29, 46, 0.11);
+  --accent-text: #fcf6f6;
+
+  --gold: #b88e3f;
+  --gold-soft: rgba(184, 142, 63, 0.15);
+  --gold-border: rgba(184, 142, 63, 0.38);
+
+  --border: #dfcdd0;
+  --border-strong: #c8b0b5;
+}
+
+[data-theme="bordo"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #f6efef 0%, #eadfe1 68%, #e2d5d7 100%) !important;
+  background-attachment: fixed !important;
+}
+
+[data-theme="bordo"] .topbar {
+  background: rgba(251, 246, 246, 0.88) !important;
+  border-bottom: 1px solid rgba(92, 29, 46, 0.12) !important;
+}
+
+[data-theme="bordo"] .brand-emblem,
+[data-theme="bordo"] .top-listen-btn,
+[data-theme="bordo"] .meal-header-listen-btn,
+[data-theme="bordo"] .herkul-verse-num {
+  background: #5c1d2e !important;
+  color: #f3dc98 !important;
+  border-color: #5c1d2e !important;
+}
+
+[data-theme="bordo"] .herkul-split {
+  border: 1px solid rgba(92, 29, 46, 0.22) !important;
+}
+
+[data-theme="bordo"] .herkul-meal-col {
+  background: #fcf8f8 !important;
+}
+
+[data-theme="bordo"] .herkul-mushaf-col,
+[data-theme="bordo"] .mushaf-book-page {
+  background: linear-gradient(105deg, #f3eaea 0%, #fbf7f7 7%, #fdfbfb 93%, #f1e8e8 100%) !important;
+}
+
+[data-theme="bordo"] .mushaf-page-frame {
+  border: 1px solid rgba(92, 29, 46, 0.25) !important;
+  outline: 1px solid rgba(184, 142, 63, 0.24) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="bordo"] .mushaf-header-ar {
+  background: linear-gradient(180deg, rgba(92, 29, 46, 0.07), rgba(184, 142, 63, 0.10)) !important;
+  border: 1px solid rgba(92, 29, 46, 0.26) !important;
+  color: #531929 !important;
+}
+
+[data-theme="bordo"] .audio-player,
+[data-theme="bordo"] .player-mini-pill,
+[data-theme="bordo"] .audio-player .player-reciter-popover,
+[data-theme="bordo"] .hafizlik-panel .hafiz-top-row,
+[data-theme="bordo"] .repeat-pick-bar {
+  background: #3b111d !important;
+  border-color: rgba(230, 197, 116, 0.36) !important;
+}
+
+[data-theme="bordo"] .audio-player .reciter-avatar {
+  background: #5c1d2e !important;
+  color: #f4dc98 !important;
+}
+
+/* 5) ZEYTİN (OLIVE) — Andalusian Warm Linen & Deep Olive Light Palette */
+[data-theme="olive"] {
+  --bg-page: #e7eae0;
+  --bg-surface: #f7f8f3;
+  --bg-mushaf-paper: #fafbf7;
+  --bg-surface-soft: #e6e9dc;
+  --bg-surface-hover: #d8dccb;
+  --bg-active-ayah: #e4e9d8;
+  --bg-player: rgba(36, 47, 25, 0.96);
+
+  --ink-primary: #22291b;
+  --ink-secondary: #515d44;
+  --ink-muted: #768268;
+  --ink-arabic: #1b2214;
+
+  --accent: #3b4b2a;
+  --accent-hover: #2d3a1f;
+  --accent-soft: rgba(59, 75, 42, 0.11);
+  --accent-text: #f7f8f3;
+
+  --gold: #ae8a3d;
+  --gold-soft: rgba(174, 138, 61, 0.15);
+  --gold-border: rgba(174, 138, 61, 0.36);
+
+  --border: #d2d7c6;
+  --border-strong: #b9c0aa;
+}
+
+[data-theme="olive"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #f0f2ea 0%, #e4e8dc 68%, #dae0d1 100%) !important;
+  background-attachment: fixed !important;
+}
+
+[data-theme="olive"] .topbar {
+  background: rgba(247, 248, 243, 0.88) !important;
+  border-bottom: 1px solid rgba(59, 75, 42, 0.12) !important;
+}
+
+[data-theme="olive"] .brand-emblem,
+[data-theme="olive"] .top-listen-btn,
+[data-theme="olive"] .meal-header-listen-btn,
+[data-theme="olive"] .herkul-verse-num {
+  background: #3b4b2a !important;
+  color: #f1db9a !important;
+  border-color: #3b4b2a !important;
+}
+
+[data-theme="olive"] .herkul-split {
+  border: 1px solid rgba(59, 75, 42, 0.22) !important;
+}
+
+[data-theme="olive"] .herkul-meal-col {
+  background: #f9faf6 !important;
+}
+
+[data-theme="olive"] .herkul-mushaf-col,
+[data-theme="olive"] .mushaf-book-page {
+  background: linear-gradient(105deg, #edf0e6 0%, #f8f9f4 7%, #fbfcf8 93%, #ecefe4 100%) !important;
+}
+
+[data-theme="olive"] .mushaf-page-frame {
+  border: 1px solid rgba(59, 75, 42, 0.26) !important;
+  outline: 1px solid rgba(174, 138, 61, 0.24) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="olive"] .mushaf-header-ar {
+  background: linear-gradient(180deg, rgba(59, 75, 42, 0.08), rgba(174, 138, 61, 0.10)) !important;
+  border: 1px solid rgba(59, 75, 42, 0.26) !important;
+  color: #334224 !important;
+}
+
+[data-theme="olive"] .audio-player,
+[data-theme="olive"] .player-mini-pill,
+[data-theme="olive"] .audio-player .player-reciter-popover,
+[data-theme="olive"] .hafizlik-panel .hafiz-top-row,
+[data-theme="olive"] .repeat-pick-bar {
+  background: #242f19 !important;
+  border-color: rgba(223, 193, 114, 0.36) !important;
+}
+
+[data-theme="olive"] .audio-player .reciter-avatar {
+  background: #3b4b2a !important;
+  color: #f3dc98 !important;
+}
+
+/* 6) LACİVERT (MIDNIGHT) — Serene Deep Indigo-Navy OLED Night Palette */
+[data-theme="midnight"] {
+  --bg-page: #0a1019;
+  --bg-surface: #111b29;
+  --bg-mushaf-paper: #142031;
+  --bg-surface-soft: #182538;
+  --bg-surface-hover: #21324a;
+  --bg-active-ayah: #1a2c44;
+  --bg-player: rgba(13, 23, 38, 0.96);
+
+  --ink-primary: #e8eef6;
+  --ink-secondary: #9fb0c8;
+  --ink-muted: #6f839e;
+  --ink-arabic: #f2f6fb;
+
+  --accent: #d6b267;
+  --accent-hover: #e6c67e;
+  --accent-soft: rgba(214, 178, 103, 0.16);
+  --accent-text: #0b1420;
+
+  --gold: #d6b267;
+  --gold-soft: rgba(214, 178, 103, 0.16);
+  --gold-border: rgba(214, 178, 103, 0.36);
+
+  --ok-red: #f07668;
+  --ok-gold: #e7c474;
+  --ok-emerald: #60c7a4;
+  --ok-word-bg: rgba(214, 178, 103, 0.20);
+
+  --border: #223248;
+  --border-strong: #324764;
+}
+
+[data-theme="midnight"] body {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, #121f31 0%, #0a1019 100%) !important;
+}
+
+[data-theme="midnight"] .topbar {
+  background: rgba(14, 22, 34, 0.92) !important;
+  border-bottom: 1px solid rgba(214, 178, 103, 0.16) !important;
+}
+
+[data-theme="midnight"] .herkul-split {
+  border: 1px solid rgba(214, 178, 103, 0.24) !important;
+}
+
+[data-theme="midnight"] .herkul-meal-col,
+[data-theme="midnight"] .herkul-mushaf-col,
+[data-theme="midnight"] .mushaf-book-page {
+  background: #111b29 !important;
+}
+
+[data-theme="midnight"] .mushaf-page-frame {
+  border: 1px solid rgba(214, 178, 103, 0.26) !important;
+  outline: 1px solid rgba(214, 178, 103, 0.12) !important;
+  outline-offset: -5px !important;
+}
+
+[data-theme="midnight"] .mushaf-header-ar {
+  background: rgba(214, 178, 103, 0.10) !important;
+  border: 1px solid rgba(214, 178, 103, 0.28) !important;
+  color: #f0d797 !important;
+}
+
+[data-theme="midnight"] .herkul-verse-num {
+  background: rgba(214, 178, 103, 0.16) !important;
+  color: #f0d797 !important;
+}
+
+[data-theme="midnight"] .audio-player,
+[data-theme="midnight"] .player-mini-pill,
+[data-theme="midnight"] .audio-player .player-reciter-popover,
+[data-theme="midnight"] .hafizlik-panel .hafiz-top-row,
+[data-theme="midnight"] .repeat-pick-bar {
+  background: #0d1726 !important;
+  border-color: rgba(214, 178, 103, 0.34) !important;
+}
+
+[data-theme="midnight"] .audio-player .reciter-avatar {
+  background: #1b2f4d !important;
+  color: #f0d797 !important;
+}
+
+[data-theme="midnight"] .hafizlik-panel {
+  background: #111b29 !important;
+  border-color: rgba(214, 178, 103, 0.24) !important;
+}
+
 
 
 

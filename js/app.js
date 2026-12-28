@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228q';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228r';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228q';
+} from './data.js?v=20261228r';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,11 +37,11 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228q';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228q';
-import { HafizlikController } from './hafizlik.js?v=20261228q';
-import { ClipStudio } from './clip.js?v=20261228q';
-import { MealAudioController } from './mealAudio.js?v=20261228q';
+} from './api.js?v=20261228r';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228r';
+import { HafizlikController } from './hafizlik.js?v=20261228r';
+import { ClipStudio } from './clip.js?v=20261228r';
+import { MealAudioController } from './mealAudio.js?v=20261228r';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -49,13 +49,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228q';
+} from './tafsir.js?v=20261228r';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228q';
+} from './audioCompare.js?v=20261228r';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -67,7 +67,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228q';
+} from './hafizTools.js?v=20261228r';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -1862,7 +1862,7 @@ function applyTheme(theme) {
     chip.classList.toggle('active', chip.dataset.setTheme === theme);
   });
 
-  const isDark = theme === 'dark' || theme === 'obsidian';
+  const isDark = theme === 'dark' || theme === 'obsidian' || theme === 'midnight';
   dom.themeIconSun.classList.toggle('hidden', isDark);
   dom.themeIconMoon.classList.toggle('hidden', !isDark);
 
@@ -4611,14 +4611,17 @@ function bindEvents() {
 
   // Theme cycle
   dom.themeCycleBtn.addEventListener('click', () => {
-    const order = ['light', 'sepia', 'emerald', 'pearl', 'dark', 'obsidian'];
+    const order = ['light', 'sepia', 'emerald', 'pearl', 'bordo', 'olive', 'dark', 'obsidian', 'midnight'];
     const labels = {
       light: 'Gündüz (Parşömen)',
       sepia: 'Klasik Mushaf',
       emerald: 'Zümrüt (Tezhip)',
       pearl: 'İnci (Lacivert)',
+      bordo: 'Bordo (Saray)',
+      olive: 'Zeytin (Endülüs)',
       dark: 'Gece (Zümrüt)',
-      obsidian: 'Kehribar Gece'
+      obsidian: 'Kehribar Gece',
+      midnight: 'Gece Mavisi'
     };
     const next = order[(order.indexOf(state.prefs.theme) + 1) % order.length];
     applyTheme(next);
