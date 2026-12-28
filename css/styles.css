@@ -9510,7 +9510,7 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   height: 100%;
   object-fit: cover;
   object-position: center 20%;
-  z-index: 2;
+  z-index: 3;
 }
 
 .mini-reciter-avatar.is-playing {
