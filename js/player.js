@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261228m';
+} from './data.js?v=20261228n';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261228m';
+} from './api.js?v=20261228n';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -2079,9 +2079,10 @@ export class RecitationPlayer {
     this._emitState();
   }
 
-  setSelectedIndices(indices) {
+  setSelectedIndices(indices, maxLength = null) {
+    const limit = Number.isInteger(maxLength) && maxLength > 0 ? maxLength : this.playlist.length;
     const valid = [...new Set((indices || []).map(Number))]
-      .filter((i) => Number.isInteger(i) && i >= 0 && i < this.playlist.length)
+      .filter((i) => Number.isInteger(i) && i >= 0 && (limit === 0 ? true : i < limit))
       .sort((a, b) => a - b);
     this.selectedIndices = valid;
     this._emitState();

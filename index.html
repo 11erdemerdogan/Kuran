@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261228m" />
+  <link rel="stylesheet" href="css/styles.css?v=20261228n" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -602,6 +602,20 @@
         <div class="hafiz-report-box hidden" id="hafizReportBox"></div>
       </section>
 
+      <!-- Tekrar İçin Ayet Seçim Modu Çubuğu -->
+      <div class="repeat-pick-bar hidden" id="repeatPickBar" role="region" aria-label="Ayet seçim modu">
+        <div class="repeat-pick-info">
+          <span class="repeat-pick-dot" aria-hidden="true"></span>
+          <strong id="repeatPickCount">0 ayet seçili</strong>
+          <span class="repeat-pick-hint">Ayetlerin üzerine dokunarak ekleyin veya çıkarın</span>
+        </div>
+        <div class="repeat-pick-actions">
+          <button type="button" class="repeat-pick-play-btn" id="repeatPickPlayBtn">Dinle</button>
+          <button type="button" class="repeat-pick-btn" id="repeatPickClearBtn">Temizle</button>
+          <button type="button" class="repeat-pick-btn repeat-pick-done-btn" id="repeatPickDoneBtn">Bitti</button>
+        </div>
+      </div>
+
       <!-- Verses / Herkülnağme Mushaf Render Surface -->
       <section class="verses-surface" id="versesSurface" aria-label="Kur'an sayfası ve meali">
         <div class="ok-pointer hidden" id="okPointer" data-color="red" aria-hidden="true">
@@ -1016,6 +1030,7 @@
         <div class="repeat-pop-label-row">
           <span class="repeat-pop-label">Tek Tek Ayet Seç (<strong id="repeatSelCount">Tümü</strong>)</span>
           <div class="repeat-sel-tools">
+            <button type="button" class="repeat-mini-btn repeat-pick-trigger" id="repeatPickOnPageBtn" title="Sayfadaki ayetlerin üzerine dokunarak çoklu seçin">Mushaftan Seç</button>
             <button type="button" class="repeat-mini-btn" id="repeatSelectAllBtn">Tümü</button>
             <button type="button" class="repeat-mini-btn" id="repeatClearSelBtn">Temizle</button>
           </div>
@@ -1340,6 +1355,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261228m"></script>
+  <script type="module" src="js/app.js?v=20261228n"></script>
 </body>
 </html>

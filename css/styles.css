@@ -10325,6 +10325,182 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   display: none !important;
 }
 
+/* ============================================================================
+   Repeat Multi-Select & Direct Tap-on-Ayah Selection Mode
+   ========================================================================== */
+
+.repeat-pick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #091d16 0%, #113629 100%);
+  border: 1px solid rgba(226, 190, 103, 0.36);
+  color: #f5efe0;
+  box-shadow: 0 10px 28px rgba(4, 14, 10, 0.22);
+}
+
+.repeat-pick-bar.hidden {
+  display: none !important;
+}
+
+.repeat-pick-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+
+.repeat-pick-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2be67;
+  box-shadow: 0 0 0 4px rgba(226, 190, 103, 0.22);
+  flex-shrink: 0;
+}
+
+.repeat-pick-info strong {
+  color: #f4dc98;
+  font-weight: 700;
+}
+
+.repeat-pick-hint {
+  color: rgba(235, 228, 210, 0.72);
+  font-size: 0.76rem;
+}
+
+.repeat-pick-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repeat-pick-play-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: #e2be67;
+  color: #071913;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, opacity 150ms ease;
+}
+
+.repeat-pick-play-btn:hover:not(:disabled) {
+  background: #efd180;
+}
+
+.repeat-pick-play-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.repeat-pick-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5efe0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repeat-pick-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(226, 190, 103, 0.45);
+}
+
+.repeat-pick-done-btn {
+  border-color: rgba(226, 190, 103, 0.38);
+  color: #f3df9e;
+}
+
+.repeat-pop-label-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.repeat-pick-trigger {
+  white-space: nowrap !important;
+  background: rgba(13, 36, 28, 0.08) !important;
+  border-color: rgba(13, 36, 28, 0.24) !important;
+  color: #0d241c !important;
+  font-weight: 700 !important;
+}
+
+.repeat-pick-trigger.active {
+  background: #0d241c !important;
+  border-color: #0d241c !important;
+  color: #f3df9e !important;
+}
+
+/* Clear obsidian-emerald + satin-gold selected state for repeat chips */
+.repeat-ayah-chip.selected {
+  background: #0d241c !important;
+  border-color: #c9a143 !important;
+  color: #f4dc98 !important;
+  box-shadow: 0 2px 6px rgba(13, 36, 28, 0.20) !important;
+}
+
+/* Direct tap cues while repeat pick mode is active */
+.repeat-pick-active .mushaf-ayah-span,
+.repeat-pick-active .herkul-meal-verse,
+.repeat-pick-active .ayah-card {
+  cursor: pointer !important;
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.repeat-pick-active .mushaf-ayah-span:hover,
+.repeat-pick-active .herkul-meal-verse:hover,
+.repeat-pick-active .ayah-card:hover {
+  background: rgba(226, 190, 103, 0.16) !important;
+  border-radius: 6px;
+}
+
+/* Unmistakable multi-selected ayah highlight across Mushaf, Meal, and Ayah List */
+.mushaf-ayah-span.is-selected-queue {
+  background: rgba(196, 160, 74, 0.22) !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 -2px 0 #c9a143 !important;
+}
+
+.herkul-meal-verse.is-selected-queue,
+.ayah-card.is-selected-queue {
+  background: rgba(196, 160, 74, 0.14) !important;
+  box-shadow: inset 3px 0 0 #0d241c !important;
+  border-color: rgba(196, 160, 74, 0.48) !important;
+}
+
+@media (max-width: 640px) {
+  .repeat-pick-bar {
+    padding: 10px 12px;
+  }
+
+  .repeat-pick-hint {
+    display: none;
+  }
+
+  .repeat-pick-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .repeat-pick-play-btn {
+    flex: 1;
+  }
+}
+
+
 
 
 

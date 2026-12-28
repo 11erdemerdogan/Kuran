@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228m';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228n';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228m';
+} from './data.js?v=20261228n';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,11 +37,11 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228m';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228m';
-import { HafizlikController } from './hafizlik.js?v=20261228m';
-import { ClipStudio } from './clip.js?v=20261228m';
-import { MealAudioController } from './mealAudio.js?v=20261228m';
+} from './api.js?v=20261228n';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228n';
+import { HafizlikController } from './hafizlik.js?v=20261228n';
+import { ClipStudio } from './clip.js?v=20261228n';
+import { MealAudioController } from './mealAudio.js?v=20261228n';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -49,13 +49,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228m';
+} from './tafsir.js?v=20261228n';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228m';
+} from './audioCompare.js?v=20261228n';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -67,7 +67,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228m';
+} from './hafizTools.js?v=20261228n';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3940,6 +3940,79 @@ function syncSelectedAyahHighlights(selectedIndices = []) {
   document.querySelectorAll('.herkul-meal-verse[data-meal-row-index]').forEach((el) => {
     el.classList.toggle('is-selected-queue', set.has(Number(el.dataset.mealRowIndex)));
   });
+  document.querySelectorAll('.ayah-card[data-ayah-index]').forEach((el) => {
+    el.classList.toggle('is-selected-queue', set.has(Number(el.dataset.ayahIndex)));
+  });
+  updateRepeatPickBar(selectedIndices);
+}
+
+function updateRepeatPickBar(selectedIndices = player.selectedIndices || []) {
+  const bar = document.getElementById('repeatPickBar');
+  if (!bar) return;
+  const count = (selectedIndices || []).length;
+  const countEl = document.getElementById('repeatPickCount');
+  if (countEl) {
+    countEl.textContent = count > 0 ? `${count} ayet seçili` : '0 ayet seçili';
+  }
+  const playBtn = document.getElementById('repeatPickPlayBtn');
+  if (playBtn) {
+    const rep = player.ayahRepeatCount === 0 ? '∞' : `${player.ayahRepeatCount}x`;
+    playBtn.textContent = count > 0 ? `Dinle (${count} · ${rep})` : 'Dinle';
+    playBtn.disabled = count === 0;
+  }
+}
+
+function setRepeatPickMode(active) {
+  const on = Boolean(active);
+  state.repeatPickMode = on;
+  document.documentElement.classList.toggle('repeat-pick-active', on);
+  const bar = document.getElementById('repeatPickBar');
+  if (bar) bar.classList.toggle('hidden', !on);
+  const pickBtn = document.getElementById('repeatPickOnPageBtn');
+  if (pickBtn) pickBtn.classList.toggle('active', on);
+  if (on) {
+    updateRepeatPickBar(player.selectedIndices || []);
+    syncSelectedAyahHighlights(player.selectedIndices || []);
+  }
+}
+
+function toggleRepeatAyahIndex(idx) {
+  const total = state.currentData?.ayahs?.length || 0;
+  if (!Number.isInteger(idx) || idx < 0 || (total > 0 && idx >= total)) return;
+  const cur = new Set(player.selectedIndices || []);
+  const added = !cur.has(idx);
+  if (added) cur.add(idx);
+  else cur.delete(idx);
+  player.setSelectedIndices([...cur], total);
+  renderRepeatAyahChips();
+  syncSelectedAyahHighlights(player.selectedIndices || []);
+  return { added, count: player.selectedIndices.length };
+}
+
+function playRepeatSelectedNow() {
+  const ayahs = state.currentData?.ayahs || [];
+  const selected = [...(player.selectedIndices || [])]
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < ayahs.length)
+    .sort((a, b) => a - b);
+
+  setRepeatPickMode(false);
+
+  if (selected.length > 0 && ayahs.length > 0) {
+    // Ensure player.playlist matches the currently visible page/surah before playing the selected queue!
+    const firstSel = selected[0];
+    const playlistMatches =
+      player.playlist.length === ayahs.length &&
+      player.playlist[0]?.surahNumber === ayahs[0]?.surahNumber &&
+      player.playlist[0]?.ayahInSurah === ayahs[0]?.numberInSurah;
+    if (!playlistMatches) {
+      player.setPlaylist(ayahs, firstSel, { preserveIfPlaying: false });
+      player.setSelectedIndices(selected, ayahs.length);
+    }
+    player.playSelectedQueue();
+    showToast(`${selected.length} seçili ayet tekrarlı çalınıyor`);
+  } else {
+    player.loadIndex(player.currentIndex || 0, true);
+  }
 }
 
 function updatePlayerUI(pState) {
@@ -4805,6 +4878,25 @@ function bindEvents() {
       }
     }
 
+    // Tekrar için doğrudan ayet üzerine dokunarak çoklu seçim modu
+    if (state.repeatPickMode) {
+      const targetEl = e.target.closest('[data-mushaf-index], [data-meal-row-index], [data-ayah-index]');
+      if (targetEl) {
+        const rawIdx = targetEl.dataset.mushafIndex ?? targetEl.dataset.mealRowIndex ?? targetEl.dataset.ayahIndex;
+        const idx = Number(rawIdx);
+        const res = toggleRepeatAyahIndex(idx);
+        const a = state.currentData?.ayahs?.[idx];
+        if (res && a) {
+          showToast(
+            res.added
+              ? `${a.surahNumber}:${a.numberInSurah} seçildi (${res.count} ayet)`
+              : `${a.surahNumber}:${a.numberInSurah} çıkarıldı (${res.count} ayet)`
+          );
+        }
+        return;
+      }
+    }
+
     const mushafSpan = e.target.closest('[data-mushaf-index]');
     if (mushafSpan && !hafizlik.enabled) {
       const idx = Number(mushafSpan.dataset.mushafIndex);
@@ -5465,48 +5557,61 @@ function bindEvents() {
   document.getElementById('repeatAyahChips')?.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-sel-ayah-idx]');
     if (!chip) return;
-    const idx = Number(chip.dataset.selAyahIdx);
-    const cur = new Set(player.selectedIndices || []);
-    if (cur.has(idx)) cur.delete(idx);
-    else cur.add(idx);
-    player.setSelectedIndices([...cur]);
+    toggleRepeatAyahIndex(Number(chip.dataset.selAyahIdx));
+  });
+
+  document.getElementById('repeatPickOnPageBtn')?.addEventListener('click', () => {
+    closeRepeatPopover();
+    setRepeatPickMode(true);
+    showToast('Ayetlerin üzerine dokunarak çoklu seçin');
+  });
+
+  document.getElementById('repeatPickPlayBtn')?.addEventListener('click', () => {
+    playRepeatSelectedNow();
+  });
+
+  document.getElementById('repeatPickClearBtn')?.addEventListener('click', () => {
+    const total = state.currentData?.ayahs?.length || 0;
+    player.setSelectedIndices([], total);
     renderRepeatAyahChips();
+    syncSelectedAyahHighlights([]);
+  });
+
+  document.getElementById('repeatPickDoneBtn')?.addEventListener('click', () => {
+    setRepeatPickMode(false);
+    const cnt = (player.selectedIndices || []).length;
+    if (cnt > 0) showToast(`${cnt} ayet seçili — Tekrar penceresinden veya oynatıcıdan dinleyebilirsiniz`);
   });
 
   document.getElementById('repeatSelectAllBtn')?.addEventListener('click', () => {
     const total = state.currentData?.ayahs?.length || 0;
-    player.setSelectedIndices(Array.from({ length: total }, (_, i) => i));
+    player.setSelectedIndices(Array.from({ length: total }, (_, i) => i), total);
     renderRepeatAyahChips();
+    syncSelectedAyahHighlights(player.selectedIndices || []);
   });
 
   document.getElementById('repeatClearSelBtn')?.addEventListener('click', () => {
-    player.setSelectedIndices([]);
+    const total = state.currentData?.ayahs?.length || 0;
+    player.setSelectedIndices([], total);
     renderRepeatAyahChips();
+    syncSelectedAyahHighlights([]);
   });
 
   document.getElementById('repeatPlaySelectedBtn')?.addEventListener('click', () => {
     closeRepeatPopover();
-    if (player.selectedIndices.length > 0) {
-      player.playSelectedQueue();
-      showToast(`${player.selectedIndices.length} seçili ayet tekrarlı çalınıyor`);
-    } else {
-      player.loadIndex(player.currentIndex || 0, true);
-    }
+    playRepeatSelectedNow();
   });
 
   document.getElementById('inspectorSelectBtn')?.addEventListener('click', () => {
     if (!state.selectedMushafAyah) return;
-    const idx = state.selectedMushafAyah.index;
-    const cur = new Set(player.selectedIndices || []);
-    if (cur.has(idx)) {
-      cur.delete(idx);
-      showToast('Ayet tekrar listesinden çıkarıldı');
-    } else {
-      cur.add(idx);
-      showToast(`Ayet tekrar listesine eklendi (${cur.size} ayet)`);
+    const res = toggleRepeatAyahIndex(state.selectedMushafAyah.index);
+    if (res) {
+      showToast(
+        res.added
+          ? `Ayet tekrar listesine eklendi (${res.count} ayet)`
+          : 'Ayet tekrar listesinden çıkarıldı'
+      );
     }
-    player.setSelectedIndices([...cur]);
-    renderRepeatAyahChips();
   });
 
   document.addEventListener('click', (e) => {
