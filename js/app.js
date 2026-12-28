@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228e';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228f';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228e';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228e';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228e';
-import { HafizlikController } from './hafizlik.js?v=20261228e';
-import { ClipStudio } from './clip.js?v=20261228e';
-import { MealAudioController } from './mealAudio.js?v=20261228e';
+} from './data.js?v=20261228f';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228f';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228f';
+import { HafizlikController } from './hafizlik.js?v=20261228f';
+import { ClipStudio } from './clip.js?v=20261228f';
+import { MealAudioController } from './mealAudio.js?v=20261228f';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228e';
+} from './tafsir.js?v=20261228f';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228e';
+} from './audioCompare.js?v=20261228f';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228e';
+} from './hafizTools.js?v=20261228f';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3156,8 +3156,8 @@ function renderVerses() {
     const activeTab = state.mobileBookTab === 'meal' ? 'meal' : 'mushaf';
     const mobileTabsHtml = `
       <div class="mobile-book-tabs" role="tablist" aria-label="Sayfa Görünümü">
-        <button type="button" class="mobile-book-tab${activeTab === 'mushaf' ? ' active' : ''}" data-mobile-book-tab="mushaf" role="tab" aria-selected="${activeTab === 'mushaf'}">📖 Mushaf · Sayfa ${pageObj.pageNumber}</button>
-        <button type="button" class="mobile-book-tab${activeTab === 'meal' ? ' active' : ''}" data-mobile-book-tab="meal" role="tab" aria-selected="${activeTab === 'meal'}">📝 Türkçe Meal</button>
+        <button type="button" class="mobile-book-tab${activeTab === 'mushaf' ? ' active' : ''}" data-mobile-book-tab="mushaf" role="tab" aria-selected="${activeTab === 'mushaf'}">Mushaf · Sayfa ${pageObj.pageNumber}</button>
+        <button type="button" class="mobile-book-tab${activeTab === 'meal' ? ' active' : ''}" data-mobile-book-tab="meal" role="tab" aria-selected="${activeTab === 'meal'}">Türkçe Meal</button>
       </div>
     `;
     dom.versesContent.innerHTML = `<div class="herkul-split" data-mobile-tab="${activeTab}">${mobileTabsHtml}${mealHtml}${mushafHtml}</div>`;

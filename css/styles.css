@@ -8949,6 +8949,187 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   }
 }
 
+/* ============================================================================
+   Reader Interior Flagship Polish (Topbar, Mushaf+Meal, Floating Player)
+   ========================================================================== */
+.topbar {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 4px 18px rgba(15, 26, 22, 0.04);
+}
+
+[data-theme="dark"] .topbar {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+}
+
+/* Calm, refined Mushaf + Meal surfaces */
+.herkul-split {
+  border-radius: 18px;
+  box-shadow: 0 12px 36px rgba(15, 26, 22, 0.07), 0 1px 3px rgba(15, 26, 22, 0.04);
+  border: 1px solid color-mix(in srgb, var(--gold-border) 55%, var(--border));
+}
+
+.herkul-meal-col {
+  padding: 20px 22px 24px;
+}
+
+.herkul-meal-head {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.herkul-meal-verse {
+  padding: 10px 8px;
+  border-radius: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 52%, transparent);
+  transition: background-color 140ms ease;
+}
+
+.herkul-meal-verse:last-child {
+  border-bottom: none;
+}
+
+.herkul-meal-verse:hover {
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+
+.herkul-meal-num {
+  border-radius: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined Floating Bottom Audio Player */
+.audio-player {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--gold-border) 58%, var(--border-strong));
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(12, 24, 19, 0.16), 0 1px 0 rgba(255, 255, 255, 0.45) inset;
+}
+
+[data-theme="dark"] .audio-player {
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.52);
+}
+
+@media (min-width: 861px) {
+  .audio-player {
+    width: min(860px, calc(100vw - 32px));
+  }
+  .player-inner {
+    padding: 8px 14px;
+    gap: 12px;
+  }
+}
+
+/* Cleaner, non-clipping sync indicator inside reciter button */
+.player-sync-badge {
+  font-size: 0.62rem !important;
+  font-weight: 600 !important;
+  padding: 1px 7px !important;
+  border-radius: 99px !important;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-reciter-btn {
+  min-width: 0;
+  border-radius: 12px;
+}
+
+/* Mobile Polish: Fix stepper/camera collision, clean tabs, compact player */
+@media (max-width: 640px) {
+  .topbar {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    gap: 6px 8px !important;
+  }
+
+  .topbar-left {
+    gap: 6px !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .surah-trigger-btn {
+    max-width: 92px !important;
+    padding: 0 7px !important;
+  }
+
+  .top-page-stepper {
+    padding: 0 3px !important;
+    gap: 1px !important;
+  }
+
+  .top-page-stepper .stepper-total,
+  .top-page-stepper .page-total {
+    display: none !important;
+  }
+
+  .top-page-stepper input {
+    width: 34px !important;
+    text-align: center;
+  }
+
+  .topbar-utility-btns {
+    gap: 4px !important;
+    margin-left: 4px !important;
+  }
+
+  /* Native iOS-style segmented control for Mushaf / Meal */
+  .mobile-book-tabs {
+    padding: 4px !important;
+    margin: 0 !important;
+    gap: 4px !important;
+    border-radius: 12px 12px 0 0;
+    background: color-mix(in srgb, var(--bg-surface-soft) 92%, transparent) !important;
+  }
+
+  .mobile-book-tab {
+    height: 32px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    border-radius: 9px !important;
+    letter-spacing: 0.01em;
+  }
+
+  .mobile-book-tab.active {
+    box-shadow: 0 2px 6px rgba(15, 26, 22, 0.08) !important;
+  }
+
+  /* Prevent "Tahmini se..." truncation inside mobile player reciter pill */
+  .player-sync-badge {
+    font-size: 0.58rem !important;
+    padding: 0 5px !important;
+    max-width: 92px;
+  }
+
+  .player-reciter-btn {
+    padding: 4px 6px !important;
+    gap: 6px !important;
+  }
+
+  .player-reciter-name {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 440px) {
+  .player-sync-badge {
+    display: none !important;
+  }
+}
+
 
 
 
