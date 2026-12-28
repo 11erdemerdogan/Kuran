@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229f';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229h';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229f';
+} from './data.js?v=20261229h';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229f';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229f';
-import { HafizlikController } from './hafizlik.js?v=20261229f';
-import { ClipStudio } from './clip.js?v=20261229f';
-import { MealAudioController } from './mealAudio.js?v=20261229f';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229f';
+} from './api.js?v=20261229h';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229h';
+import { HafizlikController } from './hafizlik.js?v=20261229h';
+import { ClipStudio } from './clip.js?v=20261229h';
+import { MealAudioController } from './mealAudio.js?v=20261229h';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229h';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229f';
+} from './tafsir.js?v=20261229h';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229f';
+} from './audioCompare.js?v=20261229h';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229f';
+} from './hafizTools.js?v=20261229h';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6303,9 +6303,6 @@ function initMobileMoreAndTvMode() {
   const tvExit = document.getElementById('tvHudExitBtn');
   const tvLabel = document.getElementById('tvHudLabel');
 
-  let wakeLock = null;
-  let hudTimer = null;
-
   const closeMore = () => {
     morePop?.classList.add('hidden');
     moreBtn?.setAttribute('aria-expanded', 'false');
@@ -6346,11 +6343,160 @@ function initMobileMoreAndTvMode() {
     }
   });
 
+  const tvStage = document.getElementById('tvSpotlightStage');
+  const tvSpotProgress = document.getElementById('tvSpotProgressFill');
+  const tvSpotAvatar = document.getElementById('tvSpotReciterAvatar');
+  const tvSpotReciterName = document.getElementById('tvSpotReciterName');
+  const tvSpotBadge = document.getElementById('tvSpotBadge');
+  const tvSpotPrayer = document.getElementById('tvSpotPrayer');
+  const tvSpotArabic = document.getElementById('tvSpotArabic');
+  const tvSpotMeal = document.getElementById('tvSpotMeal');
+  const tvLayoutBtn = document.getElementById('tvHudLayoutBtn');
+  const tvLayoutLabel = document.getElementById('tvHudLayoutLabel');
+  const tvZoomOut = document.getElementById('tvHudZoomOutBtn');
+  const tvZoomIn = document.getElementById('tvHudZoomInBtn');
+
+  let wakeLock = null;
+  let hudTimer = null;
+  let idleTimer = null;
+  let tvLayout = 'spotlight'; // 'spotlight' (default cinema) | 'book'
+  let tvScale = 1;
+  let tvSpotAyahIdx = 0;
+
+  const wakeTvHud = () => {
+    document.documentElement.classList.remove('tv-hud-idle');
+    clearTimeout(idleTimer);
+    if (!document.documentElement.classList.contains('tv-mode')) return;
+    idleTimer = setTimeout(() => {
+      if (document.documentElement.classList.contains('tv-mode')) {
+        document.documentElement.classList.add('tv-hud-idle');
+      }
+    }, 3800);
+  };
+
+  const applyTvScale = (next) => {
+    tvScale = Math.max(0.8, Math.min(1.4, Math.round(next * 10) / 10));
+    document.documentElement.style.setProperty('--tv-scale', String(tvScale));
+    if (tvLayout === 'book' && state.prefs.okTakibi) {
+      requestAnimationFrame(() => positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx));
+    }
+  };
+
+  const getPageAyahList = () => {
+    const cur = state.currentPages?.[0]?.ayahs;
+    if (Array.isArray(cur) && cur.length) return cur;
+    return Array.isArray(state.currentData?.ayahs) ? state.currentData.ayahs : [];
+  };
+
+  const renderTvSpotlight = () => {
+    if (!document.documentElement.classList.contains('tv-mode') || tvLayout !== 'spotlight') return;
+    const list = getPageAyahList();
+    if (!list.length) return;
+
+    // Follow active ok/playback ayah automatically if valid
+    const preferredIdx = Number(state.okPosition?.ayahIdx);
+    if (Number.isFinite(preferredIdx) && preferredIdx >= 0 && preferredIdx < list.length && player?.isPlaying) {
+      tvSpotAyahIdx = preferredIdx;
+    } else if (tvSpotAyahIdx >= list.length) {
+      tvSpotAyahIdx = 0;
+    } else if (tvSpotAyahIdx < 0) {
+      tvSpotAyahIdx = list.length - 1;
+    }
+
+    const ayah = list[tvSpotAyahIdx];
+    const sMeta = getSurahMeta(ayah.surahNumber || state.currentSurahNumber || 1);
+    const pNum = ayah.page || state.currentPageNumber || 1;
+    const aNum = ayah.numberInSurah || 1;
+
+    if (tvSpotBadge) {
+      tvSpotBadge.textContent = `${sMeta?.tr || ''} Suresi · ${ayah.surahNumber || 1}:${aNum} · Sayfa ${pNum}`;
+    }
+    if (tvLabel) {
+      tvLabel.textContent = `${ayah.surahNumber || 1}:${aNum} · ${sMeta?.tr || ''}`;
+    }
+    if (tvSpotProgress) {
+      const pct = Math.round(((tvSpotAyahIdx + 1) / list.length) * 100);
+      tvSpotProgress.style.width = `${pct}%`;
+    }
+
+    // Reciter medallion
+    const rec = RECITERS.find((r) => r.id === state.prefs.reciterId) || RECITERS[0];
+    if (tvSpotReciterName && rec) tvSpotReciterName.textContent = rec.name;
+    if (tvSpotAvatar && rec) {
+      const key = rec.id;
+      if (tvSpotAvatar.dataset.reciterId !== key) {
+        tvSpotAvatar.dataset.reciterId = key;
+        tvSpotAvatar.innerHTML = rec.photoUrl
+          ? `<img src="${escapeHtml(rec.photoUrl)}" alt="${escapeHtml(rec.name)}" onerror="this.remove()" />`
+          : escapeHtml(rec.initials || '');
+      }
+    }
+
+    // Subtle live next prayer indicator from #prayerBar
+    if (tvSpotPrayer) {
+      const nextTxt = document.getElementById('prayerBarNext')?.textContent?.trim() || '';
+      const cdTxt = document.getElementById('prayerBarCountdown')?.textContent?.trim() || '';
+      tvSpotPrayer.textContent = nextTxt && cdTxt && cdTxt !== '--:--:--' ? `${nextTxt} · ${cdTxt}` : '';
+    }
+
+    // Arabic word-by-word highlight + auto-fit sizing tier
+    const rawAr = String(ayah.text || ayah.arabic || '').trim();
+    const words = rawAr ? rawAr.split(/\s+/).filter(Boolean) : [];
+    const mealText = String(ayah.translation || '').trim();
+    if (tvStage) {
+      const lenScore = words.length + Math.round(mealText.length / 26);
+      tvStage.classList.remove('tv-len-med', 'tv-len-long', 'tv-len-xl');
+      if (lenScore >= 72) tvStage.classList.add('tv-len-xl');
+      else if (lenScore >= 40) tvStage.classList.add('tv-len-long');
+      else if (lenScore >= 20) tvStage.classList.add('tv-len-med');
+    }
+    const activeWordIdx =
+      player?.isPlaying || tvSpotAyahIdx === Number(state.okPosition?.ayahIdx)
+        ? Number(state.okPosition?.wordIdx ?? -1)
+        : -1;
+    const renderKey = `${ayah.surahNumber}:${aNum}:${rawAr.length}`;
+    if (tvSpotArabic) {
+      if (tvSpotArabic.dataset.ayahKey !== renderKey) {
+        tvSpotArabic.dataset.ayahKey = renderKey;
+        tvSpotArabic.innerHTML = words
+          .map((w, i) => `<span class="tv-word${i === activeWordIdx ? ' is-active' : ''}" data-tw="${i}">${escapeHtml(w)}</span>`)
+          .join(' ');
+      } else {
+        tvSpotArabic.querySelectorAll('.tv-word').forEach((el, i) => {
+          el.classList.toggle('is-active', i === activeWordIdx);
+        });
+      }
+    }
+
+    if (tvSpotMeal) {
+      tvSpotMeal.textContent = mealText;
+    }
+  };
+
+  const applyTvLayout = (layout) => {
+    tvLayout = layout === 'book' ? 'book' : 'spotlight';
+    const isSpot = tvLayout === 'spotlight';
+    document.documentElement.classList.toggle('tv-layout-spotlight', isSpot);
+    tvStage?.classList.toggle('hidden', !document.documentElement.classList.contains('tv-mode') || !isSpot);
+    if (tvLayoutLabel) tvLayoutLabel.textContent = isSpot ? 'Kitap' : 'Ayet Odak';
+    if (isSpot) {
+      tvSpotAyahIdx = Math.max(0, Number(state.okPosition?.ayahIdx || 0));
+      renderTvSpotlight();
+    } else if (state.prefs.okTakibi) {
+      requestAnimationFrame(() => positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx));
+    }
+    syncTvHud();
+  };
+
   const syncTvHud = () => {
     if (!document.documentElement.classList.contains('tv-mode')) return;
-    const p = state.currentPageNumber || 1;
-    const s = getSurahMeta(state.currentSurahNumber || 1);
-    if (tvLabel) tvLabel.textContent = `Sayfa ${p} · ${s?.tr || ''}`;
+    if (tvLayout === 'spotlight') {
+      renderTvSpotlight();
+    } else {
+      const p = state.currentPageNumber || 1;
+      const s = getSurahMeta(state.currentSurahNumber || 1);
+      if (tvLabel) tvLabel.textContent = `Sayfa ${p} · ${s?.tr || ''}`;
+    }
     const playing = Boolean(player?.isPlaying);
     tvPlay?.querySelector('.tv-play-icon')?.classList.toggle('hidden', playing);
     tvPlay?.querySelector('.tv-pause-icon')?.classList.toggle('hidden', !playing);
@@ -6373,6 +6519,30 @@ function initMobileMoreAndTvMode() {
     } catch {}
   };
 
+  const stepTv = (dir) => {
+    wakeTvHud();
+    if (tvLayout === 'spotlight') {
+      const list = getPageAyahList();
+      const nextIdx = tvSpotAyahIdx + dir;
+      if (nextIdx >= 0 && nextIdx < list.length) {
+        tvSpotAyahIdx = nextIdx;
+        state.okPosition = { ayahIdx: nextIdx, wordIdx: 0 };
+        renderTvSpotlight();
+        return;
+      }
+      // Cross page boundary
+      document.getElementById(dir > 0 ? 'nextNavBtn' : 'prevNavBtn')?.click();
+      setTimeout(() => {
+        const fresh = getPageAyahList();
+        tvSpotAyahIdx = dir > 0 ? 0 : Math.max(0, fresh.length - 1);
+        renderTvSpotlight();
+      }, 360);
+    } else {
+      document.getElementById(dir > 0 ? 'nextNavBtn' : 'prevNavBtn')?.click();
+      setTimeout(syncTvHud, 220);
+    }
+  };
+
   const toggleTvMode = async (enable) => {
     const active = typeof enable === 'boolean'
       ? enable
@@ -6384,51 +6554,68 @@ function initMobileMoreAndTvMode() {
     tvHud?.classList.toggle('hidden', !active);
 
     if (active) {
+      applyTvLayout(tvLayout);
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
           await document.documentElement.requestFullscreen();
         }
       } catch {}
       requestWakeLock();
-      syncTvHud();
+      wakeTvHud();
       clearInterval(hudTimer);
-      hudTimer = setInterval(syncTvHud, 450);
-      showToast('TV / Büyük Ekran Modu açıldı (Çıkmak için Esc)');
+      hudTimer = setInterval(syncTvHud, 350);
+      showToast('TV Modu açıldı · Kitap / Ayet Odak arasında geçiş yapabilirsiniz');
     } else {
       clearInterval(hudTimer);
+      clearTimeout(idleTimer);
+      document.documentElement.classList.remove('tv-hud-idle', 'tv-layout-spotlight');
+      tvStage?.classList.add('hidden');
       releaseWakeLock();
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
           await document.exitFullscreen();
         }
       } catch {}
-    }
-
-    if (state.prefs.okTakibi) {
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
-        }, 120);
-      });
+      if (state.prefs.okTakibi) {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            positionOkPointer(state.okPosition.ayahIdx, state.okPosition.wordIdx);
+          }, 120);
+        });
+      }
     }
   };
 
   tvBtn?.addEventListener('click', () => toggleTvMode());
   tvExit?.addEventListener('click', () => toggleTvMode(false));
-  tvPrev?.addEventListener('click', () => {
-    document.getElementById('prevNavBtn')?.click();
-    setTimeout(syncTvHud, 200);
+  tvLayoutBtn?.addEventListener('click', () => {
+    wakeTvHud();
+    applyTvLayout(tvLayout === 'spotlight' ? 'book' : 'spotlight');
   });
-  tvNext?.addEventListener('click', () => {
-    document.getElementById('nextNavBtn')?.click();
-    setTimeout(syncTvHud, 200);
+  tvZoomOut?.addEventListener('click', () => {
+    wakeTvHud();
+    applyTvScale(tvScale - 0.1);
   });
+  tvZoomIn?.addEventListener('click', () => {
+    wakeTvHud();
+    applyTvScale(tvScale + 0.1);
+  });
+  tvPrev?.addEventListener('click', () => stepTv(-1));
+  tvNext?.addEventListener('click', () => stepTv(1));
   tvPlay?.addEventListener('click', () => {
+    wakeTvHud();
     player?.togglePlayPause?.();
     setTimeout(syncTvHud, 120);
   });
   tvTheme?.addEventListener('click', () => {
+    wakeTvHud();
     document.getElementById('themeCycleBtn')?.click();
+  });
+
+  ['mousemove', 'touchstart', 'click'].forEach((evt) => {
+    document.addEventListener(evt, () => {
+      if (document.documentElement.classList.contains('tv-mode')) wakeTvHud();
+    }, { passive: true });
   });
 
   document.addEventListener('keydown', (e) => {
@@ -6437,12 +6624,20 @@ function initMobileMoreAndTvMode() {
       if (document.documentElement.classList.contains('tv-mode')) {
         toggleTvMode(false);
       }
-    } else if (e.key === ' ' && document.documentElement.classList.contains('tv-mode')) {
+    } else if (document.documentElement.classList.contains('tv-mode')) {
+      wakeTvHud();
       const tag = document.activeElement?.tagName;
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && tag !== 'BUTTON') {
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === ' ' && tag !== 'BUTTON') {
         e.preventDefault();
         player?.togglePlayPause?.();
         setTimeout(syncTvHud, 120);
+      } else if (e.key === 'ArrowRight' && tvLayout === 'spotlight') {
+        e.preventDefault();
+        stepTv(1);
+      } else if (e.key === 'ArrowLeft' && tvLayout === 'spotlight') {
+        e.preventDefault();
+        stepTv(-1);
       }
     }
   });

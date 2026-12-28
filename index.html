@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261229f" />
+  <link rel="stylesheet" href="css/styles.css?v=20261229h" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -1555,19 +1555,65 @@
     </div>
   </div>
 
-  <!-- TV / Big Screen Mode Floating HUD -->
+  <!-- TV / Big Screen Cinema Spotlight Stage (Active in Ayet Odak TV layout) -->
+  <section class="tv-spotlight-stage hidden" id="tvSpotlightStage" aria-label="TV Ayet Odak Görünümü">
+    <div class="tv-spot-progress-track" aria-hidden="true">
+      <div class="tv-spot-progress-fill" id="tvSpotProgressFill"></div>
+    </div>
+
+    <header class="tv-spot-topbar">
+      <div class="tv-spot-reciter">
+        <span class="tv-spot-reciter-avatar" id="tvSpotReciterAvatar" aria-hidden="true"></span>
+        <div class="tv-spot-reciter-meta">
+          <span class="tv-spot-reciter-name" id="tvSpotReciterName">Abdulbasit Abdussamed</span>
+          <span class="tv-spot-reciter-sub">Ufuk · Tilavet Yayını</span>
+        </div>
+      </div>
+
+      <div class="tv-spot-badge" id="tvSpotBadge">Bakara Suresi · 2:135 · Sayfa 21</div>
+
+      <div class="tv-spot-prayer" id="tvSpotPrayer"></div>
+    </header>
+
+    <div class="tv-spot-canvas">
+      <span class="tv-spot-corner tl" aria-hidden="true"></span>
+      <span class="tv-spot-corner tr" aria-hidden="true"></span>
+      <span class="tv-spot-corner bl" aria-hidden="true"></span>
+      <span class="tv-spot-corner br" aria-hidden="true"></span>
+
+      <div class="tv-spot-arabic" id="tvSpotArabic" dir="rtl" lang="ar"></div>
+      <div class="tv-spot-divider" aria-hidden="true"><span>✦</span></div>
+      <p class="tv-spot-meal" id="tvSpotMeal"></p>
+    </div>
+  </section>
+
+  <!-- TV / Big Screen Mode Floating HUD (auto-hides after inactivity) -->
   <div class="tv-hud-bar hidden" id="tvHudBar" role="toolbar" aria-label="TV modu kontrolleri">
-    <button type="button" class="tv-hud-btn" id="tvHudPrevBtn" aria-label="Önceki sayfa" title="Önceki sayfa (←)">
+    <button type="button" class="tv-hud-pill-btn" id="tvHudLayoutBtn" aria-label="TV görünümünü değiştir" title="Kitap / Ayet Odak görünümü">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
+      <span id="tvHudLayoutLabel">Kitap</span>
+    </button>
+
+    <span class="tv-hud-sep" aria-hidden="true"></span>
+
+    <button type="button" class="tv-hud-btn" id="tvHudPrevBtn" aria-label="Önceki" title="Önceki Ayet / Sayfa (←)">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
     </button>
     <button type="button" class="tv-hud-btn tv-hud-play" id="tvHudPlayBtn" aria-label="Tilaveti oynat veya duraklat" title="Oynat / Duraklat (Space)">
       <svg class="tv-play-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="6,4 20,12 6,20" /></svg>
       <svg class="tv-pause-icon hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
     </button>
-    <button type="button" class="tv-hud-btn" id="tvHudNextBtn" aria-label="Sonraki sayfa" title="Sonraki sayfa (→)">
+    <button type="button" class="tv-hud-btn" id="tvHudNextBtn" aria-label="Sonraki" title="Sonraki Ayet / Sayfa (→)">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
     </button>
+
     <span class="tv-hud-label" id="tvHudLabel">Sayfa 1 · Fâtiha</span>
+
+    <span class="tv-hud-sep" aria-hidden="true"></span>
+
+    <button type="button" class="tv-hud-btn tv-hud-scale" id="tvHudZoomOutBtn" aria-label="Yazıyı küçült" title="Yazıyı küçült">A−</button>
+    <button type="button" class="tv-hud-btn tv-hud-scale" id="tvHudZoomInBtn" aria-label="Yazıyı büyüt" title="Yazıyı büyüt">A+</button>
+
     <button type="button" class="tv-hud-btn" id="tvHudThemeBtn" aria-label="Temayı değiştir" title="Tema değiştir">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
     </button>
@@ -1577,6 +1623,6 @@
     </button>
   </div>
 
-  <script type="module" src="js/app.js?v=20261229f"></script>
+  <script type="module" src="js/app.js?v=20261229h"></script>
 </body>
 </html>
