@@ -12811,6 +12811,10 @@ html[data-theme="dark"] .hafiz-wave-label.user {
 html.tv-mode,
 html.tv-mode body {
   overflow-x: hidden;
+  background: var(--bg-page) !important;
+  margin: 0;
+  width: 100%;
+  min-height: 100dvh;
 }
 
 html.tv-mode .topbar,

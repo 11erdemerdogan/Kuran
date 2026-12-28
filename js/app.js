@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229n';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229o';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229n';
+} from './data.js?v=20261229o';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229n';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229n';
-import { HafizlikController } from './hafizlik.js?v=20261229n';
-import { ClipStudio } from './clip.js?v=20261229n';
-import { MealAudioController } from './mealAudio.js?v=20261229n';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229n';
+} from './api.js?v=20261229o';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229o';
+import { HafizlikController } from './hafizlik.js?v=20261229o';
+import { ClipStudio } from './clip.js?v=20261229o';
+import { MealAudioController } from './mealAudio.js?v=20261229o';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229o';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229n';
+} from './tafsir.js?v=20261229o';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229n';
+} from './audioCompare.js?v=20261229o';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229n';
+} from './hafizTools.js?v=20261229o';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6774,11 +6774,42 @@ function initMobileMoreAndTvMode() {
     }
   });
 
+  document.getElementById('tvHudLinkBtn')?.addEventListener('click', () => {
+    wakeTvHud();
+    const p = Math.max(1, Math.min(604, Number(state.currentPageNumber || 1)));
+    const url = `${window.location.origin}${window.location.pathname}#tv/${p}`;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('TV bağlantısı kopyalandı — TV tarayıcısında siyah boşluksuz açılır');
+      }).catch(() => {
+        showToast(`TV linki: #tv/${p}`);
+      });
+    } else {
+      showToast(`TV linki: #tv/${p}`);
+    }
+  });
+
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && document.documentElement.classList.contains('tv-mode')) {
       toggleTvMode(false);
     }
   });
+
+  // Direct #tv or #tv/<page> route for Smart TV / Android TV / Chromecast Tab Casting
+  const checkTvHashRoute = () => {
+    const m = String(window.location.hash || '').match(/^#\/?tv(?:\/(\d{1,3}))?/i);
+    if (!m) return;
+    const targetPage = m[1] ? Math.max(1, Math.min(604, Number(m[1]))) : null;
+    document.getElementById('landingScreen')?.classList.add('hidden');
+    if (targetPage && targetPage !== state.currentPageNumber) {
+      loadPage(targetPage, null, null, false);
+    }
+    setTimeout(() => {
+      toggleTvMode(true);
+    }, 350);
+  };
+  window.addEventListener('hashchange', checkTvHashRoute);
+  checkTvHashRoute();
 }
 
 init();
