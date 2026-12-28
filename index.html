@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261228d" />
+  <link rel="stylesheet" href="css/styles.css?v=20261228e" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -144,35 +144,38 @@
           <div class="landing-app-quick">
             <span class="landing-app-quick-label">Hızlı Erişim</span>
             <div class="landing-app-pills">
-              <button type="button" class="landing-app-pill" data-quick-surah="1" data-quick-page="1">Fâtiha</button>
-              <button type="button" class="landing-app-pill" data-quick-surah="36" data-quick-page="440">Yâsîn</button>
-              <button type="button" class="landing-app-pill" data-quick-surah="67" data-quick-page="562">Mülk</button>
-              <button type="button" class="landing-app-pill" data-quick-surah="55" data-quick-page="531">Rahmân</button>
-              <button type="button" class="landing-app-pill" data-quick-surah="18" data-quick-page="293">Kehf</button>
-              <button type="button" class="landing-app-pill" data-quick-surah="56" data-quick-page="534">Vâkıa</button>
-              <button type="button" class="landing-app-pill" data-quick-surah="2" data-quick-ayah="255" data-quick-page="42">Âyetel Kürsî</button>
+              <button type="button" class="landing-app-pill" data-quick-surah="1" data-quick-page="1"><small>1</small> Fâtiha</button>
+              <button type="button" class="landing-app-pill" data-quick-surah="36" data-quick-page="440"><small>36</small> Yâsîn</button>
+              <button type="button" class="landing-app-pill" data-quick-surah="67" data-quick-page="562"><small>67</small> Mülk</button>
+              <button type="button" class="landing-app-pill" data-quick-surah="55" data-quick-page="531"><small>55</small> Rahmân</button>
+              <button type="button" class="landing-app-pill" data-quick-surah="18" data-quick-page="293"><small>18</small> Kehf</button>
+              <button type="button" class="landing-app-pill" data-quick-surah="56" data-quick-page="534"><small>56</small> Vâkıa</button>
+              <button type="button" class="landing-app-pill" data-quick-surah="2" data-quick-ayah="255" data-quick-page="42"><small>2:255</small> Âyetel Kürsî</button>
             </div>
           </div>
         </div>
 
-        <!-- Sağ Sütun: Gerçek Uygulama / Mushaf Önizlemesi (Masaüstü) -->
+        <!-- Sağ Sütun: Gerçek Uygulama / Mushaf Önizlemesi -->
         <div class="landing-app-preview" aria-hidden="true">
-          <div class="lap-mushaf-sheet">
-            <div class="lap-mushaf-head">
-              <span>1. Cüz</span>
-              <strong dir="rtl" lang="ar">سُورَةُ الْفَاتِحَةِ</strong>
-              <span>Sayfa 1</span>
-            </div>
-            <div class="lap-mushaf-body" dir="rtl" lang="ar">
-              <p>بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ <span class="lap-ayah">﴿١﴾</span></p>
-              <p>اَلْحَمْدُ لِلّٰهِ <span class="lap-word-active">رَبِّ<i class="lap-ok">▲</i></span> الْعَالَم۪ينَ <span class="lap-ayah">﴿٢﴾</span></p>
-              <p>اَلرَّحْمٰنِ الرَّح۪يمِ <span class="lap-ayah">﴿٣﴾</span> مٰلِكِ يَوْمِ الدّ۪ينِ <span class="lap-ayah">﴿٤﴾</span></p>
-              <p>اِيَّاكَ نَعْبُدُ وَاِيَّاكَ نَسْتَع۪ينُ <span class="lap-ayah">﴿٥﴾</span></p>
-              <p>اِهْدِنَا الصِّرَاطَ الْمُسْتَق۪يمَ <span class="lap-ayah">﴿٦﴾</span></p>
-            </div>
-            <div class="lap-meal-strip">
-              <span>“Hamd, âlemlerin Rabbi Allah’a mahsustur.”</span>
-              <small>Suat Yıldırım</small>
+          <div class="lap-book-stack">
+            <div class="lap-mushaf-backing"></div>
+            <div class="lap-mushaf-sheet">
+              <div class="lap-mushaf-head">
+                <span>1. Cüz</span>
+                <strong dir="rtl" lang="ar">سُورَةُ الْفَاتِحَةِ</strong>
+                <span>Sayfa 1</span>
+              </div>
+              <div class="lap-mushaf-body" dir="rtl" lang="ar">
+                <p class="lap-line-core">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ <span class="lap-ayah">﴿١﴾</span></p>
+                <p class="lap-line-core">اَلْحَمْدُ لِلّٰهِ <span class="lap-word-active">رَبِّ<i class="lap-ok">▲</i></span> الْعَالَم۪ينَ <span class="lap-ayah">﴿٢﴾</span></p>
+                <p class="lap-line-extra">اَلرَّحْمٰنِ الرَّح۪يمِ <span class="lap-ayah">﴿٣﴾</span> مٰلِكِ يَوْمِ الدّ۪ينِ <span class="lap-ayah">﴿٤﴾</span></p>
+                <p class="lap-line-extra">اِيَّاكَ نَعْبُدُ وَاِيَّاكَ نَسْتَع۪ينُ <span class="lap-ayah">﴿٥﴾</span></p>
+                <p class="lap-line-extra">اِهْدِنَا الصِّرَاطَ الْمُسْتَق۪يمَ <span class="lap-ayah">﴿٦﴾</span></p>
+              </div>
+              <div class="lap-meal-strip">
+                <span>“Hamd, âlemlerin Rabbi Allah’a mahsustur.”</span>
+                <small>Suat Yıldırım</small>
+              </div>
             </div>
           </div>
 
@@ -180,7 +183,7 @@
             <span class="lap-player-avatar">AA</span>
             <div class="lap-player-info">
               <strong>Abdulbasit Abdussamed</strong>
-              <span>Fâtiha · Ayet 2 · Gerçek senkron</span>
+              <span>Fâtiha · Ayet 2 · Kelime senkronlu</span>
               <div class="lap-player-bar"><i></i></div>
             </div>
             <span class="lap-player-play">
@@ -191,7 +194,13 @@
       </div>
 
       <footer class="landing-app-footer">
-        <span>114 Sure</span><i>·</i><span>604 Sayfa</span><i>·</i><span>11 Kelime Senkronlu Kari</span><i>·</i><span>Ücretsiz &amp; Reklamsız</span>
+        <span class="laf-item"><strong>604</strong> Sayfa Diyanet İmlâsı</span>
+        <i>·</i>
+        <span class="laf-item"><strong>114</strong> Sure · <strong>30</strong> Cüz</span>
+        <i>·</i>
+        <span class="laf-item"><strong>11</strong> Senkronlu Kari</span>
+        <i>·</i>
+        <span class="laf-item">Reklamsız &amp; Ücretsiz</span>
       </footer>
     </div>
   </section>
@@ -1327,6 +1336,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261228d"></script>
+  <script type="module" src="js/app.js?v=20261228e"></script>
 </body>
 </html>
