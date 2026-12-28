@@ -10129,6 +10129,198 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   }
 }
 
+/* ============================================================================
+   Obsidian-Emerald Reciter Popover (Matches Dark Floating Audio Player)
+   - Unified dark glass aesthetic with satin-gold active selection
+   - Clean header count pill, subtle search input, crisp rounded avatars
+   - Smooth slim scrollbar and balanced desktop/mobile spacing
+   ========================================================================== */
+
+.audio-player .player-reciter-popover {
+  background: #0a1f18 !important;
+  border: 1px solid rgba(226, 190, 103, 0.38) !important;
+  border-radius: 18px !important;
+  color: #f5efe0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 24px 64px rgba(4, 14, 10, 0.54),
+    0 1px 0 rgba(255, 245, 210, 0.14) inset !important;
+  padding: 12px !important;
+  overflow: hidden !important;
+}
+
+@media (min-width: 641px) {
+  .audio-player .player-reciter-popover {
+    width: 348px !important;
+    min-width: 348px !important;
+  }
+}
+
+.audio-player .player-reciter-head {
+  padding: 2px 4px 10px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  margin-bottom: 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.audio-player .player-reciter-title {
+  color: #faf5e8 !important;
+  font-size: 0.90rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.audio-player .player-reciter-count {
+  background: rgba(226, 190, 103, 0.15) !important;
+  color: #f2d583 !important;
+  border: 1px solid rgba(226, 190, 103, 0.30) !important;
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  font-size: 0.70rem !important;
+  font-weight: 700 !important;
+}
+
+.audio-player .player-reciter-search-wrap {
+  margin-bottom: 10px !important;
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+}
+
+.audio-player .player-reciter-search {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 10px !important;
+  color: #faf5e8 !important;
+  box-shadow: none !important;
+}
+
+.audio-player .player-reciter-search::placeholder {
+  color: rgba(226, 220, 204, 0.50) !important;
+}
+
+.audio-player .player-reciter-search:focus {
+  background: rgba(255, 255, 255, 0.11) !important;
+  border-color: rgba(226, 190, 103, 0.56) !important;
+  box-shadow: 0 0 0 3px rgba(226, 190, 103, 0.16) !important;
+  outline: none !important;
+}
+
+.audio-player .player-reciter-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  padding-right: 4px !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(226, 190, 103, 0.32) transparent !important;
+}
+
+.audio-player .player-reciter-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.audio-player .player-reciter-list::-webkit-scrollbar-thumb {
+  background: rgba(226, 190, 103, 0.32);
+  border-radius: 999px;
+}
+
+.audio-player .player-reciter-item {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid transparent !important;
+  border-radius: 12px !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  text-align: left !important;
+  color: #f5efe0 !important;
+  transition: background 150ms ease, border-color 150ms ease !important;
+}
+
+.audio-player .player-reciter-item:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(226, 190, 103, 0.24) !important;
+}
+
+.audio-player .player-reciter-item.featured {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border-color: rgba(226, 190, 103, 0.18) !important;
+}
+
+.audio-player .player-reciter-item.active {
+  background: rgba(226, 190, 103, 0.15) !important;
+  border-color: rgba(226, 190, 103, 0.48) !important;
+  box-shadow: none !important;
+}
+
+.audio-player .player-reciter-item-avatar {
+  width: 34px !important;
+  height: 34px !important;
+  flex-shrink: 0 !important;
+  border-radius: 10px !important;
+  background: #143a2d !important;
+  color: #e9cf86 !important;
+  border: 1px solid rgba(226, 190, 103, 0.26) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.audio-player .player-reciter-item.active .player-reciter-item-avatar {
+  background: #e2be67 !important;
+  color: #071913 !important;
+  border-color: #e2be67 !important;
+}
+
+.audio-player .player-reciter-item-meta {
+  min-width: 0 !important;
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+}
+
+.audio-player .player-reciter-item-name {
+  color: #faf5e8 !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+}
+
+.audio-player .player-reciter-item-sub {
+  color: rgba(224, 218, 202, 0.62) !important;
+  font-size: 0.71rem !important;
+  line-height: 1.25 !important;
+}
+
+.audio-player .player-reciter-item.featured .player-reciter-item-sub {
+  color: rgba(235, 206, 128, 0.80) !important;
+}
+
+.audio-player .player-reciter-item-check {
+  color: #f2d583 !important;
+  font-size: 0.95rem !important;
+  font-weight: 800 !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 640px) {
+  .audio-player .player-reciter-popover {
+    border-radius: 16px !important;
+    padding: 10px !important;
+    max-height: 58dvh !important;
+  }
+
+  .audio-player .player-reciter-list {
+    max-height: calc(58dvh - 108px) !important;
+  }
+}
+
+
 
 
 

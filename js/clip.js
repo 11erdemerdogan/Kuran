@@ -15,9 +15,9 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   toArabicDigits
-} from './data.js?v=20261228k';
-import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261228k';
-import { buildAudioCandidates } from './player.js?v=20261228k';
+} from './data.js?v=20261228l';
+import { fetchSurah, fetchMp3QuranSurahTimings } from './api.js?v=20261228l';
+import { buildAudioCandidates } from './player.js?v=20261228l';
 
 const THEMES = {
   krem: {
@@ -679,12 +679,12 @@ export class ClipStudio {
     const arAreaTop = pad + 108;
     const arAreaHeight = showMeal ? H * 0.44 : H * 0.64;
 
-    let arFontPx = Math.round(Math.min(W, H) * (H > W ? 0.072 : 0.068));
+    let arFontPx = Math.round(Math.min(W, H) * (H > W ? 0.068 : 0.064));
     let layout = null;
-    while (arFontPx >= 15) {
+    while (arFontPx >= 14) {
       ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
-      const lh = Math.round(arFontPx * (arFontPx < 24 ? 1.55 : 1.72));
-      const sp = Math.round(arFontPx * 0.32);
+      const lh = Math.round(arFontPx * (arFontPx < 24 ? 2.02 : 2.18));
+      const sp = Math.round(arFontPx * 0.34);
       layout = layoutRtlWords(ctx, wordsWithEnd, W / 2, arAreaTop, maxArWidth, lh, sp);
       if (layout.totalHeight <= arAreaHeight) break;
       arFontPx -= 2;
@@ -693,7 +693,7 @@ export class ClipStudio {
     const arBlockOffsetY = Math.max(0, (arAreaHeight - layout.totalHeight) / 2);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(pad + 14, arAreaTop - 16, W - (pad + 14) * 2, arAreaHeight + 24);
+    ctx.rect(pad + 10, arAreaTop - 24, W - (pad + 10) * 2, arAreaHeight + 48);
     ctx.clip();
 
     ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
@@ -702,22 +702,26 @@ export class ClipStudio {
 
     // Kelimeleri çiz
     for (const item of layout.positioned) {
-      const yPos = item.y + arBlockOffsetY + arFontPx * 0.58;
+      const yPos = item.y + arBlockOffsetY + arFontPx * 0.72;
       const isCurrent = showOk && item.idx === activeWordIdx && item.idx < words.length;
       if (isCurrent) {
+        // Hafif kelime vurgusu (harf ve harekeleri kapatmaz)
         ctx.fillStyle = th.activeBg;
-        drawRoundedRect(ctx, item.xLeft - 6, yPos - arFontPx * 0.56, item.w + 12, arFontPx * 1.12, 8);
+        drawRoundedRect(ctx, item.xLeft - 6, yPos - arFontPx * 0.70, item.w + 12, arFontPx * 1.42, 8);
         ctx.fill();
 
-        // Ok Takibi kırmızı/altın ok ucu (kelimenin hemen üstünde)
+        // Alt çizgi + Ok Takibi yukarı bakan üçgen ok (harekelerin TAM ALTINDA)
+        const underlineY = yPos + arFontPx * 0.74;
         ctx.fillStyle = th.pointer;
+        ctx.fillRect(item.xLeft - 3, underlineY, item.w + 6, Math.max(2, Math.round(arFontPx * 0.055)));
+
         const ax = item.xCenter;
-        const ay = yPos - arFontPx * 0.7;
-        const arrowS = Math.max(5, Math.min(9, Math.round(arFontPx * 0.2)));
+        const arrowS = Math.max(5, Math.min(9, Math.round(arFontPx * 0.18)));
+        const tipY = underlineY + Math.max(4, Math.round(arFontPx * 0.10));
         ctx.beginPath();
-        ctx.moveTo(ax, ay + arrowS + 2);
-        ctx.lineTo(ax - arrowS, ay - 3);
-        ctx.lineTo(ax + arrowS, ay - 3);
+        ctx.moveTo(ax, tipY);
+        ctx.lineTo(ax - arrowS, tipY + arrowS + 2);
+        ctx.lineTo(ax + arrowS, tipY + arrowS + 2);
         ctx.closePath();
         ctx.fill();
       }
@@ -862,12 +866,12 @@ export class ClipStudio {
     const arAreaTop = pad + 104;
     const arAreaHeight = showMeal ? H * 0.50 : H * 0.68;
 
-    let arFontPx = Math.round(Math.min(W, H) * (H > W ? 0.064 : 0.060));
+    let arFontPx = Math.round(Math.min(W, H) * (H > W ? 0.060 : 0.056));
     let layout = null;
-    while (arFontPx >= 15) {
+    while (arFontPx >= 14) {
       ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
-      const lh = Math.round(arFontPx * (arFontPx < 22 ? 1.52 : 1.66));
-      const sp = Math.round(arFontPx * 0.30);
+      const lh = Math.round(arFontPx * (arFontPx < 22 ? 1.96 : 2.10));
+      const sp = Math.round(arFontPx * 0.32);
       layout = layoutRtlWords(
         ctx,
         tokens.map((t) => t.text),
@@ -896,7 +900,7 @@ export class ClipStudio {
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(pad + 14, arAreaTop - 16, W - (pad + 14) * 2, arAreaHeight + 24);
+    ctx.rect(pad + 10, arAreaTop - 24, W - (pad + 10) * 2, arAreaHeight + 48);
     ctx.clip();
 
     ctx.font = `600 ${arFontPx}px "Scheherazade New", "Amiri", serif`;
@@ -905,23 +909,26 @@ export class ClipStudio {
 
     for (const item of layout.positioned) {
       const tok = tokens[item.idx];
-      const yPos = item.y + scrollOffsetY + arFontPx * 0.56;
+      const yPos = item.y + scrollOffsetY + arFontPx * 0.70;
       const isCurrentWord = showOk && !tok.isEndMark && tok.ayahIdx === activeAyahIdx && tok.wordIdx === activeWordIdx;
       const isCurrentAyah = tok.ayahIdx === activeAyahIdx;
 
       if (isCurrentWord) {
         ctx.fillStyle = th.activeBg;
-        drawRoundedRect(ctx, item.xLeft - 5, yPos - arFontPx * 0.54, item.w + 10, arFontPx * 1.1, 8);
+        drawRoundedRect(ctx, item.xLeft - 5, yPos - arFontPx * 0.68, item.w + 10, arFontPx * 1.38, 8);
         ctx.fill();
 
+        const underlineY = yPos + arFontPx * 0.72;
         ctx.fillStyle = th.pointer;
+        ctx.fillRect(item.xLeft - 2, underlineY, item.w + 4, Math.max(2, Math.round(arFontPx * 0.055)));
+
         const ax = item.xCenter;
-        const ay = yPos - arFontPx * 0.68;
-        const arrowS = Math.max(4, Math.min(8, Math.round(arFontPx * 0.2)));
+        const arrowS = Math.max(4, Math.min(8, Math.round(arFontPx * 0.18)));
+        const tipY = underlineY + Math.max(4, Math.round(arFontPx * 0.09));
         ctx.beginPath();
-        ctx.moveTo(ax, ay + arrowS + 2);
-        ctx.lineTo(ax - arrowS, ay - 3);
-        ctx.lineTo(ax + arrowS, ay - 3);
+        ctx.moveTo(ax, tipY);
+        ctx.lineTo(ax - arrowS, tipY + arrowS + 2);
+        ctx.lineTo(ax + arrowS, tipY + arrowS + 2);
         ctx.closePath();
         ctx.fill();
       }
