@@ -240,7 +240,7 @@ export const RECITERS = [
     ar: 'الحافظ محمد چويك',
     initials: 'MÇ',
     photoUrl: 'assets/reciters/mehmet_cevik.jpg',
-    style: 'Diyanet · İstanbul Tavrı · Ayet Ayet',
+    style: 'İstanbul Tavrı · Ayet Ayet',
     mode: 'ayah',
     cdnId: null,
     diyanetFolder: 'ar_mehmetcevik',
