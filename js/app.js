@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228g';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228h';
 import {
   SURAHS,
   JUZ_LIST,
@@ -25,12 +25,12 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228g';
-import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228g';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228g';
-import { HafizlikController } from './hafizlik.js?v=20261228g';
-import { ClipStudio } from './clip.js?v=20261228g';
-import { MealAudioController } from './mealAudio.js?v=20261228g';
+} from './data.js?v=20261228h';
+import { fetchSurah, fetchMushafPage, searchMealText, isPageCached, fetchSingleAyahTranslation } from './api.js?v=20261228h';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228h';
+import { HafizlikController } from './hafizlik.js?v=20261228h';
+import { ClipStudio } from './clip.js?v=20261228h';
+import { MealAudioController } from './mealAudio.js?v=20261228h';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -38,13 +38,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228g';
+} from './tafsir.js?v=20261228h';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228g';
+} from './audioCompare.js?v=20261228h';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -56,7 +56,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228g';
+} from './hafizTools.js?v=20261228h';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -66,7 +66,7 @@ const DEFAULT_PREFS = {
   mushafAlign: 'justify',
   mushafLines: false, // Clean Herkülnağme editorial parchment by default (toggleable!)
   mushafLineHeight: 2.35,
-  arabicFont: 'scheherazade', // 'scheherazade' | 'noto' | 'amiri'
+  arabicFont: 'scheherazade', // Tek Mushaf hattı: Medine Mushaf Hattı (Scheherazade New)
   okTakibi: true,
   okColor: 'red',
   okSyncFineTune: 0, // Balanced center (-20..+20%) fine-tuning around natural active-speech window
@@ -1863,7 +1863,10 @@ function applyTheme(theme) {
 }
 
 function applyTypography() {
-  const arabicFont = state.prefs.arabicFont || 'scheherazade';
+  const arabicFont = 'scheherazade';
+  if (state.prefs.arabicFont !== arabicFont) {
+    state.prefs.arabicFont = arabicFont;
+  }
   dom.html.setAttribute('data-arabic-font', arabicFont);
   if (dom.arabicFontSelect) {
     dom.arabicFontSelect.value = arabicFont;

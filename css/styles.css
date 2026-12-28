@@ -39,7 +39,7 @@
 
   --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-arabic: 'Scheherazade New', 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
+  --font-arabic: 'Scheherazade New', 'Traditional Arabic', serif;
 
   --arabic-size: 32px;
   --mushaf-line-height: 2.35;
@@ -56,15 +56,7 @@
 }
 
 [data-arabic-font="scheherazade"] {
-  --font-arabic: 'Scheherazade New', 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
-}
-
-[data-arabic-font="noto"] {
-  --font-arabic: 'Noto Naskh Arabic', 'Scheherazade New', 'Amiri', serif;
-}
-
-[data-arabic-font="amiri"] {
-  --font-arabic: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  --font-arabic: 'Scheherazade New', 'Traditional Arabic', serif;
 }
 
 [data-theme="sepia"] {
