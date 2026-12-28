@@ -13359,17 +13359,144 @@ html.tv-mode .ayah-translation {
 }
 
 @media (max-width: 900px) {
+  .tv-spotlight-stage {
+    padding: max(12px, env(safe-area-inset-top)) 10px calc(116px + env(safe-area-inset-bottom));
+  }
+
   .tv-spot-topbar {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    margin-bottom: 10px;
+  }
+
+  .tv-spot-reciter {
     gap: 8px;
+    justify-self: start;
   }
-  .tv-spot-prayer {
-    justify-self: center;
+
+  .tv-spot-reciter-avatar {
+    width: 34px;
+    height: 34px;
   }
-  .tv-hud-sep,
-  .tv-hud-scale {
+
+  .tv-spot-reciter-name {
+    font-size: 0.84rem;
+    max-width: 170px;
+  }
+
+  .tv-spot-reciter-sub {
     display: none;
+  }
+
+  .tv-spot-prayer {
+    justify-self: end;
+    font-size: 0.72rem;
+    opacity: 0.88;
+  }
+
+  .tv-spot-badge {
+    grid-column: 1 / -1;
+    justify-self: center;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+  }
+
+  .tv-spot-canvas {
+    padding: 16px 14px;
+    border-radius: 20px;
+    gap: 12px;
+  }
+
+  .tv-spot-corner {
+    width: 18px;
+    height: 18px;
+  }
+
+  .tv-spot-corner.tl { top: 10px; left: 10px; }
+  .tv-spot-corner.tr { top: 10px; right: 10px; }
+  .tv-spot-corner.bl { bottom: 10px; left: 10px; }
+  .tv-spot-corner.br { bottom: 10px; right: 10px; }
+
+  .tv-spotlight-stage.tv-len-long .tv-spot-arabic {
+    font-size: calc(1.32rem * var(--tv-scale));
+    line-height: 1.72;
+  }
+
+  .tv-spotlight-stage.tv-len-xl .tv-spot-arabic {
+    font-size: calc(1.12rem * var(--tv-scale));
+    line-height: 1.66;
+  }
+
+  .tv-spotlight-stage.tv-len-long .tv-spot-meal {
+    font-size: calc(0.92rem * var(--tv-scale));
+    line-height: 1.42;
+  }
+
+  .tv-spotlight-stage.tv-len-xl .tv-spot-meal {
+    font-size: calc(0.84rem * var(--tv-scale));
+    line-height: 1.38;
+  }
+
+  .tv-spot-tafsir {
+    width: 100%;
+    max-height: 24vh;
+    padding: 10px 12px;
+  }
+
+  /* Full-width sleek 2-row bottom dock on mobile phones */
+  .tv-hud-bar {
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    transform: none;
+    width: auto;
+    max-width: none;
+    border-radius: 18px;
+    padding: 8px 10px;
+    gap: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  html.tv-mode.tv-hud-idle .tv-hud-bar {
+    transform: translateY(16px);
+  }
+
+  .tv-hud-sep,
+  .tv-hud-scale,
+  .tv-hud-label {
+    display: none !important;
+  }
+
+  .tv-hud-pill-btn {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.76rem;
+    order: 1;
+  }
+
+  #tvHudPrevBtn { order: 2; }
+  #tvHudPlayBtn { order: 3; }
+  #tvHudNextBtn { order: 4; }
+  #tvHudThemeBtn { order: 5; }
+  #tvHudExitBtn { order: 6; height: 36px; padding: 0 10px; font-size: 0.76rem; }
+
+  .tv-hud-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .tv-hud-select {
+    order: 10;
+    flex: 1 1 calc(33.33% - 6px);
+    min-width: 0;
+    max-width: none;
+    height: 34px;
+    font-size: 12px;
+    padding: 0 22px 0 9px;
+    background-position: right 6px center;
   }
 }
 
