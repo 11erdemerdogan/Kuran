@@ -16,14 +16,14 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   computeHatimPageTimeline
-} from './data.js?v=20261228n';
+} from './data.js?v=20261228o';
 import {
   fetchQuranCdnSurahAudio,
   fetchJuzPageWeights,
   fetchMp3QuranSurahTimings,
   fetchHfSurahWordTimings,
   fetchSurahAyahWeights
-} from './api.js?v=20261228n';
+} from './api.js?v=20261228o';
 
 function pad3(num) {
   return String(num).padStart(3, '0');
@@ -539,6 +539,8 @@ export class RecitationPlayer {
     this.repeatMode = 'none'; // 'none' | 'ayah' | 'surah'
     this.ayahRepeatCount = 1; // 1 = tekrar yok, 2..99 = N kez tekrar, 0 = sonsuz (∞)
     this.ayahRepeatDone = 0;
+    this.repeatScope = 'ayah'; // 'ayah' = her ayet ayrı tekrar | 'group' = seçili grup bitince baştan N tur
+    this.groupRepeatDone = 0;
     this.loopPlaylist = false;
     this.selectedIndices = []; // boş = tüm sayfa/sure, dolu = yalnızca seçili ayetler
     this.playbackRate = 1;
@@ -1261,6 +1263,8 @@ export class RecitationPlayer {
       repeatMode: this.repeatMode,
       ayahRepeatCount: this.ayahRepeatCount,
       ayahRepeatDone: this.ayahRepeatDone,
+      repeatScope: this.repeatScope,
+      groupRepeatDone: this.groupRepeatDone,
       loopPlaylist: this.loopPlaylist,
       selectedIndices: this.selectedIndices,
       playbackRate: this.playbackRate,
@@ -2026,6 +2030,9 @@ export class RecitationPlayer {
   }
 
   _shouldRepeatCurrentAyah() {
+    if (this.repeatScope === 'group') {
+      return false; // Grup tekrar modunda her ayet tur içinde bir kez okunur
+    }
     if (this.ayahRepeatCount === 0 || this.repeatMode === 'ayah') {
       this.ayahRepeatDone += 1;
       this._emitState();
@@ -2044,10 +2051,36 @@ export class RecitationPlayer {
     if (this.selectedIndices.length > 0) {
       const nextSel = this.selectedIndices.find((idx) => idx > fromIdx);
       if (nextSel !== undefined) return nextSel;
+      if (this.repeatScope === 'group') {
+        if (this.ayahRepeatCount === 0) {
+          this.groupRepeatDone += 1;
+          this._emitState();
+          return this.selectedIndices[0];
+        }
+        if (this.ayahRepeatCount > 1 && this.groupRepeatDone + 1 < this.ayahRepeatCount) {
+          this.groupRepeatDone += 1;
+          this._emitState();
+          return this.selectedIndices[0];
+        }
+        this.groupRepeatDone = 0;
+      }
       if (this.loopPlaylist || this.repeatMode === 'surah') return this.selectedIndices[0];
       return -1;
     }
     if (fromIdx + 1 < this.playlist.length) return fromIdx + 1;
+    if (this.repeatScope === 'group') {
+      if (this.ayahRepeatCount === 0) {
+        this.groupRepeatDone += 1;
+        this._emitState();
+        return 0;
+      }
+      if (this.ayahRepeatCount > 1 && this.groupRepeatDone + 1 < this.ayahRepeatCount) {
+        this.groupRepeatDone += 1;
+        this._emitState();
+        return 0;
+      }
+      this.groupRepeatDone = 0;
+    }
     if (this.loopPlaylist || this.repeatMode === 'surah') return 0;
     return -1;
   }
@@ -2062,11 +2095,19 @@ export class RecitationPlayer {
     return fromIdx > 0 ? fromIdx - 1 : -1;
   }
 
+  setRepeatScope(scope) {
+    this.repeatScope = scope === 'group' ? 'group' : 'ayah';
+    this.ayahRepeatDone = 0;
+    this.groupRepeatDone = 0;
+    this._emitState();
+  }
+
   setAyahRepeatCount(count) {
     const n = Number(count);
     if (!Number.isFinite(n) || n < 0) return;
     this.ayahRepeatCount = n === 0 ? 0 : Math.max(1, Math.min(99, Math.round(n)));
     this.ayahRepeatDone = 0;
+    this.groupRepeatDone = 0;
     this.repeatMode = this.ayahRepeatCount === 0 ? 'ayah' : (this.loopPlaylist ? 'surah' : 'none');
     this._emitState();
   }
@@ -2085,12 +2126,14 @@ export class RecitationPlayer {
       .filter((i) => Number.isInteger(i) && i >= 0 && (limit === 0 ? true : i < limit))
       .sort((a, b) => a - b);
     this.selectedIndices = valid;
+    this.groupRepeatDone = 0;
     this._emitState();
   }
 
   playSelectedQueue() {
     if (!this.selectedIndices.length) return;
     this.ayahRepeatDone = 0;
+    this.groupRepeatDone = 0;
     this.loadIndex(this.selectedIndices[0], true);
   }
 

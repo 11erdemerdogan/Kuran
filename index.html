@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261228n" />
+  <link rel="stylesheet" href="css/styles.css?v=20261228o" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -1006,7 +1006,12 @@
       </div>
 
       <div class="repeat-pop-section">
-        <div class="repeat-pop-label">Her ayeti kaç kez tekrarla?</div>
+        <div class="repeat-pop-label">Tekrar şekli</div>
+        <div class="repeat-scope-group" id="repeatScopeGroup" role="group" aria-label="Tekrar şekli">
+          <button type="button" class="repeat-scope-btn active" data-repeat-scope="ayah" title="Her seçili ayeti tek tek N kez okur, sonra diğerine geçer">Ayet Ayet</button>
+          <button type="button" class="repeat-scope-btn" data-repeat-scope="group" title="Seçili ayetlerin tamamını sırayla okur, bitince baştan başlayıp N tur döner">Grubu Tekrarla</button>
+        </div>
+        <div class="repeat-pop-label" id="repeatCountPrompt">Her ayeti kaç kez tekrarla?</div>
         <div class="repeat-chips-row" id="repeatCountChips">
           <button type="button" class="repeat-chip active" data-repeat-count="1">1x</button>
           <button type="button" class="repeat-chip" data-repeat-count="2">2x</button>
@@ -1355,6 +1360,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261228n"></script>
+  <script type="module" src="js/app.js?v=20261228o"></script>
 </body>
 </html>

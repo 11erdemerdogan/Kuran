@@ -10481,6 +10481,39 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   border-color: rgba(196, 160, 74, 0.48) !important;
 }
 
+.repeat-scope-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(13, 36, 28, 0.06);
+  border: 1px solid rgba(13, 36, 28, 0.10);
+}
+
+.repeat-scope-btn {
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #2b3c34;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.repeat-scope-btn:hover {
+  background: rgba(13, 36, 28, 0.06);
+}
+
+.repeat-scope-btn.active {
+  background: #0d241c;
+  color: #f3df9e;
+  box-shadow: 0 2px 6px rgba(13, 36, 28, 0.18);
+}
+
 @media (max-width: 640px) {
   .repeat-pick-bar {
     padding: 10px 12px;

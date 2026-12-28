@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228n';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261228o';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261228n';
+} from './data.js?v=20261228o';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,11 +37,11 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261228n';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228n';
-import { HafizlikController } from './hafizlik.js?v=20261228n';
-import { ClipStudio } from './clip.js?v=20261228n';
-import { MealAudioController } from './mealAudio.js?v=20261228n';
+} from './api.js?v=20261228o';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261228o';
+import { HafizlikController } from './hafizlik.js?v=20261228o';
+import { ClipStudio } from './clip.js?v=20261228o';
+import { MealAudioController } from './mealAudio.js?v=20261228o';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -49,13 +49,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261228n';
+} from './tafsir.js?v=20261228o';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261228n';
+} from './audioCompare.js?v=20261228o';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -67,7 +67,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261228n';
+} from './hafizTools.js?v=20261228o';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3900,16 +3900,25 @@ function renderRepeatAyahChips() {
   }
   const playBtn = document.getElementById('repeatPlaySelectedBtn');
   if (playBtn) {
-    const rep = player.ayahRepeatCount === 0 ? '∞' : `${player.ayahRepeatCount}x`;
+    const scope = player.repeatScope === 'group' ? 'group' : 'ayah';
+    const rep = player.ayahRepeatCount === 0 ? '∞' : (scope === 'group' ? `${player.ayahRepeatCount} Tur` : `${player.ayahRepeatCount}x`);
     playBtn.textContent =
       selected.size > 0
-        ? `▶ Seçili ${selected.size} Ayeti Dinle (${rep})`
-        : `▶ Mevcut Ayeti Tekrarlı Dinle (${rep})`;
+        ? (scope === 'group' ? `▶ Seçili ${selected.size} Ayeti ${rep} Dinle` : `▶ Seçili ${selected.size} Ayeti Dinle (${rep})`)
+        : (scope === 'group' ? `▶ Tüm Sayfayı ${rep} Dinle` : `▶ Mevcut Ayeti Tekrarlı Dinle (${rep})`);
   }
 }
 
 function syncRepeatPopoverUi(pState) {
   const cnt = pState.ayahRepeatCount ?? 1;
+  const scope = pState.repeatScope === 'group' ? 'group' : 'ayah';
+  document.querySelectorAll('#repeatScopeGroup [data-repeat-scope]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.repeatScope === scope);
+  });
+  const promptEl = document.getElementById('repeatCountPrompt');
+  if (promptEl) {
+    promptEl.textContent = scope === 'group' ? 'Seçilen grubu kaç tur tekrarla?' : 'Her ayeti kaç kez tekrarla?';
+  }
   document.querySelectorAll('#repeatCountChips [data-repeat-count]').forEach((btn) => {
     btn.classList.toggle('active', Number(btn.dataset.repeatCount) === cnt);
   });
@@ -3924,11 +3933,11 @@ function syncRepeatPopoverUi(pState) {
   if (countEl) countEl.textContent = selCount > 0 ? `${selCount} ayet seçili` : 'Tümü';
   const playBtn = document.getElementById('repeatPlaySelectedBtn');
   if (playBtn) {
-    const rep = cnt === 0 ? '∞' : `${cnt}x`;
+    const rep = cnt === 0 ? '∞' : (scope === 'group' ? `${cnt} Tur` : `${cnt}x`);
     playBtn.textContent =
       selCount > 0
-        ? `▶ Seçili ${selCount} Ayeti Dinle (${rep})`
-        : `▶ Mevcut Ayeti Tekrarlı Dinle (${rep})`;
+        ? (scope === 'group' ? `▶ Seçili ${selCount} Ayeti ${rep} Dinle` : `▶ Seçili ${selCount} Ayeti Dinle (${rep})`)
+        : (scope === 'group' ? `▶ Tüm Sayfayı ${rep} Dinle` : `▶ Mevcut Ayeti Tekrarlı Dinle (${rep})`);
   }
 }
 
@@ -3956,7 +3965,8 @@ function updateRepeatPickBar(selectedIndices = player.selectedIndices || []) {
   }
   const playBtn = document.getElementById('repeatPickPlayBtn');
   if (playBtn) {
-    const rep = player.ayahRepeatCount === 0 ? '∞' : `${player.ayahRepeatCount}x`;
+    const scope = player.repeatScope === 'group' ? 'group' : 'ayah';
+    const rep = player.ayahRepeatCount === 0 ? '∞' : (scope === 'group' ? `${player.ayahRepeatCount} Tur` : `${player.ayahRepeatCount}x`);
     playBtn.textContent = count > 0 ? `Dinle (${count} · ${rep})` : 'Dinle';
     playBtn.disabled = count === 0;
   }
@@ -5526,6 +5536,7 @@ function bindEvents() {
       renderRepeatAyahChips();
       syncRepeatPopoverUi({
         ayahRepeatCount: player.ayahRepeatCount,
+        repeatScope: player.repeatScope,
         loopPlaylist: player.loopPlaylist,
         selectedIndices: player.selectedIndices
       });
@@ -5535,19 +5546,42 @@ function bindEvents() {
 
   document.getElementById('closeRepeatPopoverBtn')?.addEventListener('click', closeRepeatPopover);
 
+  document.getElementById('repeatScopeGroup')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-repeat-scope]');
+    if (!btn) return;
+    const scope = btn.dataset.repeatScope === 'group' ? 'group' : 'ayah';
+    player.setRepeatScope(scope);
+    showToast(
+      scope === 'group'
+        ? 'Grup tekrarı: Seçilen ayetler bitince baştan başlayacak'
+        : 'Ayet ayet tekrar: Her ayet ayrı ayrı tekrarlanacak'
+    );
+  });
+
   document.getElementById('repeatCountChips')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-repeat-count]');
     if (!btn) return;
     const cnt = Number(btn.dataset.repeatCount);
     player.setAyahRepeatCount(cnt);
-    showToast(cnt === 0 ? 'Sonsuz ayet tekrarı açık' : cnt === 1 ? 'Ayet tekrarı kapalı (1x)' : `Her ayet ${cnt} kez tekrarlanacak`);
+    const isGroup = player.repeatScope === 'group';
+    showToast(
+      cnt === 0
+        ? (isGroup ? 'Seçilen grup sonsuz tekrarlanacak' : 'Sonsuz ayet tekrarı açık')
+        : cnt === 1
+          ? 'Tekrar kapalı (1 kez)'
+          : (isGroup ? `Seçilen grup ${cnt} tur tekrarlanacak` : `Her ayet ${cnt} kez tekrarlanacak`)
+    );
   });
 
   document.getElementById('repeatCustomInput')?.addEventListener('change', (e) => {
     const val = Math.max(1, Math.min(99, Number(e.target.value) || 1));
     e.target.value = String(val);
     player.setAyahRepeatCount(val);
-    showToast(`Her ayet ${val} kez tekrarlanacak`);
+    showToast(
+      player.repeatScope === 'group'
+        ? `Seçilen grup ${val} tur tekrarlanacak`
+        : `Her ayet ${val} kez tekrarlanacak`
+    );
   });
 
   document.getElementById('repeatLoopCheck')?.addEventListener('change', (e) => {
