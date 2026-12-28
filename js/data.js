@@ -242,6 +242,7 @@ export const RECITERS = [
     name: 'Kurra Hafız Mehmet Çevik Hoca',
     ar: 'الحافظ محمد چويك',
     initials: 'MÇ',
+    photoUrl: 'assets/reciters/mehmet_cevik.jpg',
     style: 'Diyanet · İstanbul Tavrı · Ayet Ayet',
     mode: 'ayah',
     cdnId: null,
