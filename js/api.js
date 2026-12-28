@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261227e';
+} from './data.js?v=20261228a';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -22,7 +22,7 @@ const juzWeightCache = new Map();
 
 export function isPageCached(pageNumber, translationId = 'tr.yildirim') {
   const page = Math.max(1, Math.min(604, Number(pageNumber) || 1));
-  const cacheKey = `page_${page}_${translationId}`;
+  const cacheKey = `page_d1_${page}_${translationId}`;
   if (memoryCache.has(cacheKey)) return true;
   try {
     return Boolean(localStorage.getItem(CACHE_PREFIX + cacheKey));
@@ -106,12 +106,53 @@ async function fetchJson(url, signal) {
   return payload.data;
 }
 
+const diyanetSurahTextCache = new Map();
+
 /**
- * Fetch an entire Surah (Turkish/Diyanet Mushaf Arabic + Turkish Meal + Transliteration).
+ * Fetch authentic Turkish Diyanet İşleri Başkanlığı print orthography (text_unicode)
+ * from alperenugus/Kuran (CC BY 4.0, jsDelivr CDN + GitHub raw fallback).
+ * Includes full Turkish hareke, med (~), dagger alif, esre-i memdude, silent-letter circles,
+ * and secâvend waqf marks across all 114 surahs / 6,236 ayahs.
+ */
+async function fetchDiyanetSurahTextMap(surahNumber, signal) {
+  const sNum = Math.max(1, Math.min(114, Number(surahNumber) || 1));
+  if (diyanetSurahTextCache.has(sNum)) return diyanetSurahTextCache.get(sNum);
+
+  const s3 = String(sNum).padStart(3, '0');
+  const urls = [
+    `https://cdn.jsdelivr.net/gh/alperenugus/Kuran@main/by_surah/${s3}.json`,
+    `https://raw.githubusercontent.com/alperenugus/Kuran/main/by_surah/${s3}.json`
+  ];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { signal });
+      if (!res.ok) continue;
+      const json = await res.json();
+      const ayahs = Array.isArray(json?.ayahs) ? json.ayahs : [];
+      if (!ayahs.length) continue;
+      const map = new Map();
+      for (const a of ayahs) {
+        const txt = String(a.text_unicode || '').replace(/\uFEFF/g, '').trim();
+        if (txt) map.set(Number(a.ayah), txt);
+      }
+      if (map.size > 0) {
+        diyanetSurahTextCache.set(sNum, map);
+        return map;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+    }
+  }
+  return null;
+}
+
+/**
+ * Fetch an entire Surah (Authentic Turkish/Diyanet Mushaf Arabic + Turkish Meal + Transliteration).
  */
 export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', signal) {
   const num = Math.max(1, Math.min(114, Number(surahNumber) || 1));
-  const cacheKey = `surah_${num}_${translationId}`;
+  const cacheKey = `surah_d1_${num}_${translationId}`;
   if (memoryCache.has(cacheKey)) {
     return { ...memoryCache.get(cacheKey), fromCache: true };
   }
@@ -124,31 +165,45 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
 
   let editionsData;
   let aliUnalMap = null;
+  let diyanetMap = null;
   const isAliUnal = translationId === 'en.aliunal';
+  const diyanetPromise = fetchDiyanetSurahTextMap(num, signal).catch(() => null);
 
   try {
     if (isAliUnal) {
-      const [edRes, unalRes] = await Promise.all([
+      const [edRes, unalRes, diyRes] = await Promise.all([
         fetchJson(`${API_BASE}/surah/${num}/editions/quran-simple,tr.transliteration`, signal).catch(() =>
           fetchJson(`${API_BASE}/surah/${num}/editions/quran-simple`, signal)
         ),
-        fetchAliUnalChapter(num, signal)
+        fetchAliUnalChapter(num, signal),
+        diyanetPromise
       ]);
       editionsData = edRes;
       aliUnalMap = unalRes;
+      diyanetMap = diyRes;
     } else {
-      editionsData = await fetchJson(
-        `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(translationId)},tr.transliteration`,
-        signal
-      );
+      const [edRes, diyRes] = await Promise.all([
+        fetchJson(
+          `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(translationId)},tr.transliteration`,
+          signal
+        ),
+        diyanetPromise
+      ]);
+      editionsData = edRes;
+      diyanetMap = diyRes;
     }
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     try {
-      editionsData = await fetchJson(
-        `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(isAliUnal ? 'tr.yildirim' : translationId)}`,
-        signal
-      );
+      const [edRes, diyRes] = await Promise.all([
+        fetchJson(
+          `${API_BASE}/surah/${num}/editions/quran-simple,${encodeURIComponent(isAliUnal ? 'tr.yildirim' : translationId)}`,
+          signal
+        ),
+        diyanetPromise
+      ]);
+      editionsData = edRes;
+      diyanetMap = diyRes;
     } catch (err2) {
       if (err2.name === 'AbortError') throw err2;
       if (num === 1) {
@@ -170,6 +225,7 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
     const isSajda = Boolean(
       a.sajda && (a.sajda === true || a.sajda.recommended || a.sajda.obligatory)
     );
+    const diyanetTxt = diyanetMap?.get(a.numberInSurah) || '';
     const stripped = stripPrependedBismillah(a.text, num, a.numberInSurah);
 
     return {
@@ -180,7 +236,7 @@ export async function fetchSurah(surahNumber, translationId = 'tr.yildirim', sig
       juz: a.juz,
       hizbQuarter: a.hizbQuarter || null,
       sajda: isSajda,
-      arabic: normalizeTurkishMushafArabic(stripped, num, a.numberInSurah),
+      arabic: diyanetTxt || normalizeTurkishMushafArabic(stripped, num, a.numberInSurah),
       transliteration: translitAyah?.text || '',
       translation: mealText
     };
@@ -260,7 +316,7 @@ export async function fetchSingleAyahTranslation(surahNumber, ayahInSurah, trans
  */
 export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim', signal) {
   const page = Math.max(1, Math.min(604, Number(pageNumber) || 1));
-  const cacheKey = `page_${page}_${translationId}`;
+  const cacheKey = `page_d1_${page}_${translationId}`;
   if (memoryCache.has(cacheKey)) {
     return { ...memoryCache.get(cacheKey), fromCache: true };
   }
@@ -282,12 +338,19 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
       fetchJson(`${API_BASE}/page/${page}/tr.transliteration`, signal).catch(() => null)
     ]);
 
+    const uniqueSurahs = [...new Set(arabicPage.ayahs.map((a) => a.surah?.number || 1))];
+    const diyanetBySurah = new Map();
     const unalBySurah = new Map();
-    if (isAliUnal) {
-      const uniqueSurahs = [...new Set(arabicPage.ayahs.map((a) => a.surah?.number || 1))];
-      const maps = await Promise.all(uniqueSurahs.map((s) => fetchAliUnalChapter(s, signal)));
-      uniqueSurahs.forEach((s, i) => unalBySurah.set(s, maps[i]));
-    }
+    const [diyMaps, unalMaps] = await Promise.all([
+      Promise.all(uniqueSurahs.map((s) => fetchDiyanetSurahTextMap(s, signal).catch(() => null))),
+      isAliUnal
+        ? Promise.all(uniqueSurahs.map((s) => fetchAliUnalChapter(s, signal)))
+        : Promise.resolve([])
+    ]);
+    uniqueSurahs.forEach((s, i) => {
+      if (diyMaps[i]) diyanetBySurah.set(s, diyMaps[i]);
+      if (isAliUnal) unalBySurah.set(s, unalMaps[i]);
+    });
 
     const ayahs = arabicPage.ayahs.map((a, idx) => {
       const sNum = a.surah?.number || 1;
@@ -298,6 +361,7 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
       const isSajda = Boolean(
         a.sajda && (a.sajda === true || a.sajda.recommended || a.sajda.obligatory)
       );
+      const diyanetTxt = diyanetBySurah.get(sNum)?.get(a.numberInSurah) || '';
       const stripped = stripPrependedBismillah(a.text, sNum, a.numberInSurah);
 
       return {
@@ -308,7 +372,7 @@ export async function fetchMushafPage(pageNumber, translationId = 'tr.yildirim',
         juz: a.juz || 1,
         hizbQuarter: a.hizbQuarter || null,
         sajda: isSajda,
-        arabic: normalizeTurkishMushafArabic(stripped, sNum, a.numberInSurah),
+        arabic: diyanetTxt || normalizeTurkishMushafArabic(stripped, sNum, a.numberInSurah),
         transliteration: translitAyah?.text || '',
         translation: mealText
       };

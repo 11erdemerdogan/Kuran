@@ -447,7 +447,7 @@ export const BESMELE_ARABIC = normalizeTurkishMushafArabic('بِسْمِ الل�
 export function normalizeArabicForSpeech(str) {
   return String(str || '')
     .replace(/[\uFEFF\u034F\u0640\u200C\u200D]/g, '')
-    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9]/gu, '')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9\u08D0-\u08FF]/gu, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/[ىی]/g, 'ي')
     .replace(/ک/g, 'ك')
@@ -608,7 +608,7 @@ export function tokenizeArabicWords(arabicText) {
  */
 export function computeArabicWordWeight(word, isLastWord = false) {
   if (!word) return 1.5;
-  const cleaned = word.replace(/[\uFEFF\u034F\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9\s]/gu, '');
+  const cleaned = word.replace(/[\uFEFF\u034F\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9\u08D0-\u08FF\s]/gu, '');
   let baseCount = cleaned.replace(/^ٱ/u, '').replace(/وا$/u, 'و').length;
   baseCount = Math.max(1.2, baseCount);
 
