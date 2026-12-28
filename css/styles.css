@@ -9490,6 +9490,195 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   border: 1px solid var(--border-strong) !important;
 }
 
+/* ============================================================================
+   Luxury Editorial Craftsmanship Pass
+   - Warm linen reading desk vignette & deep layered open-book elevation
+   - Authentic center book-gutter spine shading on desktop split view
+   - Subtle geometric gold corner brackets inside printed Mushaf frame
+   - Classical surah cartouche pill in .mushaf-page-header
+   - Quieter, airy topbar grouping & tabular-nums audio player precision
+   ========================================================================== */
+
+/* 1) Warm linen desk canvas with soft ambient light */
+[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, #f5f1e8 0%, #ebe4d6 68%, #e4dccb 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 2) Ultra-calm sculpted topbar */
+[data-theme="light"] .topbar {
+  background: rgba(252, 250, 245, 0.86) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  border-bottom: 1px solid rgba(18, 38, 30, 0.08) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) inset, 0 4px 20px rgba(14, 26, 21, 0.04) !important;
+}
+
+[data-theme="light"] .topbar .surah-trigger-btn,
+[data-theme="light"] .topbar .top-page-stepper,
+[data-theme="light"] .topbar .view-mode-trigger,
+[data-theme="light"] .topbar .pill-toggle-btn,
+[data-theme="light"] .topbar .icon-btn,
+[data-theme="light"] .topbar .aa-settings-btn {
+  background: rgba(255, 255, 255, 0.62) !important;
+  border-color: rgba(18, 38, 30, 0.09) !important;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease !important;
+}
+
+[data-theme="light"] .topbar .surah-trigger-btn:hover,
+[data-theme="light"] .topbar .top-page-stepper:hover,
+[data-theme="light"] .topbar .view-mode-trigger:hover,
+[data-theme="light"] .topbar .pill-toggle-btn:hover,
+[data-theme="light"] .topbar .icon-btn:hover,
+[data-theme="light"] .topbar .aa-settings-btn:hover {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(168, 138, 72, 0.34) !important;
+}
+
+[data-theme="light"] .topbar-search-wrap input,
+[data-theme="light"] #globalSearchInput {
+  background: rgba(239, 234, 222, 0.68) !important;
+  border-color: rgba(18, 38, 30, 0.08) !important;
+}
+
+[data-theme="light"] .topbar-search-wrap input:focus,
+[data-theme="light"] #globalSearchInput:focus {
+  background: #ffffff !important;
+  border-color: rgba(168, 138, 72, 0.48) !important;
+  box-shadow: 0 0 0 3px rgba(196, 160, 74, 0.14) !important;
+}
+
+/* 3) Museum-grade open book split & authentic spine gutter crease */
+.herkul-split {
+  border-radius: 22px !important;
+  border: 1px solid rgba(168, 138, 74, 0.34) !important;
+  box-shadow:
+    0 28px 72px rgba(14, 24, 19, 0.12),
+    0 8px 22px rgba(14, 24, 19, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.72) inset !important;
+}
+
+@media (min-width: 861px) {
+  [data-theme="light"] .herkul-meal-col {
+    background:
+      linear-gradient(270deg, rgba(44, 34, 16, 0.055) 0%, rgba(253, 252, 249, 0) 34px),
+      #fdfcf8 !important;
+  }
+
+  [data-theme="light"] .herkul-mushaf-col {
+    background:
+      linear-gradient(90deg, rgba(44, 34, 16, 0.095) 0%, rgba(246, 239, 222, 0.42) 18px, rgba(252, 249, 241, 0) 48px),
+      linear-gradient(105deg, #f5eedb 0%, #fcf8ee 7%, #fdfbf4 93%, #f4eddb 100%) !important;
+    border-left: 1px solid rgba(168, 138, 74, 0.28) !important;
+  }
+}
+
+/* 4) Subtle geometric gold corner brackets on printed Mushaf frame */
+[data-theme="light"] .mushaf-page-frame {
+  border: 1px solid rgba(176, 144, 76, 0.42) !important;
+  outline: 1px solid rgba(176, 144, 76, 0.18) !important;
+  outline-offset: -5px !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6) inset !important;
+  background-image:
+    linear-gradient(#b89242, #b89242), linear-gradient(#b89242, #b89242),
+    linear-gradient(#b89242, #b89242), linear-gradient(#b89242, #b89242),
+    linear-gradient(#b89242, #b89242), linear-gradient(#b89242, #b89242),
+    linear-gradient(#b89242, #b89242), linear-gradient(#b89242, #b89242);
+  background-repeat: no-repeat;
+  background-size:
+    16px 2px, 2px 16px,
+    16px 2px, 2px 16px,
+    16px 2px, 2px 16px,
+    16px 2px, 2px 16px;
+  background-position:
+    top 4px left 4px, top 4px left 4px,
+    top 4px right 4px, top 4px right 4px,
+    bottom 4px left 4px, bottom 4px left 4px,
+    bottom 4px right 4px, bottom 4px right 4px;
+}
+
+/* 5) Classical surah cartouche inside Mushaf header */
+[data-theme="light"] .mushaf-page-header {
+  align-items: center !important;
+  gap: 10px !important;
+  border-bottom: 1px solid rgba(176, 144, 76, 0.28) !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 14px !important;
+}
+
+[data-theme="light"] .mushaf-page-header > span:first-child,
+[data-theme="light"] .mushaf-page-header > span:last-child {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: rgba(20, 48, 36, 0.62) !important;
+}
+
+[data-theme="light"] .mushaf-header-ar {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 16px 4px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(13, 36, 28, 0.055), rgba(196, 160, 74, 0.11)) !important;
+  border: 1px solid rgba(176, 144, 76, 0.36) !important;
+  color: #0d3225 !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset !important;
+}
+
+/* Refined page number medallion at footer */
+[data-theme="light"] .mushaf-page-num-medallion {
+  background: linear-gradient(180deg, #faf5e8, #efe4c6) !important;
+  border: 1px solid rgba(176, 144, 76, 0.48) !important;
+  color: #0d2e22 !important;
+  box-shadow: 0 2px 6px rgba(13, 36, 28, 0.08) !important;
+}
+
+/* 6) Editorial Meal column rhythm */
+[data-theme="light"] .herkul-meal-title {
+  font-size: 1.48rem !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+}
+
+[data-theme="light"] .herkul-meal-verse {
+  transition: background 180ms ease, box-shadow 180ms ease !important;
+}
+
+[data-theme="light"] .herkul-meal-verse:hover {
+  background: rgba(13, 36, 28, 0.03) !important;
+}
+
+[data-theme="light"] .herkul-meal-text {
+  color: #1f2b25 !important;
+  font-feature-settings: "kern" 1, "liga" 1 !important;
+}
+
+/* 7) Precision audio player typography & subtle sheen */
+.audio-player {
+  box-shadow:
+    0 24px 64px rgba(4, 14, 10, 0.44),
+    0 1px 0 rgba(255, 245, 210, 0.18) inset,
+    0 0 0 1px rgba(226, 190, 103, 0.12) !important;
+}
+
+.audio-player .player-time,
+.audio-player .player-volume-pct,
+.audio-player .player-speed-btn {
+  font-variant-numeric: tabular-nums !important;
+}
+
+.audio-player .player-play-btn {
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease !important;
+}
+
+.audio-player .player-play-btn:hover {
+  box-shadow: 0 8px 24px rgba(226, 190, 103, 0.46) !important;
+}
+
+
 
 
 
