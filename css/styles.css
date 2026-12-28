@@ -13305,6 +13305,59 @@ html.tv-mode .ayah-translation {
   line-height: 1.38;
 }
 
+.tv-spot-tafsir {
+  width: min(1180px, 94%);
+  max-height: 30vh;
+  overflow-y: auto;
+  padding: 16px 22px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-border, rgba(214, 178, 103, 0.32));
+  background: color-mix(in srgb, var(--bg-page) 64%, transparent);
+  text-align: left;
+  flex-shrink: 0;
+  overscroll-behavior: contain;
+}
+
+.tv-spot-tafsir.hidden {
+  display: none !important;
+}
+
+.tv-spot-tafsir-head {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold, #c9a14e);
+  margin-bottom: 8px;
+}
+
+.tv-spot-tafsir-body {
+  font-size: calc(clamp(0.96rem, 1.18vw, 1.22rem) * var(--tv-scale));
+  line-height: 1.62;
+  color: var(--ink-secondary, var(--ink-primary));
+}
+
+.tv-spot-tafsir-body .tafsir-para {
+  margin: 0 0 10px;
+}
+
+.tv-spot-tafsir-body .tafsir-para:last-child {
+  margin-bottom: 0;
+}
+
+.tv-spot-tafsir-body .tafsir-para-ar {
+  font-family: var(--font-arabic, 'Scheherazade New', serif);
+  font-size: 1.35em;
+  line-height: 2.0;
+  text-align: right;
+  direction: rtl;
+}
+
+.tv-spot-tafsir-body.is-rtl {
+  text-align: right;
+  direction: rtl;
+}
+
 @media (max-width: 900px) {
   .tv-spot-topbar {
     grid-template-columns: 1fr;

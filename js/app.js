@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229j';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229k';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229j';
+} from './data.js?v=20261229k';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,12 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229j';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229j';
-import { HafizlikController } from './hafizlik.js?v=20261229j';
-import { ClipStudio } from './clip.js?v=20261229j';
-import { MealAudioController } from './mealAudio.js?v=20261229j';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229j';
+} from './api.js?v=20261229k';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229k';
+import { HafizlikController } from './hafizlik.js?v=20261229k';
+import { ClipStudio } from './clip.js?v=20261229k';
+import { MealAudioController } from './mealAudio.js?v=20261229k';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229k';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229j';
+} from './tafsir.js?v=20261229k';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229j';
+} from './audioCompare.js?v=20261229k';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229j';
+} from './hafizTools.js?v=20261229k';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6357,6 +6357,14 @@ function initMobileMoreAndTvMode() {
   const tvZoomIn = document.getElementById('tvHudZoomInBtn');
   const tvReciterSel = document.getElementById('tvHudReciterSelect');
   const tvMealSel = document.getElementById('tvHudMealSelect');
+  const tvTafsirSel = document.getElementById('tvHudTafsirSelect');
+  const tvSpotTafsirBox = document.getElementById('tvSpotTafsirBox');
+  const tvSpotTafsirHead = document.getElementById('tvSpotTafsirHead');
+  const tvSpotTafsirBody = document.getElementById('tvSpotTafsirBody');
+
+  let tvTafsirId = ''; // '' = hidden | tafsir source id
+  let lastTvTafsirKey = '';
+  let tvTafsirReqId = 0;
 
   const populateTvSelects = () => {
     if (tvReciterSel) {
@@ -6375,6 +6383,49 @@ function initMobileMoreAndTvMode() {
         ).join('');
       }
       tvMealSel.value = state.prefs.translationId || meals[0]?.id || 'tr.yildirim';
+    }
+    if (tvTafsirSel) {
+      if (!tvTafsirSel.options.length) {
+        tvTafsirSel.innerHTML = [
+          `<option value="">Tefsir: Kapalı</option>`,
+          ...TAFSIR_SOURCES.map(
+            (t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.shortName)}</option>`
+          )
+        ].join('');
+      }
+      tvTafsirSel.value = tvTafsirId;
+    }
+  };
+
+  const renderTvTafsir = async (surahNum, ayahNum, force = false) => {
+    if (!tvSpotTafsirBox || !tvSpotTafsirBody || !tvSpotTafsirHead) return;
+    if (!tvTafsirId) {
+      tvSpotTafsirBox.classList.add('hidden');
+      lastTvTafsirKey = '';
+      return;
+    }
+    const key = `${tvTafsirId}:${surahNum}:${ayahNum}`;
+    if (!force && key === lastTvTafsirKey) return;
+    lastTvTafsirKey = key;
+
+    const src = getTafsirSource(tvTafsirId);
+    const reqId = ++tvTafsirReqId;
+    tvSpotTafsirBox.classList.remove('hidden');
+    tvSpotTafsirHead.textContent = `${src.shortName} · ${surahNum}:${ayahNum}`;
+    tvSpotTafsirBody.classList.toggle('is-rtl', src.dir === 'rtl');
+    tvSpotTafsirBody.innerHTML = `<p class="tafsir-para">Tefsir yükleniyor...</p>`;
+
+    try {
+      const data = await fetchSurahTafsir(surahNum, tvTafsirId);
+      if (reqId !== tvTafsirReqId || !tvTafsirId) return;
+      const filtered = filterTafsirByAyah(data.paragraphs, ayahNum);
+      const label = filtered.matchedLabel ? ` · ${filtered.matchedLabel}` : '';
+      tvSpotTafsirHead.textContent = `${src.shortName}${label}`;
+      tvSpotTafsirBody.innerHTML = renderTafsirParagraphsHtml(filtered.paragraphs);
+      tvSpotTafsirBox.scrollTop = 0;
+    } catch {
+      if (reqId !== tvTafsirReqId) return;
+      tvSpotTafsirBody.innerHTML = `<p class="tafsir-para">Tefsir şu an yüklenemedi.</p>`;
     }
   };
 
@@ -6397,6 +6448,19 @@ function initMobileMoreAndTvMode() {
       dom.translationSelect.dispatchEvent(new Event('change', { bubbles: true }));
       setTimeout(renderTvSpotlight, 350);
     }
+  });
+
+  tvTafsirSel?.addEventListener('change', (e) => {
+    wakeTvHud();
+    tvTafsirId = e.target.value || '';
+    if (tvTafsirId) {
+      inspectorTafsirId = tvTafsirId;
+      if (tvLayout !== 'spotlight') applyTvLayout('spotlight');
+      const src = getTafsirSource(tvTafsirId);
+      showToast(`Tefsir: ${src.shortName}`);
+    }
+    lastTvTafsirKey = '';
+    renderTvSpotlight();
   });
 
   let wakeLock = null;
@@ -6514,6 +6578,8 @@ function initMobileMoreAndTvMode() {
     if (tvSpotMeal) {
       tvSpotMeal.textContent = mealText;
     }
+
+    renderTvTafsir(ayah.surahNumber || state.currentSurahNumber || 1, aNum);
   };
 
   const applyTvLayout = (layout) => {
