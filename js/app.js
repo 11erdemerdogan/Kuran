@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229o';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229p';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229o';
+} from './data.js?v=20261229p';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,12 +37,13 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229o';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229o';
-import { HafizlikController } from './hafizlik.js?v=20261229o';
-import { ClipStudio } from './clip.js?v=20261229o';
-import { MealAudioController } from './mealAudio.js?v=20261229o';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229o';
+} from './api.js?v=20261229p';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229p';
+import { HafizlikController } from './hafizlik.js?v=20261229p';
+import { ClipStudio } from './clip.js?v=20261229p';
+import { MealAudioController } from './mealAudio.js?v=20261229p';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229p';
+import { TvCastController } from './tvCast.js?v=20261229p';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +51,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229o';
+} from './tafsir.js?v=20261229p';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229o';
+} from './audioCompare.js?v=20261229p';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +69,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229o';
+} from './hafizTools.js?v=20261229p';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6793,6 +6794,105 @@ function initMobileMoreAndTvMode() {
     if (!document.fullscreenElement && document.documentElement.classList.contains('tv-mode')) {
       toggleTvMode(false);
     }
+  });
+
+  // --- Real TV Cast & Second-Screen Sync (Presentation API + BroadcastChannel) ---
+  const tvCastBtn = document.getElementById('tvHudCastBtn');
+  const tvCastLabel = document.getElementById('tvHudCastLabel');
+  let lastCastKey = '';
+  let applyingRemoteState = false;
+
+  const getCastSnapshot = () => ({
+    page: Math.max(1, Math.min(604, Number(state.currentPageNumber || 1))),
+    ayahIdx: Math.max(0, Number(tvSpotAyahIdx || 0)),
+    wordIdx: Number(state.okPosition?.wordIdx ?? -1),
+    reciterId: state.prefs.reciterId || RECITERS[0]?.id || '',
+    translationId: state.prefs.translationId || 'tr.yildirim',
+    tafsirId: tvTafsirId || '',
+    theme: state.prefs.theme || 'light',
+    layout: tvLayout || 'spotlight',
+    scale: tvScale || 1
+  });
+
+  const applyRemoteTvState = (snap) => {
+    if (!snap || !document.documentElement.classList.contains('tv-mode')) return;
+    applyingRemoteState = true;
+    try {
+      if (snap.theme && snap.theme !== state.prefs.theme && typeof applyTheme === 'function') {
+        applyTheme(snap.theme);
+      }
+      if (snap.layout && snap.layout !== tvLayout) {
+        applyTvLayout(snap.layout);
+      }
+      if (typeof snap.scale === 'number' && Math.abs(snap.scale - tvScale) > 0.01) {
+        applyTvScale(snap.scale);
+      }
+      if (snap.reciterId && snap.reciterId !== state.prefs.reciterId && typeof applyReciter === 'function') {
+        applyReciter(snap.reciterId, false);
+        if (tvReciterSel) tvReciterSel.value = snap.reciterId;
+      }
+      if (snap.translationId && snap.translationId !== state.prefs.translationId && dom.translationSelect) {
+        dom.translationSelect.value = snap.translationId;
+        dom.translationSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (typeof snap.tafsirId === 'string' && snap.tafsirId !== tvTafsirId) {
+        tvTafsirId = snap.tafsirId;
+        if (tvTafsirSel) tvTafsirSel.value = tvTafsirId;
+        lastTvTafsirKey = '';
+      }
+      if (snap.page && snap.page !== state.currentPageNumber) {
+        loadPage(snap.page, null, null, false);
+      }
+      if (Number.isFinite(snap.ayahIdx)) {
+        tvSpotAyahIdx = Math.max(0, snap.ayahIdx);
+      }
+      if (Number.isFinite(snap.wordIdx)) {
+        state.okPosition = { ayahIdx: tvSpotAyahIdx, wordIdx: snap.wordIdx };
+      }
+      renderTvSpotlight();
+    } finally {
+      applyingRemoteState = false;
+    }
+  };
+
+  const tvCast = new TvCastController({
+    onReceiveState: applyRemoteTvState,
+    onStatusChange: (isCasting) => {
+      tvCastBtn?.classList.toggle('is-casting', isCasting);
+      if (tvCastLabel) tvCastLabel.textContent = isCasting ? 'Yayınlanıyor' : 'Yayınla';
+    },
+    onToast: showToast
+  });
+
+  // Also listen to window postMessage from opener/controller popup
+  window.addEventListener('message', (evt) => {
+    if (evt.origin !== window.location.origin) return;
+    if (evt.data?.type === 'ufuk-tv-state' && evt.data.payload) {
+      applyRemoteTvState(evt.data.payload);
+    }
+  });
+
+  // Push live updates to cast receiver whenever anything changes
+  setInterval(() => {
+    if (applyingRemoteState || !tvCast.hasActiveCast) return;
+    const snap = getCastSnapshot();
+    const key = JSON.stringify(snap);
+    if (key !== lastCastKey) {
+      lastCastKey = key;
+      tvCast.broadcast(snap);
+    }
+  }, 260);
+
+  tvCastBtn?.addEventListener('click', () => {
+    wakeTvHud();
+    if (tvCast.hasActiveCast) {
+      tvCast.stopCast();
+      showToast('TV yayını durduruldu');
+      return;
+    }
+    const snap = getCastSnapshot();
+    lastCastKey = JSON.stringify(snap);
+    tvCast.startCast(snap.page, snap);
   });
 
   // Direct #tv or #tv/<page> route for Smart TV / Android TV / Chromecast Tab Casting

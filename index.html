@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261229o" />
+  <link rel="stylesheet" href="css/styles.css?v=20261229p" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -1668,6 +1668,14 @@
     <button type="button" class="tv-hud-btn tv-hud-rotate-btn" id="tvHudRotateBtn" aria-label="16:9 yatay TV ekranına döndür" title="TV için yatay (16:9) döndür">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="2" /><path d="M12 2v3M9 4l3 2 3-2" /></svg>
     </button>
+    <button type="button" class="tv-hud-pill-btn tv-hud-cast-btn" id="tvHudCastBtn" aria-label="TV'ye yayınla (sadece Kur'an ekranını gönder)" title="TV’ye Yayınla (Chromecast / 2. Ekran — telefonda kumanda, TV’de sadece Kur’an)">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
+        <line x1="2" y1="20" x2="2.01" y2="20"/>
+      </svg>
+      <span id="tvHudCastLabel">Yayınla</span>
+      <i class="tv-cast-dot" aria-hidden="true"></i>
+    </button>
     <button type="button" class="tv-hud-btn" id="tvHudLinkBtn" aria-label="TV tarayıcı bağlantısını kopyala" title="TV bağlantısını kopyala (TV tarayıcısında tam ekran #tv)">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
     </button>
@@ -1680,6 +1688,6 @@
     </button>
   </div>
 
-  <script type="module" src="js/app.js?v=20261229o"></script>
+  <script type="module" src="js/app.js?v=20261229p"></script>
 </body>
 </html>

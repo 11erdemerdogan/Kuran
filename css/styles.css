@@ -13751,6 +13751,36 @@ html.tv-mode.tv-rotate-landscape .tv-hud-rotate-btn {
   }
 }
 
+/* Dedicated TV Cast button inside #tvHudBar */
+.tv-hud-cast-btn {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #d1fae5;
+}
+
+.tv-hud-cast-btn:hover {
+  background: rgba(16, 185, 129, 0.26);
+}
+
+.tv-cast-dot {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+.tv-hud-cast-btn.is-casting {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #34d399;
+  color: #ecfdf5;
+}
+
+.tv-hud-cast-btn.is-casting .tv-cast-dot {
+  display: inline-block;
+}
+
 
 
 
