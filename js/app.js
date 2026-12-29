@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229s';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229t';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,22 +28,21 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229s';
+} from './data.js?v=20261229t';
 import {
   fetchSurah,
   fetchMushafPage,
   searchMealText,
   isPageCached,
-  fetchSingleAyahTranslation,
-  detectCountryCode,
-  getCachedCountryCode
-} from './api.js?v=20261229s';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229s';
-import { HafizlikController } from './hafizlik.js?v=20261229s';
-import { ClipStudio } from './clip.js?v=20261229s';
-import { MealAudioController } from './mealAudio.js?v=20261229s';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229s';
-import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229s';
+  fetchSingleAyahTranslation
+} from './api.js?v=20261229t';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229t';
+import { HafizlikController } from './hafizlik.js?v=20261229t';
+import { ClipStudio } from './clip.js?v=20261229t';
+import { MealAudioController } from './mealAudio.js?v=20261229t';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229t';
+import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229t';
+import { initUfukExtras } from './ufukExtras.js?v=20261229t';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -51,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229s';
+} from './tafsir.js?v=20261229t';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229s';
+} from './audioCompare.js?v=20261229t';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -69,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229s';
+} from './hafizTools.js?v=20261229t';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -6827,6 +6826,7 @@ function initMobileMoreAndTvMode() {
 
   const getCastSnapshot = () => ({
     page: Math.max(1, Math.min(604, Number(state.currentPageNumber || 1))),
+    surahNumber: Number(state.currentSurahNumber || 1),
     ayahIdx: Math.max(0, Number(tvSpotAyahIdx || 0)),
     wordIdx: Number(state.okPosition?.wordIdx ?? -1),
     reciterId: state.prefs.reciterId || RECITERS[0]?.id || '',
@@ -6838,7 +6838,13 @@ function initMobileMoreAndTvMode() {
   });
 
   const applyRemoteTvState = (snap) => {
-    if (!snap || !document.documentElement.classList.contains('tv-mode')) return;
+    if (!snap) return;
+    const nowEl = document.getElementById('tvRemoteNowPlaying');
+    if (nowEl && snap.page) {
+      const sMeta = getSurahMeta(snap.surahNumber || state.currentSurahNumber || 1);
+      nowEl.textContent = `TV’de: Sayfa ${snap.page} · ${sMeta?.tr || ''} · Ayet ${(Number(snap.ayahIdx) || 0) + 1}`;
+    }
+    if (!document.documentElement.classList.contains('tv-mode')) return;
     applyingRemoteState = true;
     try {
       if (snap.theme && snap.theme !== state.prefs.theme && typeof applyTheme === 'function') {
@@ -7181,3 +7187,7 @@ function initMobileMoreAndTvMode() {
 init();
 initSupportModal();
 initMobileMoreAndTvMode();
+initUfukExtras({
+  getCurrentPage: () => state.currentPageNumber || 1,
+  onToast: showToast
+});

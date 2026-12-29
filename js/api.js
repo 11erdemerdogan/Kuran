@@ -11,7 +11,7 @@ import {
   tokenizeArabicWords,
   computeArabicWordWeight,
   normalizeTurkishMushafArabic
-} from './data.js?v=20261229s';
+} from './data.js?v=20261229t';
 
 const API_BASE = 'https://api.alquran.cloud/v1';
 const QURANCDN_AUDIO_API = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -888,57 +888,5 @@ export async function fetchHfSurahWordTimings(reciter, surahNumber, signal) {
     hfWordTimingCache.set(cacheKey, null);
     return null;
   }
-}
-
-const COUNTRY_CACHE_KEY = 'kuran_country_code_v1';
-const COUNTRY_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-
-export function getCachedCountryCode() {
-  try {
-    const raw = sessionStorage.getItem(COUNTRY_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.code !== 'string' || !parsed.ts) return null;
-    if (Date.now() - parsed.ts > COUNTRY_CACHE_TTL_MS) return null;
-    return parsed.code.toUpperCase();
-  } catch {
-    return null;
-  }
-}
-
-/**
- * IP-based ISO 3166-1 alpha-2 country code detection (no API key, CORS-open).
- * Primary: api.country.is · Fallback: ipwho.is.
- * Cached in sessionStorage for 6 hours.
- */
-export async function detectCountryCode() {
-  const cached = getCachedCountryCode();
-  if (cached) return cached;
-
-  const endpoints = [
-    { url: 'https://api.country.is/', field: 'country' },
-    { url: 'https://ipwho.is/?fields=country_code', field: 'country_code' }
-  ];
-
-  for (const ep of endpoints) {
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 3000);
-    try {
-      const res = await fetch(ep.url, { signal: ac.signal, cache: 'no-store' });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const data = await res.json();
-      const rawCode = String(data?.[ep.field] || '').trim().toUpperCase();
-      if (/^[A-Z]{2}$/.test(rawCode)) {
-        try {
-          sessionStorage.setItem(COUNTRY_CACHE_KEY, JSON.stringify({ code: rawCode, ts: Date.now() }));
-        } catch {}
-        return rawCode;
-      }
-    } catch {
-      clearTimeout(timer);
-    }
-  }
-  return null;
 }
 
