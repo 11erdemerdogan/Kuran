@@ -141,7 +141,20 @@ export class TvCastController {
       }
     }
 
-    // 2. Dedicated Second-Screen / Extended Display Window (works on Mac/PC/HDMI/AirPlay Display)
+    // 2. iOS (iPhone / iPad): Apple restricts ALL iOS browsers (incl. Chrome/Edge) from using
+    //    PresentationRequest / native Chromecast / AirPlay custom web receivers.
+    //    Do NOT open a confusing popup tab on the phone; copy the clean #tv URL directly.
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      try {
+        await navigator.clipboard?.writeText(url);
+      } catch {}
+      this.onToast?.('iPhone tarayıcıları TV’ye ayrı ekran gönderemiyor. TV bağlantısı (#tv) kopyalandı — TV tarayıcısında açın.');
+      return { mode: 'ios-copy', ok: false, url };
+    }
+
+    // 3. Dedicated Second-Screen / Extended Display Window (works on Mac/PC/HDMI/AirPlay Display)
     try {
       const win = window.open(
         url,
@@ -159,7 +172,7 @@ export class TvCastController {
       }
     } catch {}
 
-    // 3. Fallback: copy direct #tv link
+    // 4. Fallback: copy direct #tv link
     try {
       await navigator.clipboard?.writeText(url);
     } catch {}
