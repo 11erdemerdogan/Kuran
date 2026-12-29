@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261229q" />
+  <link rel="stylesheet" href="css/styles.css?v=20261229r" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -1618,7 +1618,13 @@
       <div class="tv-spot-prayer" id="tvSpotPrayer"></div>
     </header>
 
-    <div class="tv-spot-canvas">
+    <div class="tv-spot-canvas" id="tvSpotCanvas">
+      <button type="button" class="tv-spot-side-btn tv-spot-side-prev" id="tvSpotSidePrev" aria-label="Önceki ayet" title="Önceki ayet (←)">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button type="button" class="tv-spot-side-btn tv-spot-side-next" id="tvSpotSideNext" aria-label="Sonraki ayet" title="Sonraki ayet (→)">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
       <span class="tv-spot-corner tl" aria-hidden="true"></span>
       <span class="tv-spot-corner tr" aria-hidden="true"></span>
       <span class="tv-spot-corner bl" aria-hidden="true"></span>
@@ -1633,6 +1639,75 @@
       </div>
     </div>
   </section>
+
+  <!-- TV 4-Digit Pairing & iPhone Remote Modal -->
+  <div class="modal-overlay hidden" id="tvPairModal" role="dialog" aria-modal="true" aria-labelledby="tvPairModalTitle">
+    <div class="modal-card tv-pair-card">
+      <div class="tv-pair-head">
+        <div>
+          <h2 id="tvPairModalTitle">TV Bağlantısı &amp; Telefon Kumanda</h2>
+          <p>iPhone / telefonla TV’deki Kur’an ekranını canlı yönetin</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeTvPairModalBtn" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="tv-pair-tabs" role="tablist">
+        <button type="button" class="tv-pair-tab active" data-pair-tab="host" role="tab" aria-selected="true">Bu Ekran TV (Kod Göster)</button>
+        <button type="button" class="tv-pair-tab" data-pair-tab="remote" role="tab" aria-selected="false">Telefon Kumanda (Kod Gir)</button>
+      </div>
+
+      <div class="tv-pair-pane" id="tvPairHostPane">
+        <p class="tv-pair-hint">TV tarayıcısında <strong>11erdemerdogan.github.io/Kuran/#tv</strong> adresini açın. Aşağıdaki <strong>4 haneli kodu</strong> telefonunuza girin veya QR kodu kamerayla okutun:</p>
+        <div class="tv-pair-qr-row">
+          <div class="tv-pair-qr" id="tvPairQrBox" aria-label="QR kodu"></div>
+          <div class="tv-pair-code-wrap">
+            <span class="tv-pair-code-label">Eşleşme Kodu</span>
+            <strong class="tv-pair-code" id="tvPairCodeDisplay">----</strong>
+            <span class="tv-pair-status" id="tvPairHostStatus">Hazırlanıyor...</span>
+            <div class="tv-pair-btn-row">
+              <button type="button" class="tv-pair-action-btn" id="tvPairCopyLinkBtn">TV Linkini Kopyala</button>
+              <button type="button" class="tv-pair-action-btn ghost" id="tvPairCastNowBtn">2. Ekran / Cast</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tv-pair-pane hidden" id="tvPairRemotePane">
+        <p class="tv-pair-hint">TV ekranında görünen <strong>4 haneli kodu</strong> girip bağlanın; ardından telefonunuzu kumanda gibi kullanın:</p>
+        <div class="tv-pair-input-row">
+          <input type="text" id="tvPairCodeInput" class="tv-pair-input" inputmode="numeric" maxlength="4" placeholder="Ör: 4827" aria-label="4 haneli TV kodu" />
+          <button type="button" class="tv-pair-action-btn primary" id="tvPairJoinBtn">Bağlan</button>
+        </div>
+        <p class="tv-pair-status" id="tvPairRemoteStatus"></p>
+
+        <div class="tv-remote-deck hidden" id="tvRemoteDeck">
+          <div class="tv-remote-row">
+            <button type="button" class="tv-remote-btn" data-rcmd="prev-ayah">‹ Önceki Ayet</button>
+            <button type="button" class="tv-remote-btn primary" data-rcmd="toggle-play">▶ / ⏸ Oynat</button>
+            <button type="button" class="tv-remote-btn" data-rcmd="next-ayah">Sonraki Ayet ›</button>
+          </div>
+          <div class="tv-remote-row">
+            <button type="button" class="tv-remote-btn" data-rcmd="prev-page">« Önceki Sayfa</button>
+            <button type="button" class="tv-remote-btn" data-rcmd="toggle-layout">Kitap / Ayet Odak</button>
+            <button type="button" class="tv-remote-btn" data-rcmd="next-page">Sonraki Sayfa »</button>
+          </div>
+          <div class="tv-remote-row">
+            <button type="button" class="tv-remote-btn" data-rcmd="zoom-out">A− Küçült</button>
+            <button type="button" class="tv-remote-btn" data-rcmd="theme-cycle">Tema Değiştir</button>
+            <button type="button" class="tv-remote-btn" data-rcmd="zoom-in">A+ Büyüt</button>
+          </div>
+          <div class="tv-remote-selects">
+            <select id="tvRemoteReciterSel" class="clip-select" aria-label="TV Kari"></select>
+            <select id="tvRemoteMealSel" class="clip-select" aria-label="TV Meal"></select>
+            <select id="tvRemoteTafsirSel" class="clip-select" aria-label="TV Tefsir"></select>
+          </div>
+          <button type="button" class="tv-pair-action-btn ghost" id="tvRemoteDisconnectBtn" style="width:100%;margin-top:8px;">Bağlantıyı Kes</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- TV / Big Screen Mode Floating HUD (auto-hides after inactivity) -->
   <div class="tv-hud-bar hidden" id="tvHudBar" role="toolbar" aria-label="TV modu kontrolleri">
@@ -1668,12 +1743,12 @@
     <button type="button" class="tv-hud-btn tv-hud-rotate-btn" id="tvHudRotateBtn" aria-label="16:9 yatay TV ekranına döndür" title="TV için yatay (16:9) döndür">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="2" /><path d="M12 2v3M9 4l3 2 3-2" /></svg>
     </button>
-    <button type="button" class="tv-hud-pill-btn tv-hud-cast-btn" id="tvHudCastBtn" aria-label="TV'ye yayınla (sadece Kur'an ekranını gönder)" title="TV’ye Yayınla (Chromecast / 2. Ekran — telefonda kumanda, TV’de sadece Kur’an)">
+    <button type="button" class="tv-hud-pill-btn tv-hud-cast-btn" id="tvHudCastBtn" aria-label="TV bağlantısı ve telefon kumanda" title="TV’ye Yayınla / 4 Haneli Telefon Kumanda">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
         <line x1="2" y1="20" x2="2.01" y2="20"/>
       </svg>
-      <span id="tvHudCastLabel">Yayınla</span>
+      <span id="tvHudCastLabel">Yayınla / Kumanda</span>
       <i class="tv-cast-dot" aria-hidden="true"></i>
     </button>
     <button type="button" class="tv-hud-btn" id="tvHudLinkBtn" aria-label="TV tarayıcı bağlantısını kopyala" title="TV bağlantısını kopyala (TV tarayıcısında tam ekran #tv)">
@@ -1688,6 +1763,6 @@
     </button>
   </div>
 
-  <script type="module" src="js/app.js?v=20261229q"></script>
+  <script type="module" src="js/app.js?v=20261229r"></script>
 </body>
 </html>

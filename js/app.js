@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229q';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229r';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229q';
+} from './data.js?v=20261229r';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,13 +37,13 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229q';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229q';
-import { HafizlikController } from './hafizlik.js?v=20261229q';
-import { ClipStudio } from './clip.js?v=20261229q';
-import { MealAudioController } from './mealAudio.js?v=20261229q';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229q';
-import { TvCastController } from './tvCast.js?v=20261229q';
+} from './api.js?v=20261229r';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229r';
+import { HafizlikController } from './hafizlik.js?v=20261229r';
+import { ClipStudio } from './clip.js?v=20261229r';
+import { MealAudioController } from './mealAudio.js?v=20261229r';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229r';
+import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229r';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -51,13 +51,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229q';
+} from './tafsir.js?v=20261229r';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229q';
+} from './audioCompare.js?v=20261229r';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -69,7 +69,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229q';
+} from './hafizTools.js?v=20261229r';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -5813,6 +5813,7 @@ function bindEvents() {
     }
 
     if (isTyping) return;
+    if (document.documentElement.classList.contains('tv-mode')) return;
 
     if ((e.key === 'h' || e.key === 'H') && hafizlik.enabled) {
       e.preventDefault();
@@ -6509,7 +6510,13 @@ function initMobileMoreAndTvMode() {
 
     // Follow active ok/playback ayah automatically if valid
     const preferredIdx = Number(state.okPosition?.ayahIdx);
-    if (Number.isFinite(preferredIdx) && preferredIdx >= 0 && preferredIdx < list.length && player?.isPlaying) {
+    if (
+      Number.isFinite(preferredIdx) &&
+      preferredIdx >= 0 &&
+      preferredIdx < list.length &&
+      player?.isPlaying &&
+      Date.now() > manualSpotHoldUntil
+    ) {
       tvSpotAyahIdx = preferredIdx;
     } else if (tvSpotAyahIdx >= list.length) {
       tvSpotAyahIdx = 0;
@@ -6635,27 +6642,43 @@ function initMobileMoreAndTvMode() {
     } catch {}
   };
 
-  const stepTv = (dir) => {
+  let manualSpotHoldUntil = 0;
+
+  const stepTv = async (dir) => {
     wakeTvHud();
     if (tvLayout === 'spotlight') {
+      manualSpotHoldUntil = Date.now() + 2600;
       const list = getPageAyahList();
       const nextIdx = tvSpotAyahIdx + dir;
       if (nextIdx >= 0 && nextIdx < list.length) {
         tvSpotAyahIdx = nextIdx;
         state.okPosition = { ayahIdx: nextIdx, wordIdx: 0 };
         renderTvSpotlight();
+        if (player?.isPlaying && typeof player.playIndex === 'function') {
+          try { player.playIndex(nextIdx, true); } catch {}
+        }
         return;
       }
-      // Cross page boundary
-      document.getElementById(dir > 0 ? 'nextNavBtn' : 'prevNavBtn')?.click();
-      setTimeout(() => {
-        const fresh = getPageAyahList();
-        tvSpotAyahIdx = dir > 0 ? 0 : Math.max(0, fresh.length - 1);
-        renderTvSpotlight();
-      }, 360);
+      // Cross page boundary cleanly with await (no fragile timeout!)
+      const curPage = Math.max(1, Math.min(604, Number(state.currentPageNumber || 1)));
+      const targetPage = Math.max(1, Math.min(604, curPage + dir));
+      if (targetPage === curPage) return;
+      try {
+        await loadPage(targetPage, null, null, false);
+      } catch {}
+      const fresh = getPageAyahList();
+      tvSpotAyahIdx = dir > 0 ? 0 : Math.max(0, fresh.length - 1);
+      state.okPosition = { ayahIdx: tvSpotAyahIdx, wordIdx: 0 };
+      renderTvSpotlight();
+      syncTvHud();
     } else {
-      document.getElementById(dir > 0 ? 'nextNavBtn' : 'prevNavBtn')?.click();
-      setTimeout(syncTvHud, 220);
+      const curPage = Math.max(1, Math.min(604, Number(state.currentPageNumber || 1)));
+      const targetPage = Math.max(1, Math.min(604, curPage + dir));
+      if (targetPage === curPage) return;
+      try {
+        await loadPage(targetPage, null, null, false);
+      } catch {}
+      syncTvHud();
     }
   };
 
@@ -6855,13 +6878,249 @@ function initMobileMoreAndTvMode() {
     }
   };
 
+  // Side chevron buttons & touch swipe on TV Spotlight canvas
+  document.getElementById('tvSpotSidePrev')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stepTv(-1);
+  });
+  document.getElementById('tvSpotSideNext')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stepTv(1);
+  });
+  const tvSpotCanvasEl = document.getElementById('tvSpotCanvas');
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  tvSpotCanvasEl?.addEventListener('touchstart', (e) => {
+    const t = e.touches?.[0];
+    if (!t) return;
+    swipeStartX = t.clientX;
+    swipeStartY = t.clientY;
+  }, { passive: true });
+  tvSpotCanvasEl?.addEventListener('touchend', (e) => {
+    const t = e.changedTouches?.[0];
+    if (!t || !swipeStartX) return;
+    const dx = t.clientX - swipeStartX;
+    const dy = t.clientY - swipeStartY;
+    swipeStartX = 0;
+    if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      stepTv(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // Handle remote commands sent from iPhone / phone controller
+  const handleRemoteCommand = (cmd, payload = {}) => {
+    if (!cmd) return;
+    if (cmd === 'prev-ayah') {
+      stepTv(-1);
+    } else if (cmd === 'next-ayah') {
+      stepTv(1);
+    } else if (cmd === 'prev-page') {
+      const p = Math.max(1, (state.currentPageNumber || 1) - 1);
+      loadPage(p, null, null, false).then(() => {
+        tvSpotAyahIdx = 0;
+        renderTvSpotlight();
+      });
+    } else if (cmd === 'next-page') {
+      const p = Math.min(604, (state.currentPageNumber || 1) + 1);
+      loadPage(p, null, null, false).then(() => {
+        tvSpotAyahIdx = 0;
+        renderTvSpotlight();
+      });
+    } else if (cmd === 'toggle-play') {
+      player?.togglePlayPause?.();
+      setTimeout(syncTvHud, 120);
+    } else if (cmd === 'toggle-layout') {
+      applyTvLayout(tvLayout === 'spotlight' ? 'book' : 'spotlight');
+    } else if (cmd === 'zoom-in') {
+      applyTvScale(tvScale + 0.1);
+    } else if (cmd === 'zoom-out') {
+      applyTvScale(tvScale - 0.1);
+    } else if (cmd === 'theme-cycle') {
+      document.getElementById('themeCycleBtn')?.click();
+    } else if (cmd === 'set-reciter' && payload.id && typeof applyReciter === 'function') {
+      applyReciter(payload.id, true);
+      if (tvReciterSel) tvReciterSel.value = payload.id;
+      renderTvSpotlight();
+    } else if (cmd === 'set-meal' && payload.id && dom.translationSelect) {
+      dom.translationSelect.value = payload.id;
+      dom.translationSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      if (tvMealSel) tvMealSel.value = payload.id;
+      setTimeout(renderTvSpotlight, 350);
+    } else if (cmd === 'set-tafsir') {
+      tvTafsirId = payload.id || '';
+      if (tvTafsirSel) tvTafsirSel.value = tvTafsirId;
+      lastTvTafsirKey = '';
+      if (tvTafsirId && tvLayout !== 'spotlight') applyTvLayout('spotlight');
+      renderTvSpotlight();
+    }
+  };
+
+  // --- 4-Digit Pairing Modal Elements ---
+  const pairModal = document.getElementById('tvPairModal');
+  const closePairBtn = document.getElementById('closeTvPairModalBtn');
+  const pairHostPane = document.getElementById('tvPairHostPane');
+  const pairRemotePane = document.getElementById('tvPairRemotePane');
+  const pairCodeDisplay = document.getElementById('tvPairCodeDisplay');
+  const pairQrBox = document.getElementById('tvPairQrBox');
+  const pairHostStatus = document.getElementById('tvPairHostStatus');
+  const pairCopyBtn = document.getElementById('tvPairCopyLinkBtn');
+  const pairCastNowBtn = document.getElementById('tvPairCastNowBtn');
+  const pairCodeInput = document.getElementById('tvPairCodeInput');
+  const pairJoinBtn = document.getElementById('tvPairJoinBtn');
+  const pairRemoteStatus = document.getElementById('tvPairRemoteStatus');
+  const remoteDeck = document.getElementById('tvRemoteDeck');
+  const remoteReciterSel = document.getElementById('tvRemoteReciterSel');
+  const remoteMealSel = document.getElementById('tvRemoteMealSel');
+  const remoteTafsirSel = document.getElementById('tvRemoteTafsirSel');
+  const remoteDisconnectBtn = document.getElementById('tvRemoteDisconnectBtn');
+
+  const populateRemoteSelects = () => {
+    if (remoteReciterSel && !remoteReciterSel.options.length) {
+      remoteReciterSel.innerHTML = RECITERS.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
+      remoteReciterSel.value = state.prefs.reciterId || RECITERS[0]?.id || '';
+    }
+    if (remoteMealSel && !remoteMealSel.options.length) {
+      const meals = getAvailableTranslations();
+      remoteMealSel.innerHTML = meals.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name.replace(/\s*\(Varsayılan\)\s*/i, ''))}</option>`).join('');
+      remoteMealSel.value = state.prefs.translationId || meals[0]?.id || 'tr.yildirim';
+    }
+    if (remoteTafsirSel && !remoteTafsirSel.options.length) {
+      remoteTafsirSel.innerHTML = [
+        `<option value="">Tefsir: Kapalı</option>`,
+        ...TAFSIR_SOURCES.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.shortName)}</option>`)
+      ].join('');
+      remoteTafsirSel.value = tvTafsirId || '';
+    }
+  };
+
   const tvCast = new TvCastController({
     onReceiveState: applyRemoteTvState,
-    onStatusChange: (isCasting) => {
-      tvCastBtn?.classList.toggle('is-casting', isCasting);
-      if (tvCastLabel) tvCastLabel.textContent = isCasting ? 'Yayınlanıyor' : 'Yayınla';
+    onReceiveCommand: handleRemoteCommand,
+    onStatusChange: (status) => {
+      const active = Boolean(status?.active);
+      tvCastBtn?.classList.toggle('is-casting', active);
+      if (tvCastLabel) {
+        tvCastLabel.textContent = status?.pairCode
+          ? `TV: ${status.pairCode}`
+          : active
+            ? 'Yayınlanıyor'
+            : 'Yayınla / Kumanda';
+      }
+      if (pairHostStatus && status?.pairRole === 'tv') {
+        pairHostStatus.textContent = status.remotePeerSeen
+          ? 'Telefon bağlandı — canlı kontrol aktif'
+          : status.pairConnected
+            ? 'Kod hazır — telefondan girin veya QR okutun'
+            : 'Bağlantı kesildi';
+      }
+      if (pairRemoteStatus && status?.pairRole === 'remote') {
+        pairRemoteStatus.textContent = status.pairConnected
+          ? `TV (${status.pairCode}) ile eşleşti — kumanda hazır`
+          : 'Bağlantı kesildi';
+      }
     },
     onToast: showToast
+  });
+
+  const switchPairTab = async (tab) => {
+    const isHost = tab === 'host';
+    pairModal?.querySelectorAll('[data-pair-tab]').forEach((b) => {
+      const active = b.dataset.pairTab === tab;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    pairHostPane?.classList.toggle('hidden', !isHost);
+    pairRemotePane?.classList.toggle('hidden', isHost);
+    populateRemoteSelects();
+
+    if (isHost) {
+      if (pairHostStatus) pairHostStatus.textContent = '4 haneli kod hazırlanıyor...';
+      try {
+        const code = await tvCast.hostTvPair(tvCast.pairRole === 'tv' ? tvCast.pairCode : '');
+        if (pairCodeDisplay) pairCodeDisplay.textContent = code;
+        const remoteUrl = tvCast.buildRemoteUrl(code);
+        if (pairQrBox) {
+          const svg = await renderQrSvg(remoteUrl, 4);
+          pairQrBox.innerHTML = svg || `<span style="font-size:11px;color:#333;text-align:center;">${escapeHtml(code)}</span>`;
+        }
+        if (pairHostStatus) pairHostStatus.textContent = 'Kod hazır — telefondan girin veya QR okutun';
+      } catch {
+        if (pairHostStatus) pairHostStatus.textContent = 'Bağlantı kurulamadı. İnternetinizi kontrol edin.';
+      }
+    }
+  };
+
+  const openPairModal = (defaultTab) => {
+    if (!pairModal) return;
+    pairModal.classList.remove('hidden');
+    const ua = navigator.userAgent || '';
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(ua);
+    switchPairTab(defaultTab || (isMobile ? 'remote' : 'host'));
+  };
+
+  pairModal?.querySelectorAll('[data-pair-tab]').forEach((b) => {
+    b.addEventListener('click', () => switchPairTab(b.dataset.pairTab));
+  });
+  closePairBtn?.addEventListener('click', () => pairModal?.classList.add('hidden'));
+  pairModal?.addEventListener('click', (e) => {
+    if (e.target === pairModal) pairModal.classList.add('hidden');
+  });
+
+  pairCopyBtn?.addEventListener('click', () => {
+    const p = Math.max(1, Math.min(604, Number(state.currentPageNumber || 1)));
+    const url = tvCast.buildTvUrl(p);
+    navigator.clipboard?.writeText(url).then(() => {
+      showToast('TV linki kopyalandı (#tv)');
+    }).catch(() => showToast(url));
+  });
+
+  pairCastNowBtn?.addEventListener('click', () => {
+    const snap = getCastSnapshot();
+    lastCastKey = JSON.stringify(snap);
+    tvCast.startPresentationOrPopup(snap.page, snap);
+  });
+
+  const joinRemoteCode = async (rawCode) => {
+    const code = String(rawCode || '').replace(/\D/g, '').slice(0, 4);
+    if (code.length !== 4) {
+      if (pairRemoteStatus) pairRemoteStatus.textContent = 'Lütfen 4 haneli kodu eksiksiz girin.';
+      return;
+    }
+    if (pairRemoteStatus) pairRemoteStatus.textContent = `${code} kodlu TV’ye bağlanıyor...`;
+    try {
+      await tvCast.joinAsRemote(code);
+      remoteDeck?.classList.remove('hidden');
+      populateRemoteSelects();
+      if (pairRemoteStatus) pairRemoteStatus.textContent = `TV (${code}) ile eşleşti — kumanda hazır`;
+      showToast(`TV (${code}) ile eşleşti`);
+    } catch {
+      if (pairRemoteStatus) pairRemoteStatus.textContent = 'TV’ye bağlanılamadı. Kodu kontrol edin.';
+    }
+  };
+
+  pairJoinBtn?.addEventListener('click', () => joinRemoteCode(pairCodeInput?.value));
+  pairCodeInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') joinRemoteCode(pairCodeInput.value);
+  });
+  remoteDisconnectBtn?.addEventListener('click', () => {
+    tvCast.disconnectPair(true);
+    remoteDeck?.classList.add('hidden');
+    if (pairRemoteStatus) pairRemoteStatus.textContent = 'Bağlantı kesildi.';
+  });
+
+  pairModal?.querySelectorAll('[data-rcmd]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tvCast.sendCommand(btn.dataset.rcmd);
+    });
+  });
+  remoteReciterSel?.addEventListener('change', (e) => {
+    tvCast.sendCommand('set-reciter', { id: e.target.value });
+  });
+  remoteMealSel?.addEventListener('change', (e) => {
+    tvCast.sendCommand('set-meal', { id: e.target.value });
+  });
+  remoteTafsirSel?.addEventListener('change', (e) => {
+    tvCast.sendCommand('set-tafsir', { id: e.target.value });
   });
 
   // Also listen to window postMessage from opener/controller popup
@@ -6874,7 +7133,7 @@ function initMobileMoreAndTvMode() {
 
   // Push live updates to cast receiver whenever anything changes
   setInterval(() => {
-    if (applyingRemoteState || !tvCast.hasActiveCast) return;
+    if (applyingRemoteState || !tvCast.hasActiveCast || tvCast.pairRole === 'remote') return;
     const snap = getCastSnapshot();
     const key = JSON.stringify(snap);
     if (key !== lastCastKey) {
@@ -6885,19 +7144,22 @@ function initMobileMoreAndTvMode() {
 
   tvCastBtn?.addEventListener('click', () => {
     wakeTvHud();
-    if (tvCast.hasActiveCast) {
-      tvCast.stopCast();
-      showToast('TV yayını durduruldu');
-      return;
-    }
-    const snap = getCastSnapshot();
-    lastCastKey = JSON.stringify(snap);
-    tvCast.startCast(snap.page, snap);
+    openPairModal();
   });
 
-  // Direct #tv or #tv/<page> route for Smart TV / Android TV / Chromecast Tab Casting
+  // Direct #tv/<page> (TV receiver) and #remote/<code> (iPhone QR remote) routes
   const checkTvHashRoute = () => {
-    const m = String(window.location.hash || '').match(/^#\/?tv(?:\/(\d{1,3}))?/i);
+    const h = String(window.location.hash || '');
+    const rm = h.match(/^#\/?remote\/(\d{4})/i);
+    if (rm) {
+      const code = rm[1];
+      document.getElementById('landingScreen')?.classList.add('hidden');
+      openPairModal('remote');
+      if (pairCodeInput) pairCodeInput.value = code;
+      setTimeout(() => joinRemoteCode(code), 350);
+      return;
+    }
+    const m = h.match(/^#\/?tv(?:\/(\d{1,3}))?/i);
     if (!m) return;
     const targetPage = m[1] ? Math.max(1, Math.min(604, Number(m[1]))) : null;
     document.getElementById('landingScreen')?.classList.add('hidden');
@@ -6906,6 +7168,10 @@ function initMobileMoreAndTvMode() {
     }
     setTimeout(() => {
       toggleTvMode(true);
+      // Auto-host a 4-digit pairing code quietly when opened on TV via #tv
+      if (!tvCast.pairCode) {
+        tvCast.hostTvPair().catch(() => {});
+      }
     }, 350);
   };
   window.addEventListener('hashchange', checkTvHashRoute);
