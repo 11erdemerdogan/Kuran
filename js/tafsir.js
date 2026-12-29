@@ -20,32 +20,6 @@ export const TAFSIR_SOURCES = [
     ]
   },
   {
-    id: 'saadi-tr',
-    name: 'Sa‘dî Tefsiri (Türkçe · Teysîru’l-Kerîm)',
-    shortName: 'Sa‘dî (TR)',
-    bookTitle: 'Teysîru’l-Kerîmi’r-Rahmân',
-    publisher: 'Tafsir API / QUL',
-    lang: 'tr',
-    dir: 'ltr',
-    format: 'json-surah',
-    urls: (surah) => [
-      `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/turkish-tafsir-as-saadi-turkish/${surah}.json`
-    ]
-  },
-  {
-    id: 'mukhtasar-tr',
-    name: 'el-Muhtasar Tefsiri (Türkçe · Özet)',
-    shortName: 'el-Muhtasar (TR)',
-    bookTitle: 'Kur’ân-ı Kerîm’in Muhtasar Tefsiri',
-    publisher: 'Tafsir API / QUL',
-    lang: 'tr',
-    dir: 'ltr',
-    format: 'json-surah',
-    urls: (surah) => [
-      `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/turkish-mokhtasar/${surah}.json`
-    ]
-  },
-  {
     id: 'ibn-kathir-en',
     name: 'İbn Kesîr Tefsiri (İngilizce · Tam Metin)',
     shortName: 'İbn Kesîr (EN)',
