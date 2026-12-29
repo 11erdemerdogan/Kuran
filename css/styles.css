@@ -13822,6 +13822,10 @@ html.tv-mode.tv-rotate-landscape .tv-hud-rotate-btn {
 }
 
 /* 4-Digit TV Pairing & iPhone Remote Modal */
+#tvPairModal {
+  z-index: 1600 !important;
+}
+
 .tv-pair-card {
   width: min(520px, calc(100vw - 24px)) !important;
   max-height: 90dvh !important;

@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229r';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229s';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,7 +28,7 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229r';
+} from './data.js?v=20261229s';
 import {
   fetchSurah,
   fetchMushafPage,
@@ -37,13 +37,13 @@ import {
   fetchSingleAyahTranslation,
   detectCountryCode,
   getCachedCountryCode
-} from './api.js?v=20261229r';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229r';
-import { HafizlikController } from './hafizlik.js?v=20261229r';
-import { ClipStudio } from './clip.js?v=20261229r';
-import { MealAudioController } from './mealAudio.js?v=20261229r';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229r';
-import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229r';
+} from './api.js?v=20261229s';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229s';
+import { HafizlikController } from './hafizlik.js?v=20261229s';
+import { ClipStudio } from './clip.js?v=20261229s';
+import { MealAudioController } from './mealAudio.js?v=20261229s';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229s';
+import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229s';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -51,13 +51,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229r';
+} from './tafsir.js?v=20261229s';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229r';
+} from './audioCompare.js?v=20261229s';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -69,7 +69,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229r';
+} from './hafizTools.js?v=20261229s';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
