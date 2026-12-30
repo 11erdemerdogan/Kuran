@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261230a';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261230b';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,21 +28,21 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261230a';
+} from './data.js?v=20261230b';
 import {
   fetchSurah,
   fetchMushafPage,
   searchMealText,
   isPageCached,
   fetchSingleAyahTranslation
-} from './api.js?v=20261230a';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261230a';
-import { HafizlikController } from './hafizlik.js?v=20261230a';
-import { ClipStudio } from './clip.js?v=20261230a';
-import { MealAudioController } from './mealAudio.js?v=20261230a';
-import { PrayerTimesController } from './prayerTimes.js?v=20261230a';
-import { TvCastController, renderQrSvg } from './tvCast.js?v=20261230a';
-import { initUfukExtras } from './ufukExtras.js?v=20261230a';
+} from './api.js?v=20261230b';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261230b';
+import { HafizlikController } from './hafizlik.js?v=20261230b';
+import { ClipStudio } from './clip.js?v=20261230b';
+import { MealAudioController } from './mealAudio.js?v=20261230b';
+import { PrayerTimesController } from './prayerTimes.js?v=20261230b';
+import { TvCastController, renderQrSvg } from './tvCast.js?v=20261230b';
+import { initUfukExtras } from './ufukExtras.js?v=20261230b';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261230a';
+} from './tafsir.js?v=20261230b';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261230a';
+} from './audioCompare.js?v=20261230b';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261230a';
+} from './hafizTools.js?v=20261230b';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3850,7 +3850,7 @@ function buildInspectorShareData() {
   const arabic = String(ayah.arabicText || ayah.text || '').trim();
   const mealText = String(dom.inspectorMeal?.textContent || ayah.translation || '').trim();
   const mealSrc = String(dom.inspectorMealSrc?.textContent || '').trim();
-  const url = `${location.origin}${location.pathname}#page/${ayah.page || state.currentPageNumber}`;
+  const url = `${location.origin}${location.pathname}#page/${ayah.page || state.currentPageNumber}/${ayah.surahNumber}:${ayah.numberInSurah}`;
   const parts = [title];
   if (arabic) parts.push(arabic);
   if (mealText) parts.push(mealSrc ? `"${mealText}"\n— ${mealSrc}` : `"${mealText}"`);
@@ -4527,8 +4527,15 @@ function closeSettingsDrawer() {
 
 function parseRouteFromHash() {
   const hash = window.location.hash || '';
-  const pageMatch = hash.match(/^#page\/(\d{1,3})$/);
-  if (pageMatch) return { type: 'page', page: Number(pageMatch[1]) };
+  const pageMatch = hash.match(/^#page\/(\d{1,3})(?:\/(\d{1,3})[:\/](\d{1,3}))?$/);
+  if (pageMatch) {
+    return {
+      type: 'page',
+      page: Number(pageMatch[1]),
+      surah: pageMatch[2] ? Number(pageMatch[2]) : null,
+      ayah: pageMatch[3] ? Number(pageMatch[3]) : null
+    };
+  }
 
   const surahMatch = hash.match(/^#surah\/(\d{1,3})(?:\/(\d{1,3}))?$/);
   if (surahMatch) {
@@ -4539,9 +4546,24 @@ function parseRouteFromHash() {
     };
   }
   if (isPageBasedMode(state.prefs.viewMode)) {
-    return { type: 'page', page: state.prefs.lastRead?.page || 1 };
+    return { type: 'page', page: state.prefs.lastRead?.page || 1, surah: null, ayah: null };
   }
   return { type: 'surah', surah: state.prefs.lastRead?.surah || 1, ayah: null };
+}
+
+function focusSharedAyahOnCurrentPage(surahNumber, ayahNumber) {
+  if (!surahNumber || !ayahNumber || !state.currentData?.ayahs?.length) return false;
+  const idx = state.currentData.ayahs.findIndex(
+    (a) => Number(a.surahNumber) === Number(surahNumber) && Number(a.numberInSurah) === Number(ayahNumber)
+  );
+  if (idx < 0) return false;
+  const target = state.currentData.ayahs[idx];
+  openMushafInspector(idx);
+  requestAnimationFrame(() => {
+    scrollToAyahKey(target.surahNumber, target.numberInSurah, 'center');
+    positionOkPointer(idx, 0);
+  });
+  return true;
 }
 
 function goPrevUnit() {
@@ -5889,11 +5911,16 @@ function bindEvents() {
     }
   });
 
-  window.addEventListener('hashchange', () => {
+  window.addEventListener('hashchange', async () => {
     const route = parseRouteFromHash();
-    if (route.type === 'page' && route.page !== state.currentPageNumber) {
-      if (!isPageBasedMode(state.prefs.viewMode)) applyViewMode('mushaf-meal', false);
-      loadPage(route.page, null, null, false);
+    if (route.type === 'page') {
+      if (route.page !== state.currentPageNumber) {
+        if (!isPageBasedMode(state.prefs.viewMode)) applyViewMode('mushaf-meal', false);
+        await loadPage(route.page, route.surah || null, route.ayah || null, false);
+      }
+      if (route.surah && route.ayah) {
+        focusSharedAyahOnCurrentPage(route.surah, route.ayah);
+      }
     } else if (route.type === 'surah') {
       loadSurah(route.surah, route.ayah, false);
     }
@@ -6313,7 +6340,7 @@ function init() {
   initPageDrag();
 
   const rawHash = window.location.hash || '';
-  const hasExplicitPageHash = /^#page\/(\d{1,3})$/.exec(rawHash);
+  const hasExplicitPageHash = /^#page\/(\d{1,3})(?:\/(\d{1,3})[:\/](\d{1,3}))?$/.exec(rawHash);
   const hasExplicitSurahHash = /^#surah\/(\d{1,3})(?:\/(\d{1,3}))?$/.exec(rawHash);
   const hasExplicitHashRoute = Boolean(hasExplicitPageHash || hasExplicitSurahHash);
 
@@ -6327,7 +6354,13 @@ function init() {
     }
     if (hasExplicitPageHash) {
       const pg = Math.max(1, Math.min(604, Number(hasExplicitPageHash[1]) || 1));
-      loadPage(pg, null, null, false);
+      const sNum = hasExplicitPageHash[2] ? Math.max(1, Math.min(114, Number(hasExplicitPageHash[2]))) : null;
+      const aNum = hasExplicitPageHash[3] ? Math.max(1, Number(hasExplicitPageHash[3])) : null;
+      loadPage(pg, sNum, aNum, false).then(() => {
+        if (sNum && aNum) {
+          focusSharedAyahOnCurrentPage(sNum, aNum);
+        }
+      });
     } else {
       const sNum = Math.max(1, Math.min(114, Number(hasExplicitSurahHash[1]) || 1));
       const aNum = hasExplicitSurahHash[2] ? Math.max(1, Number(hasExplicitSurahHash[2])) : 1;
