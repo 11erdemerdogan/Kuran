@@ -1,5 +1,5 @@
 /* Ufuk — Offline-Capable Service Worker (PWA) */
-const CACHE_STATIC = 'ufuk-static-v3';
+const CACHE_STATIC = 'ufuk-static-v4';
 const CACHE_DATA = 'ufuk-data-v1';
 
 const APP_SHELL = [

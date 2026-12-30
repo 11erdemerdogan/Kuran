@@ -14639,3 +14639,60 @@ html .repeat-pick-done-btn:hover {
     padding: 12px 13px 14px;
   }
 }
+
+/* ============================================================================
+   Sticky Prayer Times Ribbon & Tighter Viewport Fit
+   Keeps #prayerBar cleanly visible while scrolling without covering Mushaf text
+   ========================================================================== */
+
+main.reader-main {
+  padding-top: 64px !important;
+}
+
+#prayerBar.prayer-ribbon {
+  position: sticky;
+  top: 62px;
+  z-index: 45;
+  margin: 0 0 10px !important;
+  padding: 6px 14px !important;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 8px 22px rgba(4, 14, 10, 0.16);
+}
+
+html .repeat-pick-bar {
+  top: 108px;
+}
+
+@media (max-width: 900px) {
+  main.reader-main {
+    padding-top: 95px !important;
+  }
+
+  #prayerBar.prayer-ribbon {
+    top: 93px;
+    margin: 0 0 8px !important;
+    padding: 6px 12px !important;
+  }
+
+  html .repeat-pick-bar {
+    top: 137px;
+  }
+}
+
+@media (max-width: 640px) {
+  main.reader-main {
+    padding-top: 95px !important;
+  }
+
+  #prayerBar.prayer-ribbon {
+    top: 93px;
+    margin: 0 0 8px !important;
+    padding: 5px 11px !important;
+  }
+
+  html .repeat-pick-bar {
+    top: 135px;
+  }
+}
+
