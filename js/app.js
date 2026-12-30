@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229u';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229v';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,21 +28,21 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229u';
+} from './data.js?v=20261229v';
 import {
   fetchSurah,
   fetchMushafPage,
   searchMealText,
   isPageCached,
   fetchSingleAyahTranslation
-} from './api.js?v=20261229u';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229u';
-import { HafizlikController } from './hafizlik.js?v=20261229u';
-import { ClipStudio } from './clip.js?v=20261229u';
-import { MealAudioController } from './mealAudio.js?v=20261229u';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229u';
-import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229u';
-import { initUfukExtras } from './ufukExtras.js?v=20261229u';
+} from './api.js?v=20261229v';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229v';
+import { HafizlikController } from './hafizlik.js?v=20261229v';
+import { ClipStudio } from './clip.js?v=20261229v';
+import { MealAudioController } from './mealAudio.js?v=20261229v';
+import { PrayerTimesController } from './prayerTimes.js?v=20261229v';
+import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229v';
+import { initUfukExtras } from './ufukExtras.js?v=20261229v';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229u';
+} from './tafsir.js?v=20261229v';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229u';
+} from './audioCompare.js?v=20261229v';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229u';
+} from './hafizTools.js?v=20261229v';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -690,6 +690,23 @@ const player = new RecitationPlayer({
   },
   onError: (msg) => showToast(msg),
   onPlaylistEnded: async () => {
+    const hasSelectedAyahs = Array.isArray(player.selectedIndices) && player.selectedIndices.length > 0;
+    const isFiniteRepeatSession = !player.loopPlaylist && player.repeatMode !== 'surah' && (
+      hasSelectedAyahs || player.ayahRepeatCount > 1 || player.repeatScope === 'group'
+    );
+    if (isFiniteRepeatSession) {
+      state.pendingAutoPlay = false;
+      const repLabel = player.ayahRepeatCount > 1
+        ? (player.repeatScope === 'group' ? ` (${player.ayahRepeatCount} tur)` : ` (${player.ayahRepeatCount}x)`)
+        : '';
+      if (hasSelectedAyahs) {
+        showToast(`Seçili ${player.selectedIndices.length} ayetin tekrarı tamamlandı${repLabel}.`);
+      } else {
+        showToast(`Sayfa tekrarı tamamlandı${repLabel}.`);
+      }
+      return;
+    }
+
     const lastPlayed = player.playlist?.[player.playlist.length - 1];
     const lastPlayedPage = lastPlayed?.page || state.currentPageNumber;
     const visiblePages = state.currentPages.map((pg) => pg.pageNumber);
@@ -3994,7 +4011,13 @@ function updateRepeatPickBar(selectedIndices = player.selectedIndices || []) {
   if (playBtn) {
     const scope = player.repeatScope === 'group' ? 'group' : 'ayah';
     const rep = player.ayahRepeatCount === 0 ? '∞' : (scope === 'group' ? `${player.ayahRepeatCount} Tur` : `${player.ayahRepeatCount}x`);
-    playBtn.textContent = count > 0 ? `Dinle (${count} · ${rep})` : 'Dinle';
+    const labelText = count > 0 ? `Dinle (${count} · ${rep})` : 'Dinle';
+    const labelEl = document.getElementById('repeatPickPlayLabel');
+    if (labelEl) {
+      labelEl.textContent = labelText;
+    } else {
+      playBtn.textContent = labelText;
+    }
     playBtn.disabled = count === 0;
   }
 }

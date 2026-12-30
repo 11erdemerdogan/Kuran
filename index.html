@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261229u" />
+  <link rel="stylesheet" href="css/styles.css?v=20261229v" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -730,12 +730,19 @@
       <!-- Tekrar İçin Ayet Seçim Modu Çubuğu -->
       <div class="repeat-pick-bar hidden" id="repeatPickBar" role="region" aria-label="Ayet seçim modu">
         <div class="repeat-pick-info">
-          <span class="repeat-pick-dot" aria-hidden="true"></span>
-          <strong id="repeatPickCount">0 ayet seçili</strong>
-          <span class="repeat-pick-hint">Ayetlerin üzerine dokunarak ekleyin veya çıkarın</span>
+          <span class="repeat-pick-badge-ico" aria-hidden="true">
+            <span class="repeat-pick-dot"></span>
+          </span>
+          <div class="repeat-pick-text">
+            <strong id="repeatPickCount">0 ayet seçili</strong>
+            <span class="repeat-pick-hint">Mushaftaki ayetlere dokunarak çoklu seçin</span>
+          </div>
         </div>
         <div class="repeat-pick-actions">
-          <button type="button" class="repeat-pick-play-btn" id="repeatPickPlayBtn">Dinle</button>
+          <button type="button" class="repeat-pick-play-btn" id="repeatPickPlayBtn">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+            <span id="repeatPickPlayLabel">Dinle</span>
+          </button>
           <button type="button" class="repeat-pick-btn" id="repeatPickClearBtn">Temizle</button>
           <button type="button" class="repeat-pick-btn repeat-pick-done-btn" id="repeatPickDoneBtn">Bitti</button>
         </div>
@@ -1764,6 +1771,6 @@
     </button>
   </div>
 
-  <script type="module" src="js/app.js?v=20261229u"></script>
+  <script type="module" src="js/app.js?v=20261229v"></script>
 </body>
 </html>
