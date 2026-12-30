@@ -14696,3 +14696,74 @@ html .repeat-pick-bar {
   }
 }
 
+/* ============================================================================
+   Ayah Inspector Share Panel (#inspectorSharePanel)
+   ========================================================================== */
+
+#inspectorShareBtn.active {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+
+.inspector-share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 9px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink-primary) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+}
+
+.inspector-share-panel.hidden {
+  display: none !important;
+}
+
+.inspector-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inspector-share-chip {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.inspector-share-chip:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.inspector-share-chip.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.inspector-share-chip.is-primary:hover {
+  filter: brightness(1.07);
+  color: #fff;
+}
+
+

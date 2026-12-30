@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261229w" />
+  <link rel="stylesheet" href="css/styles.css?v=20261230a" />
 </head>
 <body>
   <!-- Giriş Sayfası (Flagship Native App Görünümü) -->
@@ -1094,7 +1094,35 @@
       <button type="button" class="mini-pill-btn" id="inspectorSelectBtn">☑ Tekrar Listesi</button>
       <button type="button" class="mini-pill-btn" id="inspectorTafsirBtn">📖 Tefsir</button>
       <button type="button" class="mini-pill-btn" id="inspectorClipBtn">🎬 Klip</button>
+      <button type="button" class="mini-pill-btn" id="inspectorShareBtn" aria-expanded="false" aria-controls="inspectorSharePanel">↗ Paylaş</button>
       <button type="button" class="mini-pill-btn" id="inspectorBookmarkBtn">★ Yer İmi</button>
+    </div>
+    <div class="inspector-share-panel hidden" id="inspectorSharePanel" role="region" aria-label="Ayeti paylaş">
+      <div class="inspector-share-row">
+        <button type="button" class="inspector-share-chip is-primary" id="inspectorShareNativeBtn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>Paylaş</span>
+        </button>
+        <a class="inspector-share-chip" id="inspectorShareWa" target="_blank" rel="noopener noreferrer">
+          <span>WhatsApp</span>
+        </a>
+        <a class="inspector-share-chip" id="inspectorShareX" target="_blank" rel="noopener noreferrer">
+          <span>X</span>
+        </a>
+        <a class="inspector-share-chip" id="inspectorShareTg" target="_blank" rel="noopener noreferrer">
+          <span>Telegram</span>
+        </a>
+      </div>
+      <div class="inspector-share-row">
+        <button type="button" class="inspector-share-chip" id="inspectorCopyTextBtn">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Metni Kopyala</span>
+        </button>
+        <button type="button" class="inspector-share-chip" id="inspectorCopyLinkBtn">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Linki Kopyala</span>
+        </button>
+      </div>
     </div>
     <div class="inspector-source-bar" role="group" aria-label="Meal veya tefsir seçimi">
       <div class="inspector-mode-tabs">
@@ -1771,6 +1799,6 @@
     </button>
   </div>
 
-  <script type="module" src="js/app.js?v=20261229w"></script>
+  <script type="module" src="js/app.js?v=20261230a"></script>
 </body>
 </html>

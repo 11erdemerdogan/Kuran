@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261229w';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20261230a';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,21 +28,21 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261229w';
+} from './data.js?v=20261230a';
 import {
   fetchSurah,
   fetchMushafPage,
   searchMealText,
   isPageCached,
   fetchSingleAyahTranslation
-} from './api.js?v=20261229w';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261229w';
-import { HafizlikController } from './hafizlik.js?v=20261229w';
-import { ClipStudio } from './clip.js?v=20261229w';
-import { MealAudioController } from './mealAudio.js?v=20261229w';
-import { PrayerTimesController } from './prayerTimes.js?v=20261229w';
-import { TvCastController, renderQrSvg } from './tvCast.js?v=20261229w';
-import { initUfukExtras } from './ufukExtras.js?v=20261229w';
+} from './api.js?v=20261230a';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261230a';
+import { HafizlikController } from './hafizlik.js?v=20261230a';
+import { ClipStudio } from './clip.js?v=20261230a';
+import { MealAudioController } from './mealAudio.js?v=20261230a';
+import { PrayerTimesController } from './prayerTimes.js?v=20261230a';
+import { TvCastController, renderQrSvg } from './tvCast.js?v=20261230a';
+import { initUfukExtras } from './ufukExtras.js?v=20261230a';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261229w';
+} from './tafsir.js?v=20261230a';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261229w';
+} from './audioCompare.js?v=20261230a';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261229w';
+} from './hafizTools.js?v=20261230a';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 
@@ -3834,6 +3834,7 @@ function openMushafInspector(index) {
 
   const saved = isBookmarked(ayah.surahNumber, ayah.numberInSurah);
   dom.inspectorBookmarkBtn.textContent = saved ? '★ Kaydedildi' : '★ Yer İmi';
+  setInspectorSharePanelOpen(false);
   dom.mushafInspector.classList.remove('hidden');
 
   document.querySelectorAll('.mushaf-ayah-span.selected').forEach((el) => el.classList.remove('selected'));
@@ -3841,9 +3842,55 @@ function openMushafInspector(index) {
   if (span) span.classList.add('selected');
 }
 
+function buildInspectorShareData() {
+  const ayah = state.selectedMushafAyah;
+  if (!ayah) return null;
+  const meta = getSurahMeta(ayah.surahNumber);
+  const title = `${meta.tr} Suresi, ${ayah.numberInSurah}. Ayet`;
+  const arabic = String(ayah.arabicText || ayah.text || '').trim();
+  const mealText = String(dom.inspectorMeal?.textContent || ayah.translation || '').trim();
+  const mealSrc = String(dom.inspectorMealSrc?.textContent || '').trim();
+  const url = `${location.origin}${location.pathname}#page/${ayah.page || state.currentPageNumber}`;
+  const parts = [title];
+  if (arabic) parts.push(arabic);
+  if (mealText) parts.push(mealSrc ? `"${mealText}"\n— ${mealSrc}` : `"${mealText}"`);
+  parts.push(url);
+  return {
+    title,
+    text: parts.join('\n\n'),
+    shortText: `${title}\n${mealText ? `"${mealText}"` : arabic}`.trim(),
+    url
+  };
+}
+
+function updateInspectorShareLinks() {
+  const data = buildInspectorShareData();
+  if (!data) return;
+  const wa = document.getElementById('inspectorShareWa');
+  const x = document.getElementById('inspectorShareX');
+  const tg = document.getElementById('inspectorShareTg');
+  if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(data.text)}`;
+  if (x) x.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(data.shortText.slice(0, 240))}&url=${encodeURIComponent(data.url)}`;
+  if (tg) tg.href = `https://t.me/share/url?url=${encodeURIComponent(data.url)}&text=${encodeURIComponent(data.shortText)}`;
+}
+
+function setInspectorSharePanelOpen(open) {
+  const panel = document.getElementById('inspectorSharePanel');
+  const btn = document.getElementById('inspectorShareBtn');
+  if (!panel) return;
+  const show = Boolean(open);
+  panel.classList.toggle('hidden', !show);
+  if (btn) {
+    btn.classList.toggle('active', show);
+    btn.setAttribute('aria-expanded', String(show));
+  }
+  if (show) updateInspectorShareLinks();
+}
+
 function closeMushafInspector() {
   inspectorLoadToken += 1;
   state.selectedMushafAyah = null;
+  setInspectorSharePanelOpen(false);
   dom.mushafInspector.classList.add('hidden');
   document.querySelectorAll('.mushaf-ayah-span.selected').forEach((el) => el.classList.remove('selected'));
 }
@@ -5555,6 +5602,53 @@ function bindEvents() {
         state.selectedMushafAyah.numberInSurah,
         state.selectedMushafAyah.page
       );
+    }
+  });
+
+  document.getElementById('inspectorShareBtn')?.addEventListener('click', () => {
+    const panel = document.getElementById('inspectorSharePanel');
+    const willOpen = panel ? panel.classList.contains('hidden') : false;
+    setInspectorSharePanelOpen(willOpen);
+  });
+
+  document.getElementById('inspectorShareNativeBtn')?.addEventListener('click', async () => {
+    const data = buildInspectorShareData();
+    if (!data) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: data.title, text: data.text });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(data.text);
+      showToast('Ayet metni panoya kopyalandı — istediğiniz yerde paylaşabilirsiniz');
+    } catch {
+      showToast('Paylaşım desteklenmiyor');
+    }
+  });
+
+  document.getElementById('inspectorCopyTextBtn')?.addEventListener('click', async () => {
+    const data = buildInspectorShareData();
+    if (!data) return;
+    try {
+      await navigator.clipboard.writeText(data.text);
+      showToast('Ayet ve meali kopyalandı');
+    } catch {
+      showToast('Kopyalanamadı');
+    }
+  });
+
+  document.getElementById('inspectorCopyLinkBtn')?.addEventListener('click', async () => {
+    const data = buildInspectorShareData();
+    if (!data) return;
+    try {
+      await navigator.clipboard.writeText(data.url);
+      showToast('Sayfa linki kopyalandı');
+    } catch {
+      showToast('Link kopyalanamadı');
     }
   });
 
