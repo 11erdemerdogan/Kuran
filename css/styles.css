@@ -3,39 +3,39 @@
    ========================================================================== */
 
 :root {
-  --bg-page: #f6f3ec;
-  --bg-surface: #ffffff;
-  --bg-mushaf-paper: #fdfbf5;
-  --bg-surface-soft: #f0ece2;
-  --bg-surface-hover: #e7e1d4;
-  --bg-active-ayah: #edf5f1;
-  --bg-player: rgba(255, 253, 249, 0.95);
+  --bg-page: #f3eee3;
+  --bg-surface: #fffdf9;
+  --bg-mushaf-paper: #fcf8ee;
+  --bg-surface-soft: #ebe4d5;
+  --bg-surface-hover: #e1d8c5;
+  --bg-active-ayah: #eaf3ee;
+  --bg-player: rgba(255, 253, 249, 0.96);
 
-  --ink-primary: #1b221e;
-  --ink-secondary: #56605a;
-  --ink-muted: #7f8882;
-  --ink-arabic: #141916;
+  --ink-primary: #141b17;
+  --ink-secondary: #434d47;
+  --ink-muted: #5b655f;
+  --ink-arabic: #101512;
 
-  --accent: #145a47;
-  --accent-hover: #0d4536;
-  --accent-soft: rgba(20, 90, 71, 0.09);
+  --accent: #125442;
+  --accent-hover: #0c3f31;
+  --accent-soft: rgba(18, 84, 66, 0.10);
   --accent-text: #ffffff;
 
-  --gold: #a97f34;
-  --gold-soft: rgba(169, 127, 52, 0.14);
-  --gold-border: rgba(169, 127, 52, 0.34);
+  --gold: #9a7128;
+  --gold-soft: rgba(154, 113, 40, 0.14);
+  --gold-border: rgba(154, 113, 40, 0.36);
 
-  --ok-red: #c6362c;
-  --ok-gold: #b88424;
-  --ok-emerald: #146c53;
-  --ok-word-bg: rgba(198, 54, 44, 0.12);
+  --ok-red: #bf3127;
+  --ok-gold: #a4731b;
+  --ok-emerald: #12614a;
+  --ok-word-bg: rgba(191, 49, 39, 0.12);
 
-  --border: #e6e0d3;
-  --border-strong: #d3cab7;
+  --border: #dfd7c7;
+  --border-strong: #c8bea9;
 
-  --shadow-sm: 0 1px 3px rgba(24, 34, 28, 0.04);
-  --shadow-md: 0 8px 26px rgba(24, 34, 28, 0.07);
-  --shadow-lg: 0 18px 46px rgba(20, 28, 23, 0.14);
+  --shadow-sm: 0 1px 3px rgba(24, 34, 28, 0.06);
+  --shadow-md: 0 10px 28px rgba(24, 34, 28, 0.09);
+  --shadow-lg: 0 18px 46px rgba(20, 28, 23, 0.16);
 
   --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Cormorant Garamond', Georgia, serif;
@@ -10627,10 +10627,10 @@ html[data-theme="dark"] .hafiz-wave-label.user {
   --bg-active-ayah: #d9ebe2;
   --bg-player: rgba(11, 36, 27, 0.95);
 
-  --ink-primary: #10261e;
-  --ink-secondary: #3f5c50;
-  --ink-muted: #657f73;
-  --ink-arabic: #0b221a;
+  --ink-primary: #0c1f18;
+  --ink-secondary: #2f4a3f;
+  --ink-muted: #4b655a;
+  --ink-arabic: #091a14;
 
   --accent: #0f4735;
   --accent-hover: #0a3527;
