@@ -7,7 +7,7 @@
  * - Word-by-word RTL Ok Takibi & Minimal Collapsible Bottom Player
  */
 
-import { createCurl, playPageTurnSound } from './pageflip.js?v=20261230b';
+import { createCurl, playPageTurnSound } from './pageflip.js?v=20270101a';
 import {
   SURAHS,
   JUZ_LIST,
@@ -28,21 +28,21 @@ import {
   getSekteInfo,
   getJuzStartAt,
   WAQF_MARKS
-} from './data.js?v=20261230b';
+} from './data.js?v=20270101a';
 import {
   fetchSurah,
   fetchMushafPage,
   searchMealText,
   isPageCached,
   fetchSingleAyahTranslation
-} from './api.js?v=20261230b';
-import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20261230b';
-import { HafizlikController } from './hafizlik.js?v=20261230b';
-import { ClipStudio } from './clip.js?v=20261230b';
-import { MealAudioController } from './mealAudio.js?v=20261230b';
-import { PrayerTimesController } from './prayerTimes.js?v=20261230b';
-import { TvCastController, renderQrSvg } from './tvCast.js?v=20261230b';
-import { initUfukExtras } from './ufukExtras.js?v=20261230b';
+} from './api.js?v=20270101a';
+import { RecitationPlayer, buildAudioCandidates } from './player.js?v=20270101a';
+import { HafizlikController } from './hafizlik.js?v=20270101a';
+import { ClipStudio } from './clip.js?v=20270101a';
+import { MealAudioController } from './mealAudio.js?v=20270101a';
+import { PrayerTimesController } from './prayerTimes.js?v=20270101a';
+import { TvCastController, renderQrSvg } from './tvCast.js?v=20270101a';
+import { initUfukExtras } from './ufukExtras.js?v=20270101a';
 import {
   TAFSIR_SOURCES,
   fetchSurahTafsir,
@@ -50,13 +50,13 @@ import {
   getTafsirSource,
   filterTafsirByAyah,
   filterTafsirByAyahRange
-} from './tafsir.js?v=20261230b';
+} from './tafsir.js?v=20270101a';
 import {
   analyzeAudioBlob,
   analyzeReciterUrls,
   compareAcousticMetrics,
   drawWaveformCanvas
-} from './audioCompare.js?v=20261230b';
+} from './audioCompare.js?v=20270101a';
 import {
   FADE_STEPS,
   getSrsEntry,
@@ -68,7 +68,7 @@ import {
   splitAyahIntoChunks,
   buildChainSequence,
   findMutashabihat
-} from './hafizTools.js?v=20261230b';
+} from './hafizTools.js?v=20270101a';
 
 const PREFS_KEY = 'kuran_prefs_v3';
 

@@ -14766,4 +14766,216 @@ html .repeat-pick-bar {
   color: #fff;
 }
 
+/* ============================================================================
+   Ufuk Calm Motion Layer
+   Subtle, serene transitions, open/close entrances & tactile tap feedback
+   ========================================================================== */
+
+:root {
+  --ufuk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ufuk-dur-tap: 120ms;
+  --ufuk-dur-fast: 180ms;
+  --ufuk-dur-med: 240ms;
+  --ufuk-dur-slow: 320ms;
+}
+
+@keyframes ufukFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ufukLiftIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ufukPopoverLift {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes ufukDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ufukModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ufukDrawerIn {
+  from {
+    opacity: 0.85;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Open/close entrances (triggered cleanly whenever .hidden is removed) */
+.mushaf-inspector:not(.hidden) {
+  animation: ufukPopoverLift var(--ufuk-dur-med) var(--ufuk-ease) both;
+}
+
+.inspector-share-panel:not(.hidden) {
+  animation: ufukDropIn var(--ufuk-dur-fast) var(--ufuk-ease) both;
+}
+
+.audio-player .player-repeat-popover:not(.hidden),
+.audio-player .player-reciter-popover:not(.hidden) {
+  animation: ufukPopoverLift var(--ufuk-dur-med) var(--ufuk-ease) both;
+}
+
+.mobile-more-popover:not(.hidden) {
+  animation: ufukDropIn var(--ufuk-dur-fast) var(--ufuk-ease) both;
+}
+
+.drawer-backdrop:not(.hidden) {
+  animation: ufukFadeIn var(--ufuk-dur-fast) ease both;
+}
+
+.settings-drawer:not(.hidden) {
+  animation: ufukDrawerIn var(--ufuk-dur-med) var(--ufuk-ease) both;
+}
+
+.modal-backdrop:not(.hidden) .modal-card,
+.prayer-modal:not(.hidden) .prayer-modal-card,
+.tv-pair-modal:not(.hidden) .tv-pair-card {
+  animation: ufukModalIn var(--ufuk-dur-med) var(--ufuk-ease) both;
+}
+
+.modal-backdrop:not(.hidden),
+.prayer-modal:not(.hidden),
+.tv-pair-modal:not(.hidden) {
+  animation: ufukFadeIn var(--ufuk-dur-fast) ease both;
+}
+
+/* Calm transitions on reading surfaces & ayah highlights */
+.mushaf-ayah-span,
+.meal-row,
+.herkul-meal-verse {
+  transition:
+    background-color var(--ufuk-dur-fast) var(--ufuk-ease),
+    border-color var(--ufuk-dur-fast) var(--ufuk-ease),
+    box-shadow var(--ufuk-dur-fast) var(--ufuk-ease);
+}
+
+.ok-pointer {
+  transition:
+    transform 160ms var(--ufuk-ease),
+    opacity var(--ufuk-dur-fast) ease;
+}
+
+.toast {
+  transition:
+    opacity var(--ufuk-dur-fast) var(--ufuk-ease),
+    transform var(--ufuk-dur-med) var(--ufuk-ease);
+}
+
+/* Tactile press / tap feedback across interactive controls */
+.mini-pill-btn,
+.icon-btn,
+.icon-btn-sm,
+.player-btn,
+.player-play-btn,
+.repeat-chip,
+.repeat-mini-btn,
+.repeat-ayah-chip,
+.repeat-scope-btn,
+.repeat-pick-play-btn,
+.repeat-pick-btn,
+.repeat-play-btn,
+.inspector-share-chip,
+.inspector-mode-btn,
+.landing-app-tile,
+.landing-primary-btn,
+.prayer-ribbon,
+.mobile-more-item,
+.juz-btn {
+  transition:
+    transform var(--ufuk-dur-tap) var(--ufuk-ease),
+    background-color var(--ufuk-dur-fast) var(--ufuk-ease),
+    border-color var(--ufuk-dur-fast) var(--ufuk-ease),
+    color var(--ufuk-dur-fast) var(--ufuk-ease),
+    opacity var(--ufuk-dur-fast) ease,
+    box-shadow var(--ufuk-dur-fast) var(--ufuk-ease);
+}
+
+.mini-pill-btn:active,
+.icon-btn:active,
+.icon-btn-sm:active,
+.player-btn:active,
+.repeat-chip:active,
+.repeat-mini-btn:active,
+.repeat-ayah-chip:active,
+.repeat-scope-btn:active,
+.repeat-pick-play-btn:active:not(:disabled),
+.repeat-pick-btn:active,
+.repeat-play-btn:active,
+.inspector-share-chip:active,
+.inspector-mode-btn:active,
+.landing-app-tile:active,
+.landing-primary-btn:active,
+.mobile-more-item:active,
+.juz-btn:active {
+  transform: scale(0.96);
+}
+
+.player-play-btn:active,
+.prayer-ribbon:active {
+  transform: scale(0.985);
+}
+
+/* Smooth player bar expand/collapse transition */
+.audio-player,
+.player-mini-pill {
+  transition:
+    transform var(--ufuk-dur-med) var(--ufuk-ease),
+    opacity var(--ufuk-dur-fast) ease,
+    box-shadow var(--ufuk-dur-med) var(--ufuk-ease);
+}
+
+/* Respect accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 
